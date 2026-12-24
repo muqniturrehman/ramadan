@@ -287,21 +287,21 @@ class ScreenshotTest {
     @Config(qualifiers = "w393dp-h1900dp-xhdpi")
     fun duas() {
         setup(prayersUpTo = LocalDate.of(2026, 12, 21))
-        render("18_duas", at(2026, 12, 21, 20), Tab.DUAS)
+        render("18_duas", at(2026, 12, 21, 20), Tab.MORE, listOf(Route(Page.DUAS)))
     }
 
     @Test
     @Config(qualifiers = "w393dp-h1600dp-xhdpi")
     fun duaDetail() {
         setup(prayersUpTo = LocalDate.of(2026, 12, 21))
-        render("18b_dua_detail", at(2026, 12, 21, 20), Tab.DUAS, listOf(Route(Page.DUA, "tasbih_after")))
+        render("18b_dua_detail", at(2026, 12, 21, 20), Tab.MORE, listOf(Route(Page.DUAS), Route(Page.DUA, "tasbih_after")))
     }
 
     @Test
     @Config(qualifiers = "w393dp-h1600dp-xhdpi")
     fun duaDetailUrdu() {
         setup(lang = Lang.UR)
-        render("18c_dua_detail_urdu", at(2026, 12, 21, 20), Tab.DUAS, listOf(Route(Page.DUA, "sayyidul_istighfar")))
+        render("18c_dua_detail_urdu", at(2026, 12, 21, 20), Tab.MORE, listOf(Route(Page.DUAS), Route(Page.DUA, "sayyidul_istighfar")))
     }
 
     // ------------------------------------------------------------------ pages
@@ -350,14 +350,14 @@ class ScreenshotTest {
     @Config(qualifiers = "w393dp-h2400dp-xhdpi")
     fun settings() {
         setup()
-        render("17_settings", at(2026, 12, 21, 20), pages = listOf(Route(Page.SETTINGS)))
+        render("17_location", at(2026, 12, 21, 20), pages = listOf(Route(Page.LOCATION)))
     }
 
     @Test
     @Config(qualifiers = "w393dp-h2400dp-xhdpi")
     fun settingsUrdu() {
         setup(lang = Lang.UR)
-        render("19_settings_urdu", at(2026, 12, 21, 20), pages = listOf(Route(Page.SETTINGS)))
+        render("19_location_urdu", at(2026, 12, 21, 20), pages = listOf(Route(Page.LOCATION)))
     }
 
     @Test
@@ -377,7 +377,7 @@ class ScreenshotTest {
     fun notifications() {
         setup()
         render("27_notifications", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.NOTIFICATIONS))) {
-            compose.onNodeWithText("See today's schedule ▼").performClick()
+            compose.onNodeWithText("See today's schedule").performClick()
         }
     }
 
@@ -410,6 +410,102 @@ class ScreenshotTest {
         setup()
         Repo.setTestOffset(3_600)
         render("39_test_mode", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TEST_MODE)))
+    }
+
+    // ---------------------------------------------------- the simpler layout
+
+    @Test
+    fun todayBeforeRamadanPhone() {
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21))
+        render("50_today_before_phone", at(2026, 12, 21, 16, 20))
+    }
+
+    @Test
+    fun journeyPhone() {
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
+        render("51_journey_phone", at(2027, 2, 20, 14, 10), Tab.JOURNEY)
+    }
+
+    @Test
+    fun morePhone() {
+        setup()
+        render("52_more_phone", at(2027, 2, 20, 14, 10), Tab.MORE)
+    }
+
+    @Test
+    fun prayersRamadanPhone() {
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
+        Repo.setPrayer(LocalDate.of(2027, 2, 20), Salah.DHUHR, PrayerMark.NONE)
+        render("53_prayers_ramadan_phone", at(2027, 2, 20, 14, 10), Tab.PRAYERS)
+    }
+
+    @Test
+    fun fastSheet() {
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
+        render("54_fast_sheet", at(2027, 2, 20, 14, 10), dialog = true) {
+            compose.onNodeWithText("Mark today's fast").performClick()
+        }
+    }
+
+    @Test
+    fun prayerSheet() {
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21))
+        render("55_prayer_sheet", at(2026, 12, 21, 16, 20), Tab.PRAYERS, dialog = true) {
+            compose.onNodeWithText("Mark Asr").performClick()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h1500dp-xhdpi")
+    fun earlierDays() {
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21))
+        render("56_earlier_days", at(2026, 12, 21, 16, 20), Tab.PRAYERS, listOf(Route(Page.EARLIER)))
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h2400dp-xhdpi")
+    fun badges() {
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
+        render("57_badges", at(2027, 2, 20, 14, 10), Tab.JOURNEY, listOf(Route(Page.BADGES)))
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h1500dp-xhdpi")
+    fun fasts() {
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
+        render("58_fasts", at(2027, 2, 20, 14, 10), Tab.JOURNEY, listOf(Route(Page.FASTS)))
+    }
+
+    @Test
+    fun prep() {
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21))
+        render("59_get_ready", at(2026, 12, 21, 16, 20), pages = listOf(Route(Page.PREP)))
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h1500dp-xhdpi")
+    fun goals() {
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
+        render("60_goals", at(2027, 2, 20, 14, 10), Tab.JOURNEY, listOf(Route(Page.GOALS)))
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h1300dp-xhdpi")
+    fun dates() {
+        setup()
+        render("61_dates", at(2026, 12, 21, 20), Tab.MORE, listOf(Route(Page.DATES)))
+    }
+
+    @Test
+    fun lookPage() {
+        setup()
+        render("62_look", at(2026, 12, 21, 20), Tab.MORE, listOf(Route(Page.LOOK)))
+    }
+
+    @Test
+    fun languagePage() {
+        setup()
+        render("63_language", at(2026, 12, 21, 20), Tab.MORE, listOf(Route(Page.LANGUAGE)))
     }
 
     @Test
@@ -450,12 +546,12 @@ class ScreenshotTest {
 
     private fun lookDuas(theme: ThemeId) {
         setup(prayersUpTo = LocalDate.of(2026, 12, 21), theme = theme)
-        render("t_${look(theme)}_06_duas", at(2026, 12, 21, 20), Tab.DUAS)
+        render("t_${look(theme)}_06_duas", at(2026, 12, 21, 20), Tab.MORE, listOf(Route(Page.DUAS)))
     }
 
     private fun lookDua(theme: ThemeId) {
         setup(prayersUpTo = LocalDate.of(2026, 12, 21), theme = theme)
-        render("t_${look(theme)}_07_dua", at(2026, 12, 21, 20), Tab.DUAS, listOf(Route(Page.DUA, "tasbih_after")))
+        render("t_${look(theme)}_07_dua", at(2026, 12, 21, 20), Tab.MORE, listOf(Route(Page.DUAS), Route(Page.DUA, "tasbih_after")))
     }
 
     private fun lookMore(theme: ThemeId) {
@@ -475,7 +571,7 @@ class ScreenshotTest {
 
     private fun lookSettings(theme: ThemeId) {
         setup(theme = theme)
-        render("t_${look(theme)}_11_settings", at(2026, 12, 21, 20), pages = listOf(Route(Page.SETTINGS)))
+        render("t_${look(theme)}_11_location", at(2026, 12, 21, 20), pages = listOf(Route(Page.LOCATION)))
     }
 
     @Test fun mushafToday() = lookToday(ThemeId.MUSHAF)

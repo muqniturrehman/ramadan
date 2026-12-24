@@ -95,6 +95,12 @@ object RiseIcons {
     val Play: ImageVector by lazy { line("Play", "M8 5.5V18.5L18.5 12Z", mirror = true) }
     val Text: ImageVector by lazy { line("Text", "M5 6.5V5H19V6.5M12 5V19M9.5 19H14.5") }
 
+    // The four tabs, as in the approved sketch: one stroke weight, drawn on the same 24 grid.
+    val TabToday: ImageVector by lazy { line("TabToday", "M20.5 14.6A8.5 8.5 0 1 1 9.4 3.5A7 7 0 0 0 20.5 14.6Z", 1.7f) }
+    val TabPrayers: ImageVector by lazy { line("TabPrayers", "M3.5 20.5H20.5M5.5 20.5V14.5A6.5 6.5 0 0 1 18.5 14.5V20.5M12 8V4.5M10.6 5.6H13.4M10 20.5V17A2 2 0 0 1 14 17V20.5", 1.7f) }
+    val TabJourney: ImageVector by lazy { line("TabJourney", "M9.5 3.5H14.5M12 3.5V5.5M8 7.5H16L14.6 17.5H9.4ZM12 17.5V20.5M9.5 20.5H14.5M12 10.5V13.5", 1.7f) }
+    val TabMore: ImageVector by lazy { line("TabMore", "M5.8 4H8.7A1.8 1.8 0 0 1 10.5 5.8V8.7A1.8 1.8 0 0 1 8.7 10.5H5.8A1.8 1.8 0 0 1 4 8.7V5.8A1.8 1.8 0 0 1 5.8 4ZM15.3 4H18.2A1.8 1.8 0 0 1 20 5.8V8.7A1.8 1.8 0 0 1 18.2 10.5H15.3A1.8 1.8 0 0 1 13.5 8.7V5.8A1.8 1.8 0 0 1 15.3 4ZM5.8 13.5H8.7A1.8 1.8 0 0 1 10.5 15.3V18.2A1.8 1.8 0 0 1 8.7 20H5.8A1.8 1.8 0 0 1 4 18.2V15.3A1.8 1.8 0 0 1 5.8 13.5ZM15.3 13.5H18.2A1.8 1.8 0 0 1 20 15.3V18.2A1.8 1.8 0 0 1 18.2 20H15.3A1.8 1.8 0 0 1 13.5 18.2V15.3A1.8 1.8 0 0 1 15.3 13.5Z", 1.7f) }
+
     /** The saved state of [Heart]. */
     val HeartFilled: ImageVector by lazy {
         ImageVector.Builder("HeartFilled", 24.dp, 24.dp, 24f, 24f).apply {

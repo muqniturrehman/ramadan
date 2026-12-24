@@ -14,44 +14,54 @@ is no sign-up, and everything you log stays on the phone, unless you choose to j
   "Ramadan Rise (test)", so it installs next to the store version.
 - Kotlin and Jetpack Compose (Material 3). Times come from the Adhan library. Ads use Google
   AdMob with Google's consent form (UMP).
-- Design: three looks, chosen at onboarding or in Settings › Look. Ornaments are drawn in code;
-  there are no gradients, no emoji in the interface, and the icons are the app's own line drawings.
-  - **Sandstone** (default), after the red sandstone and marble inlay of the Badshahi Mosque at night:
-    cusped Mughal arches, jaali, eight-point stars and qandeel lamps. Marcellus and Alegreya Sans.
-  - **Mushaf**, after an illuminated Quran page: cream paper, lapis and gold rulings, a cartouche, and
-    eight-point stars for the days. Markazi Text.
-  - **Kashi**, after Lahore's blue tile work (kashi-kari): white glaze, cobalt and turquoise tiles and
-    friezes, square tiles for the days. Reem Kufi for headings and Readex Pro for text.
+- Design: calm and plain, so it is always clear what can be tapped.
+  - **One button style.** Every button is a solid block in the look's tap colour, 54dp tall, full
+    width. Each screen has at most one main button, always docked in the same place above the tab bar
+    (on Today: "Mark today's fast").
+  - **One link style.** Everything else you can tap is text in the tap colour, usually with a chevron
+    (›); whole rows that open something end in one. Text in any other colour is information only.
+  - Questions with a few answers (today's fast, a prayer, the moon) open a sheet of equal buttons.
+  - Ornament is faint, sits only behind the countdown, and is never tappable. No gradients, glows,
+    heavy shadows, animated ornaments or emoji. Three text sizes, one font family and two accent
+    colours (tap and progress) per look.
+- Three looks, chosen at onboarding or in More › Look:
+  - **Sandstone** (default), after the red sandstone of the Badshahi Mosque at night: a faint pointed
+    arch. Alegreya Sans.
+  - **Mushaf**, after an illuminated Quran page: cream paper, lapis and gold, a faint ruled frame.
+    Markazi Text.
+  - **Kashi**, after Lahore's blue tile work (kashi-kari): white glaze, cobalt and turquoise, faint
+    star bands. Readex Pro.
 
   Arabic always uses Amiri and Urdu the Nastaliq font Gulzar. Share images, stories, certificates and
-  the widget follow the chosen look; the app icon stays Sandstone.
+  the widget follow the chosen look (they keep their richer ornament); the app icon stays Sandstone.
 
 ---
 
 ## Features
 
-Five tabs: **Today · Prayers · Duas · Journey · More**.
+Four tabs: **Today · Prayers · Journey · More**. Everything else is one tap away inside them.
 
 | Area | What it does |
 |---|---|
-| **Today** | A greeting with the Hijri date and, inside a Mughal arch with tonight's moon (drawn for the Hijri date), the next prayer and the sun's path, or in Ramadan the Iftar/Sehri countdown with the fast as a gold line. In Ramadan the 30 fasts are an arcade of 30 arches that light up as you log them. Today's five prayers are hanging lamps (tap = prayed, hold = jamaat, late, missed or excused), daily good habits (Quran, morning and evening adhkar, dua of the day), the **dua of the day** with its virtue, the **Daily Spark** and a mini challenge. On odd nights 21–29 a Laylatul Qadr reminder. Chand Raat and Eid week have their own modes. |
-| **Prayers** | Year-round salah log with a day picker, a week view, streaks (best streak, perfect days, Fajr count, jamaat share), a **qaza tracker** (logged misses plus your own estimate, with a "made up +1" button), and shortcuts to Qibla, Tasbeeh and the timetable. |
-| **Duas** | 39 duas in categories (Ramadan, after salah, morning and evening, Quran duas, daily life, forgiveness, Friday). Each has the Arabic, transliteration, English and Urdu meaning, its **virtue (fazilat)** with a reference (Quran, Bukhari, Muslim, Tirmidhi, Abu Dawud…), when to read it, a tap counter for dhikr, favourites, and "I recited it". Weak or disputed reports are marked as such. |
-| **Journey** | 15 badges, each with **Bronze, Silver, Gold and Diamond** tiers (60 in all), 5 **certificates** (Ramadan completed, Khatm al-Quran, Taraweeh every night, Laylatul Qadr seeker, 40 days of salah) with your name, the fasting tracker, goals and the way into Groups. |
+| **Today** | Only three things: the Sehri/Iftar countdown (outside Ramadan, the next prayer's), today's fast with one button, **Mark today's fast** (I fasted / Excused / I missed it), and the next prayer. Below them, **today's ayah, hadith or reminder** with links to the **dua of the day** and to share it. On odd nights 21–29 a Laylatul Qadr line and its dua. Chand Raat, Eid and "Ramadan is coming" (with a Get ready page) each have a short block. |
+| **Prayers** | Today's five prayers with their times; the one that is due has a Mark link, and the main button marks it (Prayed, In jamaat, Late, Missed, Excused). A week of full days. Then **Qaza prayers** (logged misses plus your own estimate, "I made one up"), **Earlier days** (any past day, with best streak, perfect days, Fajr count and jamaat share), the 30-day **timetable** and the **Qibla** direction. |
+| **Journey** | The 30 fasts as a chain of marks (fasted, excused, missed, today), today's good deeds as tick boxes (Quran, Taraweeh, charity, dhikr, morning and evening adhkar, the daily challenge), your groups, then badges, certificates, Ramadan goals and fasts to make up. Main button: **Share my progress**. |
+| **Duas** (in More) | 39 duas in categories (Ramadan, after salah, morning and evening, Quran duas, daily life, forgiveness, Friday). Each has the Arabic, transliteration, English and Urdu meaning, its **virtue (fazilat)** with a reference (Quran, Bukhari, Muslim, Tirmidhi, Abu Dawud…), when to read it, a tap counter for dhikr, favourites, and "I recited it". Weak or disputed reports are marked as such. |
+| **Badges and certificates** (in Journey) | 15 badges, each with **Bronze, Silver, Gold and Diamond** tiers (60 in all), and 5 **certificates** (Ramadan completed, Khatm al-Quran, Taraweeh every night, Laylatul Qadr seeker, 40 days of salah) with your name. |
 | **Groups** (optional) | Private groups for family and friends, joined only with a 6-letter invite code (up to 50 people). A board ranks members by points for this Ramadan or this week, with their prayer streak and fasts kept. **Excused fasts and prayers score the same as kept ones**, so a board never shows anyone's private reasons. Community rules to agree to first, a name filter, hide and report for any member, owners can remove members (who then can't rejoin), leave or delete a group, and "Delete my group data". Needs a free Firebase project (section 4c); without one the store build hides Groups and the test build shows a made-up demo group. |
 | **Notifications** | "Did you pray Dhuhr?" with **✓ Yes / 🕌 In jamaat / ⏰ Not yet**. Not yet reminds you again (up to twice, never after the prayer's time ends); Yes logs it and suggests the tasbih. Dua of the day, Quran, Taraweeh, last ten nights, Jumu'ah (al-Kahf and durood), and optional adhkar and before-sleep reminders, each with buttons. A **daily limit** (10, 15 or 20, or no limit; 15 by default) keeps it calm: Sehri, Iftar and moon questions always come, and anything you've already done is skipped. The Notifications page shows today's schedule. |
 | **Sharing** | 9:16 story images (today's prayers, streak, badge, dua, Ramadan journey) and A4 certificates. Share straight to Instagram or WhatsApp, save to the gallery (no storage permission), or use any app. |
 | **Alarms** | A Sehri wake alarm that rings like an alarm clock until you stop it (with snooze), a last call 10 minutes before Sehri ends, a 20-minute Iftar countdown, Iftar time, a Ramadan countdown and moon-sighting prompts. An **Alarm check** page has a 1-minute test alarm, step-by-step battery settings for Vivo, Oppo/Realme, Xiaomi, Infinix/Tecno, Samsung and more, and an optional backup alarm in the phone's own Clock app. |
-| **More** | Tasbeeh, Qibla compass, timetable (share as an image), Zakat calculator, Fitrana & Fidya calculator, certificates, notification settings, goals, qaza, settings and privacy. |
+| **More** | Duas, Tasbeeh, the Zakat calculator, the Fitrana and fidya calculator, then settings (location and timings, Ramadan dates, language, look, notifications and alarms, privacy), and share or rate the app. |
 | **Widget** | A home-screen countdown to Sehri or Iftar. |
-| **Looks** | Sandstone, Mushaf and Kashi (see Design above), with a live preview of each in Settings and onboarding. |
-| **Settings** | 115 cities (86 in Pakistan and 29 abroad), or "Use my location", which picks the nearest city on the phone. Hanafi or Jafaria, the calculation method, moon shift (a day earlier or later), month length (29/30), 12 or 24 hour clock, and English or Urdu (full right-to-left). |
+| **Looks** | Sandstone, Mushaf and Kashi (see Design above), with a small preview of each in More › Look and in onboarding. |
+| **Settings** (in More) | 115 cities (86 in Pakistan and 29 abroad), or "Use my location", which picks the nearest city on the phone. Hanafi or Jafaria, the calculation method, moon shift (a day earlier or later), month length (29/30), 12 or 24 hour clock, and English or Urdu (full right-to-left). |
 
 **How times are calculated:** Karachi method. Sehri ends 1 minute before Fajr and Iftar is 1 minute
 after sunset, which matches the 2026 Hanafi tables published in Pakistan. Jafaria adds about 10
 minutes at each end. Pakistan's Ramadan is assumed to start one day after Saudi Arabia's (Umm al-Qura)
 and to last 30 days until the Eid moon is reported. Users can shift the start by a day, or set 29 days,
-in Settings.
+in More › Ramadan dates.
 
 **Ads (kept light on purpose):** banners only on the Timetable page and the More tab. A full-screen ad shows
 only when you leave the Zakat, Fitrana or Qibla page, at most 3 a day, at least 4 minutes apart, and
@@ -64,7 +74,7 @@ onboarding.
 
 **Checked on the build machine (not on a phone):**
 - The release app bundle (AAB) and the test APK build. Android lint reports no issues.
-- 148 automated tests pass. They cover the prayer-time engine against published 2026 Pakistani
+- 162 automated tests pass. They cover the prayer-time engine against published 2026 Pakistani
   timetables, Ramadan dates, the alarm planner and the daily notification limit, prayer streaks and
   qaza, badges and certificates, the dua library, calculators and content. Four of them press the
   notification buttons (Yes, In jamaat, Not yet, I recited it) the way Android would and check what
@@ -73,9 +83,10 @@ onboarding.
   points and week numbers, the name filter, invite codes, and starting, joining, leaving and deleting
   on the demo backend (including that nothing is sent when nothing changed).
 - The Firestore security rules pass 43 checks in Google's Firestore emulator (see section 4c).
-- 109 screen and share images were rendered (English and Urdu, all three looks, including the
-  widget, stories, certificates and the group screens) and checked by eye, including the Urdu
-  Nastaliq line height. The store screenshots are made from them (still Sandstone only).
+- 123 screen and share images were rendered (English and Urdu, all three looks, the four tabs, the
+  fast and prayer sheets, the widget, stories, certificates and the group screens) and checked by eye,
+  including the Urdu Nastaliq line height. The store screenshots in `store/` still show the older
+  design and need to be made again from the new images.
 
 **NOT tested yet. These need your phone:**
 - Alarms ringing with the screen locked, after the app is swiped away, and after a restart.
@@ -90,8 +101,8 @@ onboarding.
   checked in rendered images).
 - Groups against a real Firebase project (set it up as in section 4c, then try it on two phones:
   start a group, join with the code, log a prayer, leave, remove, report, delete my group data).
-- The "Start a group", "Join with a code" and name dialogs: they couldn't be rendered in the
-  screenshot tests (dialogs with a text box don't settle there), so check them first.
+- The "Start a group", "Join with a code" and name sheets: they couldn't be rendered in the
+  screenshot tests (a sheet with a text box doesn't settle there), so check them first.
 
 Use the checklist below before you send the app to testers.
 
@@ -112,7 +123,7 @@ laptop signs it with a different debug key, so Android won't install over it.
 
 ## 2. Test Ramadan today: Test mode (test app only)
 
-The test app has **More › 🧪 Test mode**. It moves the app's own clock, not the phone's, so you can
+The test app has **More › Testing › Test mode**. It moves the app's own clock, not the phone's, so you can
 try every Ramadan feature now. The alarms and notifications follow the moved clock too. The Play
 version has no test mode.
 
@@ -124,8 +135,8 @@ version has no test mode.
    phone. It should ring in about a minute. Try **Did you pray Asr?** and answer **Not yet**
    (it asks again 30 minutes later) or **Yes** (the prayer is ticked), and **Live Iftar countdown**.
 3. Try **21st night** (Laylatul Qadr), **Chand Raat** and **Eid day**.
-4. An orange "Test mode is on" strip shows on Today while it is on. Tap **Back to real time** when
-   you are done. What you log while testing stays in the test app; to start fresh, clear its storage
+4. A "Test mode" line with the pretend date shows at the top of Today while it is on. Press **Back to
+   real time** on the Test mode page when you are done. What you log while testing stays in the test app; to start fresh, clear its storage
    in *Android Settings › Apps › Ramadan Rise (test) › Storage*.
 
 ## 2b. Phone test checklist (Vivo Y24)
@@ -137,10 +148,10 @@ Do these in order and note anything odd, with a screenshot.
 2. On the reminders step, tap **Open auto-start settings** and allow Ramadan Rise. Then open
    *Settings › Battery › Background power consumption* and allow Ramadan Rise. Menu names differ a
    little between Vivo versions.
-3. Open the **More** tab › **Alarm check › Ring a test alarm in 1 minute**. Lock the phone straight away. It should ring with sound and vibration until you press Stop. Try Snooze too.
+3. Open **More › Notifications and alarms › Alarm check** and press **Ring a test alarm in 1 minute**. Lock the phone straight away. It should ring with sound and vibration until you press Stop. Try Snooze too.
 4. Swipe Ramadan Rise away from *Recents* and repeat the test alarm.
-5. **Overnight test (the most important one):** in *More › Notifications & reminders*, turn on
-   **Sehri & Iftar outside Ramadan** and the Sehri wake alarm. Leave the phone locked overnight.
+5. **Overnight test (the most important one):** in *More › Notifications and alarms*, turn on
+   **Sehri and Iftar outside Ramadan** and the Sehri wake alarm. Leave the phone locked overnight.
    The Sehri alarm should ring at the right time before Fajr, and the Iftar alert at sunset.
    Compare the times with a local timetable for your city.
 6. **Restart** the phone, do not open the app, and check that the next alarm still rings that night.
@@ -150,12 +161,12 @@ Do these in order and note anything odd, with a screenshot.
    Press **Not yet**: a short "I'll remind you at …" note appears and the question comes back about
    30 minutes later (15 for Fajr). Then press **Yes**: the Prayers tab shows it ticked. Check that
    nothing comes for a prayer you already ticked in the app.
-9. **Daily limit:** in *More › Notifications & reminders*, open "See today's schedule" and check
+9. **Daily limit:** in *More › Notifications and alarms*, open "See today's schedule" and check
    that the number you get in a day is not more than the limit you chose.
-10. Check the Urdu version (*More › Settings › Language*): Today, Prayers, Duas and Journey.
+10. Check the Urdu version (*More › Language*): Today, Prayers, Journey, More and the Duas page.
 11. Try the **Qibla** page (hold the phone flat) and every calculator.
-12. **Sharing:** from Today, tap "Share today's progress as a story" and try Instagram (choose
-    Story), WhatsApp and *Save to photos*. Open a certificate in *More › Certificates*.
+12. **Sharing:** on Journey press **Share my progress** and try Instagram (choose Story), WhatsApp
+    and *Save to photos*. Open a certificate in *Journey › Certificates*.
 
 When you are done, turn off "alerts outside Ramadan" if you don't want them, or uninstall the test
 app. Its data never mixes with the store version.
@@ -310,7 +321,7 @@ keyPassword=your-key-password
 |---|---|---|
 | Fitrana / Fidya rates (2026: wheat Rs 300, barley 1,100, dates 1,600, raisins 3,800, munaqqa 5,400 per person) | `core/Calculators.kt` › `Fitrana.rates` and `RATES_YEAR` | When the Council of Islamic Ideology announces new rates, usually just before Ramadan |
 | Official Zakat nisab (2026: Rs 503,529) | `core/Calculators.kt` › `OFFICIAL_NISAB_2026_PKR` (rename the year) and the text in `ui/ToolsScreens.kt` | When the government announces it before Ramadan |
-| Ramadan dates | `core/RamadanCalendar.kt` (table runs to 1457 AH / 2035) | Only if Pakistan's start differs; users can also shift a day in Settings |
+| Ramadan dates | `core/RamadanCalendar.kt` (table runs to 1457 AH / 2035) | Only if Pakistan's start differs; users can also shift a day in More › Ramadan dates |
 | Target Android version | `compileSdk` / `targetSdk` in `app/build.gradle.kts` | Google Play raises the requirement every year, around 31 August |
 | Daily Sparks, challenges and duas | `core/Content.kt` | Any time |
 

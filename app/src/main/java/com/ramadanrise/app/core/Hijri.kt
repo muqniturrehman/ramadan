@@ -24,6 +24,12 @@ object Hijri {
         }
     }
 
+    /** "12 Ramadan": the day and month, without the year. */
+    fun dayMonth(date: LocalDate, s: AppSettings): String {
+        val (d, m, _) = of(date, s) ?: return ""
+        return "$d ${months[m - 1].get(s.lang)}"
+    }
+
     fun format(date: LocalDate, s: AppSettings): String {
         val (d, m, y) = of(date, s) ?: return ""
         val month = months[m - 1].get(s.lang)

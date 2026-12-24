@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -83,16 +84,23 @@ import com.ramadanrise.app.share.ShareCards
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/** A page opened from a tab: Back, the title, a scrolling list, and the page's main action docked at the bottom when it has one. */
 @Composable
-fun PageFrame(title: String, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+fun PageFrame(
+    title: String,
+    action: Pair<String, () -> Unit>? = null,
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+) {
     val nav = LocalNav.current
     Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
         TopBar(title, onBack = { nav.pop() })
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            Modifier.weight(1f),
+            contentPadding = PaddingValues(start = Margin, end = Margin, top = 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )
+        if (action != null) MainAction(action.first, action.second)
     }
 }
 
@@ -121,85 +129,64 @@ fun TasbeehScreen() {
     val nav = LocalNav.current
     val view = LocalView.current
     var phrase by rememberSaveable { mutableIntStateOf(0) }
-    var round by rememberSaveable { mutableIntStateOf(0) }
-    val pulse by animateFloatAsState(if (round % 2 == 0) 1f else 0.97f, tween(90), label = "pulse")
+    var picking by remember { mutableStateOf(false) }
 
-    PageFrame(L("Tasbeeh", "تسبیح")) {
+    fun count() {
+        val c = Repo.addDhikr(period.hijriYear, dayKey, 1, goal, ramadanDay)
+        val n = today + 1
+        view.performHapticFeedback(if (n % 33 == 0 || c != null) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.KEYBOARD_TAP)
+        if (c != null) nav.celebrate(c)
+    }
+
+    // The count is the page's main action, docked where every main action is.
+    PageFrame(L("Tasbeeh", "تسبیح"), action = L("Count one", "ایک گنیں") to { count() }) {
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                phrases.take(3).forEachIndexed { i, p -> PhraseChip(p.second, i == phrase, Modifier.weight(1f)) { phrase = i } }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                phrases.drop(3).forEachIndexed { i, p -> PhraseChip(p.second, i + 3 == phrase, Modifier.weight(1f)) { phrase = i + 3 } }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                ArabicText(phrases[phrase].first, size = 30)
+                MutedText(phrases[phrase].second)
+                Link(L("Change the phrase", "ذکر بدلیں"), { picking = true })
             }
         }
         item {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(8.dp))
-                Text(phrases[phrase].first, color = RiseColors.Gold, fontSize = 28.sp, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(16.dp))
-                Box(
-                    Modifier
-                        .size((250 * pulse).dp)
-                        .clip(CircleShape)
-                        .background(RiseColors.NightDeep)
-                        .border(1.dp, RiseColors.Text.copy(alpha = 0.4f), CircleShape)
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                            round++
-                            val c = Repo.addDhikr(period.hijriYear, dayKey, 1, goal, ramadanDay)
-                            val n = today + 1
-                            view.performHapticFeedback(
-                                if (n % 33 == 0 || c != null) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.KEYBOARD_TAP,
-                            )
-                            if (c != null) nav.celebrate(c)
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Ring(today / goal.toFloat(), RiseColors.Gold, size = 230.dp, stroke = 10.dp) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("$today", color = RiseColors.Text, style = CountdownStyle.copy(fontSize = 64.sp))
-                            Text(L("of $goal today", "آج $goal میں سے"), color = RiseColors.Dim)
-                            Text(L("Tap anywhere in the circle", "دائرے میں کہیں بھی ٹیپ کریں"), color = RiseColors.Muted, style = MaterialTheme.typography.labelSmall)
-                        }
+                Ring(today / goal.toFloat(), size = 220.dp, stroke = 10.dp) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("$today", color = RiseColors.Text, style = CountdownStyle)
+                        MutedText(L("of $goal today", "آج $goal میں سے"))
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                Text(
+                MutedText(
                     L(
-                        "Rounds of 33 today: ${today / 33} · Total this Ramadan: ${Fmt.num(log.dhikrTotal)}",
-                        "آج 33 کے چکر: ${today / 33} · اس رمضان کل: ${Fmt.num(log.dhikrTotal)}",
+                        "Rounds of 33 today: ${today / 33} · This Ramadan: ${Fmt.num(log.dhikrTotal)}",
+                        "آج 33 کے چکر: ${today / 33} · اس رمضان: ${Fmt.num(log.dhikrTotal)}",
                     ),
-                    color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall,
+                    align = TextAlign.Center,
                 )
-                Spacer(Modifier.height(12.dp))
-                GhostButton(L("Reset today's count", "آج کی گنتی صفر کریں"), { Repo.resetDhikrToday(period.hijriYear, dayKey) })
+                Link(L("Start today's count again", "آج کی گنتی دوبارہ شروع کریں"), { Repo.resetDhikrToday(period.hijriYear, dayKey) }, chevron = false)
             }
         }
         item {
-            Text(
-                L("“Verily, in the remembrance of Allah do hearts find rest.” — Quran 13:28", "”خبردار! اللہ کے ذکر ہی سے دلوں کو اطمینان ملتا ہے۔“ — القرآن 13:28"),
-                color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            MutedText(
+                L("“Verily, in the remembrance of Allah do hearts find rest.” Quran 13:28", "”خبردار! اللہ کے ذکر ہی سے دلوں کو اطمینان ملتا ہے۔“ القرآن 13:28"),
+                Modifier.fillMaxWidth().padding(top = 8.dp), align = TextAlign.Center,
             )
         }
     }
-}
 
-@Composable
-private fun PhraseChip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Text(
-        label,
-        color = if (selected) RiseColors.Night else RiseColors.Text,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        style = MaterialTheme.typography.labelMedium,
-        modifier = modifier
-            .clip(RoundedCornerShape(3.dp))
-            .background(if (selected) RiseColors.Gold else RiseColors.CardHigh)
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-    )
+    if (picking) {
+        RiseSheet(onDismiss = { picking = false }) {
+            TitleText(L("Choose a phrase", "ذکر منتخب کریں"))
+            Spacer(Modifier.height(8.dp))
+            Column(Modifier.selectableGroup()) {
+                phrases.forEachIndexed { i, p ->
+                    RadioRow(p.second, i == phrase, { phrase = i; picking = false }, sub = p.first)
+                }
+            }
+            Link(L("Cancel", "منسوخ"), { picking = false }, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp), chevron = false)
+        }
+    }
 }
 
 // --------------------------------------------------------------------- qibla
@@ -266,7 +253,7 @@ fun QiblaScreen() {
                         hasSensor -> L("Turn until the arrow points up", "گھومیں یہاں تک کہ تیر اوپر کی طرف ہو")
                         else -> L("Qibla direction, with north at the top", "قبلہ کی سمت، شمال اوپر کی طرف")
                     },
-                    color = if (aligned) RiseColors.Mint else RiseColors.Text, style = MaterialTheme.typography.titleMedium,
+                    color = if (aligned) RiseColors.Progress else RiseColors.Text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(16.dp))
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -275,17 +262,20 @@ fun QiblaScreen() {
                         Box(Modifier.size(290.dp).rotate(if (hasSensor) -heading else 0f)) {
                             Canvas(Modifier.matchParentSize()) {
                                 val r = size.minDimension / 2
-                                drawCircle(RiseColors.NightDeep, r)
-                                drawCircle(RiseColors.Text.copy(alpha = 0.55f), r - 0.5.dp.toPx(), style = Stroke(1.dp.toPx()))
-                                drawCircle(RiseColors.Gold.copy(alpha = 0.7f), r - 5.dp.toPx(), style = Stroke(1.dp.toPx()))
+                                drawCircle(RiseColors.Hairline2, r - 0.5.dp.toPx(), style = Stroke(1.dp.toPx()))
                                 for (deg in 0 until 360 step 15) {
                                     rotate(deg.toFloat()) {
                                         val long = deg % 90 == 0
                                         if (long) {
-                                            drawPath(diamondPath(Offset(center.x, center.y - r + 16.dp.toPx()), 5.dp.toPx()), RiseColors.Gold)
+                                            drawLine(
+                                                RiseColors.Text,
+                                                Offset(center.x, center.y - r + 8.dp.toPx()),
+                                                Offset(center.x, center.y - r + 20.dp.toPx()),
+                                                strokeWidth = 2.dp.toPx(),
+                                            )
                                         } else {
                                             drawLine(
-                                                RiseColors.Text.copy(alpha = 0.4f),
+                                                RiseColors.Dim,
                                                 Offset(center.x, center.y - r + 10.dp.toPx()),
                                                 Offset(center.x, center.y - r + 18.dp.toPx()),
                                                 strokeWidth = 1.dp.toPx(),
@@ -294,7 +284,7 @@ fun QiblaScreen() {
                                     }
                                 }
                             }
-                            Text("N", color = RiseColors.Gold, style = MaterialTheme.typography.titleMedium.copy(fontFamily = HeadingFont), modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp))
+                            Text("N", color = RiseColors.Text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp))
                             Box(Modifier.matchParentSize().rotate(qibla.toFloat())) {
                                 Icon(RiseIcons.Kaaba, contentDescription = L("Kaaba", "کعبہ"), tint = RiseColors.Text, modifier = Modifier.align(Alignment.TopCenter).padding(top = 24.dp).size(30.dp))
                             }
@@ -308,42 +298,34 @@ fun QiblaScreen() {
                                 lineTo(center.x - 22.dp.toPx(), center.y)
                                 close()
                             }
-                            drawPath(path, if (aligned) RiseColors.Mint else RiseColors.Gold)
-                            drawCircle(RiseColors.Text, 6.dp.toPx())
+                            drawPath(path, if (aligned) RiseColors.Progress else RiseColors.Text)
+                            drawCircle(RiseColors.Text, 5.dp.toPx())
                         }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                Text(
-                    L("Qibla: ${qibla.roundToInt()}° from true north", "قبلہ: شمال سے ${qibla.roundToInt()}° پر"),
-                    color = RiseColors.Text, fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    L("${city.name.en} → Makkah: ${Fmt.num(distance.roundToInt().toLong())} km", "${city.name.ur} سے مکہ: ${Fmt.num(distance.roundToInt().toLong())} کلومیٹر"),
-                    color = RiseColors.Dim,
-                )
+                BodyText(L("Qibla: ${qibla.roundToInt()}° from true north", "قبلہ: شمال سے ${qibla.roundToInt()}° پر"))
+                MutedText(L("${city.name.en} to Makkah: ${Fmt.num(distance.roundToInt().toLong())} km", "${city.name.ur} سے مکہ: ${Fmt.num(distance.roundToInt().toLong())} کلومیٹر"))
             }
         }
         item {
-            RiseCard {
-                Text(
-                    when {
-                        !hasSensor -> L(
-                            "This phone has no compass sensor. Face ${qibla.roundToInt()}° clockwise from north (use the sun or a map).",
-                            "اس فون میں کمپاس سینسر نہیں۔ شمال سے گھڑی کی سمت ${qibla.roundToInt()}° کی طرف رخ کریں۔",
-                        )
-                        accuracyLow -> L(
-                            "Compass needs calibrating: move your phone in a figure-8 a few times, away from metal and magnets.",
-                            "کمپاس کیلیبریٹ کریں: فون کو کئی بار 8 کی شکل میں گھمائیں، دھات اور مقناطیس سے دور رہ کر۔",
-                        )
-                        else -> L(
-                            "Hold the phone flat, away from metal, speakers and magnets. Phone compasses can be off by a few degrees.",
-                            "فون کو سیدھا رکھیں، دھات، اسپیکر اور مقناطیس سے دور۔ فون کمپاس میں چند ڈگری کا فرق ہو سکتا ہے۔",
-                        )
-                    },
-                    color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall,
-                )
-            }
+            MutedText(
+                when {
+                    !hasSensor -> L(
+                        "This phone has no compass sensor. Face ${qibla.roundToInt()}° clockwise from north (use the sun or a map).",
+                        "اس فون میں کمپاس سینسر نہیں۔ شمال سے گھڑی کی سمت ${qibla.roundToInt()}° کی طرف رخ کریں۔",
+                    )
+                    accuracyLow -> L(
+                        "The compass needs calibrating: move your phone in a figure-8 a few times, away from metal and magnets.",
+                        "کمپاس کیلیبریٹ کریں: فون کو کئی بار 8 کی شکل میں گھمائیں، دھات اور مقناطیس سے دور رہ کر۔",
+                    )
+                    else -> L(
+                        "Hold the phone flat, away from metal, speakers and magnets. Phone compasses can be off by a few degrees.",
+                        "فون کو سیدھا رکھیں، دھات، اسپیکر اور مقناطیس سے دور۔ فون کمپاس میں چند ڈگری کا فرق ہو سکتا ہے۔",
+                    )
+                },
+                Modifier.fillMaxWidth(), align = TextAlign.Center,
+            )
         }
     }
 }
@@ -369,68 +351,55 @@ fun ZakatScreen() {
 
     PageFrame(L("Zakat calculator", "زکوٰۃ کیلکولیٹر")) {
         item {
-            Text(
-                L("Enter today's market rates per tola (11.664 g). Leave blank what you don't have.", "آج کے بازار کے نرخ فی تولہ (11.664 گرام) درج کریں۔ جو چیز نہیں، وہ خالی چھوڑ دیں۔"),
-                color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall,
-            )
+            MutedText(L("Enter today's market rates per tola (11.664 g). Leave blank what you don't have.", "آج کے بازار کے نرخ فی تولہ (11.664 گرام) درج کریں۔ جو چیز نہیں، وہ خالی چھوڑ دیں۔"))
         }
         item {
-            RiseCard {
-                Text(L("Gold & silver", "سونا اور چاندی"), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Section(L("Gold and silver", "سونا اور چاندی"), top = 8.dp) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MoneyField(L("Gold (tola)", "سونا (تولہ)"), gold, { gold = it }, Modifier.weight(1f))
-                    MoneyField(L("Rate / tola", "نرخ فی تولہ"), goldRate, { goldRate = it }, Modifier.weight(1f))
+                    MoneyField(L("Rate per tola", "نرخ فی تولہ"), goldRate, { goldRate = it }, Modifier.weight(1f))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MoneyField(L("Silver (tola)", "چاندی (تولہ)"), silver, { silver = it }, Modifier.weight(1f))
-                    MoneyField(L("Rate / tola", "نرخ فی تولہ"), silverRate, { silverRate = it }, Modifier.weight(1f))
+                    MoneyField(L("Rate per tola", "نرخ فی تولہ"), silverRate, { silverRate = it }, Modifier.weight(1f))
                 }
             }
         }
         item {
-            RiseCard {
-                Text(L("Cash & business", "نقدی اور کاروبار"), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
-                MoneyField(L("Cash & bank balance (Rs)", "نقدی اور بینک بیلنس (روپے)"), cash, { cash = it })
+            Section(L("Cash and business", "نقدی اور کاروبار"), top = 16.dp) {
+                MoneyField(L("Cash and bank balance (Rs)", "نقدی اور بینک بیلنس (روپے)"), cash, { cash = it })
                 MoneyField(L("Business stock (Rs)", "کاروباری مال (روپے)"), business, { business = it })
                 MoneyField(L("Money owed to you (Rs)", "دوسروں پر واجب الادا رقم (روپے)"), receivable, { receivable = it })
                 MoneyField(L("Debts due now (Rs)", "فوری واجب الادا قرض (روپے)"), debts, { debts = it })
             }
         }
         item {
-            RiseCard {
-                Text(L("Nisab based on", "نصاب کی بنیاد"), color = RiseColors.Text, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(8.dp))
-                Choices(NisabBasis.entries.toList(), basis, { it.label.str() }, { basis = it })
-                Text(
-                    L("Many Pakistani scholars use silver, which is lower, so more people give.", "پاکستان کے اکثر علماء چاندی کا نصاب لیتے ہیں جو کم ہے، تاکہ زیادہ لوگ زکوٰۃ دیں۔"),
-                    color = RiseColors.Muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 6.dp),
-                )
+            Section(L("Nisab based on", "نصاب کی بنیاد"), sub = L("Many Pakistani scholars use silver, which is lower, so more people give.", "پاکستان کے اکثر علماء چاندی کا نصاب لیتے ہیں جو کم ہے، تاکہ زیادہ لوگ زکوٰۃ دیں۔"), top = 16.dp) {
+                Choices(NisabBasis.entries.toList(), basis, { it.label.str() }, { basis = it }, Modifier.padding(top = 4.dp))
             }
         }
         item {
-            RiseCard(tone = if (r.isDue) Tone.Lit else Tone.Niche) {
-                Text(L("Net zakatable wealth", "قابلِ زکوٰۃ خالص مال"), color = RiseColors.Text.copy(alpha = 0.85f))
-                Text(Fmt.money(r.netWealth), color = RiseColors.Text, style = CountdownStyle.copy(fontSize = 28.sp))
-                Text(
-                    if (needRate) L("Enter the ${if (basis == NisabBasis.SILVER) "silver" else "gold"} rate to check nisab.", "نصاب جانچنے کے لیے ${if (basis == NisabBasis.SILVER) "چاندی" else "سونے"} کا نرخ درج کریں۔")
-                    else L("Nisab: ${Fmt.money(r.nisab)}", "نصاب: ${Fmt.money(r.nisab)}"),
-                    color = RiseColors.Text.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall,
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(L("Zakat due (2.5%)", "واجب زکوٰۃ (2.5%)"), color = RiseColors.Text)
-                Text(Fmt.money(r.zakat), color = RiseColors.Text, style = CountdownStyle.copy(fontSize = 36.sp))
+            Section(L("Zakat due (2.5%)", "واجب زکوٰۃ (2.5%)"), top = 16.dp) {
+                Text(Fmt.money(r.zakat), color = RiseColors.Text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 12.dp))
                 if (!r.isDue && !needRate) {
-                    Text(L("Below nisab — no zakat due. You can still give sadaqah.", "نصاب سے کم — زکوٰۃ واجب نہیں۔ صدقہ پھر بھی دے سکتے ہیں۔"), color = RiseColors.Text)
+                    MutedText(L("Below nisab, so no zakat is due. You can still give sadaqah.", "نصاب سے کم، اس لیے زکوٰۃ واجب نہیں۔ صدقہ پھر بھی دے سکتے ہیں۔"))
+                }
+                Spacer(Modifier.height(8.dp))
+                Hairline()
+                InfoRow(L("Net zakatable wealth", "قابلِ زکوٰۃ خالص مال"), Fmt.money(r.netWealth))
+                if (needRate) {
+                    InfoRow(L("Nisab", "نصاب"), sub = L("Enter the ${if (basis == NisabBasis.SILVER) "silver" else "gold"} rate to check nisab.", "نصاب جانچنے کے لیے ${if (basis == NisabBasis.SILVER) "چاندی" else "سونے"} کا نرخ درج کریں۔"))
+                } else {
+                    InfoRow(L("Nisab", "نصاب"), Fmt.money(r.nisab))
                 }
             }
         }
         item {
-            Text(
+            MutedText(
                 L(
-                    "Zakat is due on wealth held for one lunar year. For 2026 the government's bank-deduction nisab was ${Fmt.money(Zakat.OFFICIAL_NISAB_2026_PKR)}. This is a guide — ask a scholar about your situation.",
-                    "زکوٰۃ اس مال پر ہے جس پر ایک قمری سال گزر جائے۔ 2026 میں بینک کٹوتی کا سرکاری نصاب ${Fmt.money(Zakat.OFFICIAL_NISAB_2026_PKR)} تھا۔ یہ رہنمائی ہے — اپنی صورتحال کے لیے عالم سے پوچھیں۔",
+                    "Zakat is due on wealth held for one lunar year. For 2026 the government's bank-deduction nisab was ${Fmt.money(Zakat.OFFICIAL_NISAB_2026_PKR)}. This is a guide: ask a scholar about your situation.",
+                    "زکوٰۃ اس مال پر ہے جس پر ایک قمری سال گزر جائے۔ 2026 میں بینک کٹوتی کا سرکاری نصاب ${Fmt.money(Zakat.OFFICIAL_NISAB_2026_PKR)} تھا۔ یہ رہنمائی ہے: اپنی صورتحال کے لیے عالم سے پوچھیں۔",
                 ),
-                color = RiseColors.Muted, style = MaterialTheme.typography.labelSmall,
             )
         }
     }
@@ -444,16 +413,16 @@ fun MoneyField(label: String, value: String, onChange: (String) -> Unit, modifie
         label = { Text(label, maxLines = 1) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        shape = RoundedCornerShape(3.dp),
-        modifier = modifier.fillMaxWidth().padding(top = 6.dp),
+        shape = RoundedCornerShape(12.dp),
+        modifier = modifier.fillMaxWidth().padding(top = 10.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = RiseColors.Gold,
-            unfocusedBorderColor = RiseColors.Stroke,
-            focusedLabelColor = RiseColors.Gold,
+            focusedBorderColor = RiseColors.Tap,
+            unfocusedBorderColor = RiseColors.Hairline2,
+            focusedLabelColor = RiseColors.Tap,
             unfocusedLabelColor = RiseColors.Dim,
             focusedTextColor = RiseColors.Text,
             unfocusedTextColor = RiseColors.Text,
-            cursorColor = RiseColors.Gold,
+            cursorColor = RiseColors.Tap,
         ),
     )
 }
@@ -469,56 +438,47 @@ fun FitranaScreen() {
     val chosen = Fitrana.rates.first { it.id == rateId }
     val rate = custom.toIntOrNull()?.takeIf { it > 0 } ?: chosen.perPerson
 
-    PageFrame(L("Fitrana & Fidya", "فطرانہ و فدیہ")) {
+    PageFrame(L("Fitrana and fidya", "فطرانہ و فدیہ")) {
         item {
-            RiseCard {
-                Text(L("Fitrana (Sadaqat-ul-Fitr)", "فطرانہ (صدقۃ الفطر)"), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
-                Text(L("Give for every family member before the Eid prayer.", "عید کی نماز سے پہلے گھر کے ہر فرد کی طرف سے ادا کریں۔"), color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
+            Section(L("Fitrana (Sadaqat-ul-Fitr)", "فطرانہ (صدقۃ الفطر)"), sub = L("Give for every family member before the Eid prayer.", "عید کی نماز سے پہلے گھر کے ہر فرد کی طرف سے ادا کریں۔"), top = 0.dp) {
                 Stepper(L("Family members", "گھر کے افراد"), members, { members = it }, 1..30)
-                Text(L("Pay according to", "ادائیگی کی بنیاد"), color = RiseColors.Text, modifier = Modifier.padding(top = 6.dp))
-                Spacer(Modifier.height(6.dp))
-                Fitrana.rates.chunked(3).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                        row.forEach { fr ->
-                            val on = fr.id == rateId && custom.isBlank()
-                            Column(
-                                Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(if (on) RiseColors.Gold else RiseColors.CardHigh)
-                                    .clickable { rateId = fr.id; custom = "" }
-                                    .padding(8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(fr.name.str(), color = if (on) RiseColors.Night else RiseColors.Text, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                                Text("Rs ${Fmt.num(fr.perPerson.toLong())}", color = if (on) RiseColors.Night else RiseColors.Gold, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                Hairline()
+            }
+        }
+        item {
+            Section(L("Pay according to", "ادائیگی کی بنیاد"), top = 8.dp) {
+                Column(Modifier.selectableGroup().padding(top = 4.dp)) {
+                    Fitrana.rates.forEach { fr ->
+                        RadioRow(
+                            fr.name.str(), fr.id == rateId && custom.isBlank(), { rateId = fr.id; custom = "" },
+                            sub = L("Rs ${Fmt.num(fr.perPerson.toLong())} per person", "فی کس ${Fmt.num(fr.perPerson.toLong())} روپے"),
+                        )
                     }
                 }
                 MoneyField(L("Or your local rate per person (Rs)", "یا اپنے علاقے کی فی کس شرح (روپے)"), custom, { custom = it.filter(Char::isDigit) })
-                Spacer(Modifier.height(12.dp))
-                Text(L("Total Fitrana", "کل فطرانہ"), color = RiseColors.Dim)
-                Text(Fmt.money(Fitrana.fitrana(members, rate).toDouble()), color = RiseColors.Text, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                Text(
+            }
+        }
+        item {
+            Section(L("Total Fitrana", "کل فطرانہ"), top = 16.dp) {
+                Text(Fmt.money(Fitrana.fitrana(members, rate).toDouble()), color = RiseColors.Text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 12.dp))
+                MutedText(
                     L(
                         "Minimum rates set by Pakistan's Council of Islamic Ideology for ${Fitrana.RATES_YEAR}. Those who can afford it are encouraged to give by dates, raisins or munaqqa. Check the new rates announced before Ramadan.",
                         "${Fitrana.RATES_YEAR} کے لیے اسلامی نظریاتی کونسل کی کم از کم شرح۔ استطاعت رکھنے والے کھجور، کشمش یا منقیٰ کے حساب سے دیں۔ رمضان سے پہلے اعلان ہونے والی نئی شرح دیکھ لیں۔",
                     ),
-                    color = RiseColors.Muted, style = MaterialTheme.typography.labelSmall,
+                    Modifier.padding(top = 8.dp),
                 )
             }
         }
         item {
-            RiseCard {
-                Text(L("Fidya", "فدیہ"), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
-                Text(
-                    L("For those who cannot fast and cannot make it up later (old age, chronic illness). One fidya per fast equals one person's Fitrana.", "ان کے لیے جو روزہ نہیں رکھ سکتے اور بعد میں بھی قضا ممکن نہیں (بڑھاپا، دائمی بیماری)۔ ایک روزے کا فدیہ ایک فرد کے فطرانے کے برابر ہے۔"),
-                    color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall,
-                )
+            Section(
+                L("Fidya", "فدیہ"),
+                sub = L("For those who cannot fast and cannot make it up later (old age, chronic illness). One fidya per fast equals one person's Fitrana.", "ان کے لیے جو روزہ نہیں رکھ سکتے اور بعد میں بھی قضا ممکن نہیں (بڑھاپا، دائمی بیماری)۔ ایک روزے کا فدیہ ایک فرد کے فطرانے کے برابر ہے۔"),
+                top = 16.dp,
+            ) {
                 Stepper(L("Fasts", "روزے"), fidyaFasts, { fidyaFasts = it }, 0..30)
-                Text(Fmt.money(Fitrana.fidya(fidyaFasts, rate).toDouble()), color = RiseColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Hairline()
+                InfoRow(L("Fidya to give", "ادا کرنے کا فدیہ"), Fmt.money(Fitrana.fidya(fidyaFasts, rate).toDouble()))
             }
         }
     }

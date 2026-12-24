@@ -29,7 +29,7 @@ object Fmt {
     /** 3:04:09 style countdown (never negative). */
     fun hms(totalSeconds: Long): String {
         val s = totalSeconds.coerceAtLeast(0)
-        return "%02d:%02d:%02d".format(Locale.ENGLISH, s / 3600, (s % 3600) / 60, s % 60)
+        return "%d:%02d:%02d".format(Locale.ENGLISH, s / 3600, (s % 3600) / 60, s % 60)
     }
 
     fun money(v: Double): String = "Rs " + NumberFormat.getIntegerInstance(Locale.ENGLISH).format(v.roundToLong())

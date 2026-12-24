@@ -32,8 +32,9 @@ import com.ramadanrise.app.core.ThemeId
 import com.ramadanrise.app.core.Tier
 
 /**
- * Three looks, each from a real place in Pakistan's Islamic art. Flat colours only: depth comes from frames,
- * arches, rulings and tiles, never from gradients.
+ * Three looks, each from a real place in Pakistan's Islamic art. Flat colours only, no gradients, glows or heavy
+ * shadows. Each look has two accents: [RiseColors.Tap] for everything tappable and [RiseColors.Progress] for
+ * what is done. Ornament stays faint, behind the countdown, and is never tappable.
  *
  * - Sandstone: the Badshahi Mosque at night. Carved red sandstone, white marble inlay and lamplight. Dark.
  * - Mushaf: an illuminated Quran page. Paper, gold leaf, lapis, vermilion and malachite. Light.
@@ -82,6 +83,19 @@ class Palette(
     /** Badge tiers, bronze to diamond, readable on this page. */
     val tiers: List<Color>,
     val scrim: Color,
+    /** The tab bar. */
+    val nav: Color,
+    /** Bottom sheets and dialogs. */
+    val sheet: Color,
+    /** Fills bars, ticks and the 30-day chain. Never text, never tappable. */
+    val progress: Color,
+    /** Text on a filled button. */
+    val onTap: Color,
+    /** Faint ornament lines behind the countdown. */
+    val deco: Color,
+    /** Dividers. [hairline2] is the stronger one, for outlines of empty marks. */
+    val hairline: Color,
+    val hairline2: Color,
 )
 
 object Palettes {
@@ -96,7 +110,9 @@ object Palettes {
         inscription = Color(0xFFE0B15A), pattern = Color(0xFFEFE6D6),
         moonLit = Color(0xFFEFE6D6), moonShade = Color(0xFF26100B),
         tiers = listOf(Color(0xFFC98A5E), Color(0xFFD4D7DD), Color(0xFFE0B15A), Color(0xFF9FD3CC)),
-        scrim = Color(0xCC1A0905),
+        scrim = Color(0xBD140805),
+        nav = Color(0xFF2A120D), sheet = Color(0xFF4A2116), progress = Color(0xFF8DBE97), onTap = Color(0xFF26100B),
+        deco = Color(0x1AEFE6D6), hairline = Color(0x29EFE6D6), hairline2 = Color(0x4DEFE6D6),
     )
 
     /** Paper and gold leaf. Lapis for actions, vermilion for headings, malachite for what's done. */
@@ -111,7 +127,9 @@ object Palettes {
         inscription = Color(0xFFA8362A), pattern = Color(0xFF1E3A6E),
         moonLit = Color(0xFFB8913A), moonShade = Color(0xFFEFE4CB),
         tiers = listOf(Color(0xFF8E5A2E), Color(0xFF5E6773), Color(0xFF7D5F1E), Color(0xFF236E71)),
-        scrim = Color(0x991F1A14),
+        scrim = Color(0x8C1F1A14),
+        nav = Color(0xFFFAF4E6), sheet = Color(0xFFFCF8EE), progress = Color(0xFF9C7A2A), onTap = Color(0xFFFCF8EE),
+        deco = Color(0x73A47F2C), hairline = Color(0x241F1A14), hairline2 = Color(0x471F1A14),
     )
 
     /** White glaze and cobalt. Turquoise in the pattern, saffron for what's lit, leaf green for what's done. */
@@ -126,7 +144,9 @@ object Palettes {
         inscription = Color(0xFF1D3C8F), pattern = Color(0xFF1E9BB0),
         moonLit = Color(0xFFE3A02F), moonShade = Color(0xFFE6E9F1),
         tiers = listOf(Color(0xFF8E5A2E), Color(0xFF5E6773), Color(0xFF7D5F1E), Color(0xFF137284)),
-        scrim = Color(0x9914213D),
+        scrim = Color(0x8C14213D),
+        nav = Color(0xFFFFFFFF), sheet = Color(0xFFFFFFFF), progress = Color(0xFF137284), onTap = Color(0xFFFFFFFF),
+        deco = Color(0x2614213D), hairline = Color(0x2114213D), hairline2 = Color(0x4214213D),
     )
 
     fun of(id: ThemeId): Palette = when (id) {
@@ -166,6 +186,16 @@ object RiseColors {
     val Pattern: Color get() = current.pattern
     val MoonLit: Color get() = current.moonLit
     val MoonShade: Color get() = current.moonShade
+    /** The one colour that means "you can tap this": buttons, links, the active tab. Same as [Gold]. */
+    val Tap: Color get() = current.gold
+    val OnTap: Color get() = current.onTap
+    val Progress: Color get() = current.progress
+    val Nav: Color get() = current.nav
+    val Sheet: Color get() = current.sheet
+    val Deco: Color get() = current.deco
+    val Hairline: Color get() = current.hairline
+    val Hairline2: Color get() = current.hairline2
+    val Scrim: Color get() = current.scrim
     val theme: ThemeId get() = current.id
     val light: Boolean get() = current.light
 }
@@ -175,43 +205,62 @@ fun tierColor(t: Tier): Color = RiseColors.current.tiers[t.ordinal]
 
 // ------------------------------------------------------------------- fonts
 
-/** A look's Latin faces. Scales even out their different x-heights so text keeps the same weight on the page. */
-class ThemeFonts(val heading: FontFamily, val body: FontFamily, val headingScale: Float = 1f, val bodyScale: Float = 1f)
+/**
+ * A look's one font family and its three text sizes: [big] for the countdown and big numbers, [title] for
+ * headings, [body] for everything else, buttons and tab labels included. Weights: [semi] for headings and links,
+ * [bold] for button labels.
+ */
+class ThemeFonts(
+    val family: FontFamily,
+    val big: Float,
+    val title: Float,
+    val body: Float,
+    val semi: FontWeight,
+    val bold: FontWeight,
+    val bodyLine: Float,
+    val titleLine: Float,
+) {
+    /** Kept for drawing code that asks for a heading face: it is the same family now. */
+    val heading: FontFamily get() = family
+}
 
+/** Alegreya Sans: a warm humanist sans. */
 private val sandstoneFonts = ThemeFonts(
-    // Marcellus: letters cut in stone, for headings and numbers. One weight, so bold is never faked.
-    heading = FontFamily(Font(R.font.marcellus_regular)),
-    // Alegreya Sans: a warm humanist sans for body text.
-    body = FontFamily(
+    family = FontFamily(
         Font(R.font.alegreya_sans_regular, FontWeight.Normal),
         Font(R.font.alegreya_sans_medium, FontWeight.Medium),
         Font(R.font.alegreya_sans_bold, FontWeight.Bold),
         Font(R.font.alegreya_sans_italic, FontWeight.Normal, FontStyle.Italic),
     ),
+    big = 48f, title = 21f, body = 17f, semi = FontWeight.Medium, bold = FontWeight.Bold, bodyLine = 1.4f, titleLine = 1.25f,
 )
 
 /** Markazi Text: a book face from the same designer as Gulzar, so English and Urdu sit together on the page. */
 private val mushafFonts = ThemeFonts(
-    heading = FontFamily(Font(R.font.markazi_semibold, FontWeight.Normal), Font(R.font.markazi_semibold, FontWeight.Bold)),
-    body = FontFamily(
+    family = FontFamily(
         Font(R.font.markazi_regular, FontWeight.Normal),
         Font(R.font.markazi_medium, FontWeight.Medium),
-        Font(R.font.markazi_semibold, FontWeight.Bold),
+        Font(R.font.markazi_semibold, FontWeight.SemiBold),
     ),
-    headingScale = 1.1f,
-    bodyScale = 1.17f,
+    big = 54f, title = 24f, body = 19f, semi = FontWeight.SemiBold, bold = FontWeight.SemiBold, bodyLine = 1.35f, titleLine = 1.2f,
 )
 
-/** Reem Kufi, like tile inscriptions, for headings and numbers; Readex Pro for text. */
+/** Readex Pro: clear and even, at home beside tile inscriptions. */
 private val kashiFonts = ThemeFonts(
-    heading = FontFamily(Font(R.font.reem_kufi_medium, FontWeight.Normal), Font(R.font.reem_kufi_semibold, FontWeight.Bold)),
-    body = FontFamily(
+    family = FontFamily(
         Font(R.font.readex_pro_regular, FontWeight.Normal),
         Font(R.font.readex_pro_medium, FontWeight.Medium),
-        Font(R.font.readex_pro_semibold, FontWeight.Bold),
+        Font(R.font.readex_pro_semibold, FontWeight.SemiBold),
     ),
-    headingScale = 0.95f,
-    bodyScale = 0.9f,
+    big = 44f, title = 20f, body = 16f, semi = FontWeight.Medium, bold = FontWeight.SemiBold, bodyLine = 1.45f, titleLine = 1.25f,
+)
+
+/** Gulzar: Nastaliq, the way Urdu is written and read. Android has no Nastaliq of its own. One weight only. */
+val Gulzar = FontFamily(Font(R.font.gulzar_regular))
+
+private val urduFonts = ThemeFonts(
+    family = Gulzar,
+    big = 46f, title = 24f, body = 19f, semi = FontWeight.Normal, bold = FontWeight.Normal, bodyLine = 1.75f, titleLine = 1.6f,
 )
 
 fun fontsFor(id: ThemeId): ThemeFonts = when (id) {
@@ -220,63 +269,23 @@ fun fontsFor(id: ThemeId): ThemeFonts = when (id) {
     ThemeId.KASHI -> kashiFonts
 }
 
-/** Headings and numbers in the look in use. */
-val HeadingFont: FontFamily get() = fontsFor(RiseColors.theme).heading
+/** The fonts the screen uses: Gulzar for Urdu in every look, else the look's own family. */
+fun textFontsFor(lang: Lang, id: ThemeId = RiseColors.theme): ThemeFonts = if (lang == Lang.UR) urduFonts else fontsFor(id)
 
-/** Body text in the look in use. */
-val BodyFont: FontFamily get() = fontsFor(RiseColors.theme).body
+/** The look's family. Numbers use it in both languages. */
+val HeadingFont: FontFamily get() = fontsFor(RiseColors.theme).family
+
+/** The look's family. */
+val BodyFont: FontFamily get() = fontsFor(RiseColors.theme).family
 
 /** Amiri: classical Naskh for Quranic Arabic and duas. */
 val Amiri = FontFamily(Font(R.font.amiri_regular))
 
-/** Gulzar: Nastaliq, the way Urdu is written and read. Android has no Nastaliq of its own. */
-val Gulzar = FontFamily(Font(R.font.gulzar_regular))
-
 private val centred = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
-private fun display(f: ThemeFonts, size: Float, line: Float = 1.15f, spacing: TextUnit = 0.sp) = TextStyle(
-    fontFamily = f.heading,
-    fontWeight = FontWeight.Normal,
-    fontSynthesis = FontSynthesis.None,
-    fontSize = (size * f.headingScale).sp,
-    lineHeight = line.em,
-    letterSpacing = spacing,
-    lineHeightStyle = centred,
-)
-
-private fun body(f: ThemeFonts, size: Float, weight: FontWeight = FontWeight.Normal, line: Float = 1.36f) = TextStyle(
-    fontFamily = f.body,
+private fun style(f: ThemeFonts, size: Float, weight: FontWeight, line: Float) = TextStyle(
+    fontFamily = f.family,
     fontWeight = weight,
-    fontSize = (size * f.bodyScale).sp,
-    lineHeight = line.em,
-    lineHeightStyle = centred,
-)
-
-private fun typographyEn(f: ThemeFonts) = Typography(
-    displayLarge = display(f, 56f, 1.05f),
-    displayMedium = display(f, 44f, 1.08f),
-    displaySmall = display(f, 36f, 1.1f),
-    headlineLarge = display(f, 32f),
-    headlineMedium = display(f, 28f),
-    headlineSmall = display(f, 25f),
-    titleLarge = display(f, 22f, 1.2f),
-    titleMedium = display(f, 19.5f, 1.25f),
-    titleSmall = body(f, 15.5f, FontWeight.Bold, 1.3f),
-    bodyLarge = body(f, 17.5f),
-    bodyMedium = body(f, 16f),
-    bodySmall = body(f, 14.5f, line = 1.34f),
-    labelLarge = body(f, 15.5f, FontWeight.Medium, 1.25f),
-    labelMedium = body(f, 14f, FontWeight.Medium, 1.25f),
-    labelSmall = body(f, 12.5f, FontWeight.Medium, 1.25f),
-)
-
-/**
- * Urdu in Gulzar Nastaliq, in every look. Its letters climb and fall far more than Latin ones, so every style gets
- * a tall line, set in em so text that changes its own size keeps the room it needs.
- */
-private fun nastaliq(size: Float, line: Float = 1.9f) = TextStyle(
-    fontFamily = Gulzar,
-    fontWeight = FontWeight.Normal,
     fontSynthesis = FontSynthesis.None,
     fontSize = size.sp,
     lineHeight = line.em,
@@ -284,48 +293,41 @@ private fun nastaliq(size: Float, line: Float = 1.9f) = TextStyle(
     platformStyle = PlatformTextStyle(includeFontPadding = false),
 )
 
-private val typographyUr = Typography(
-    displayLarge = nastaliq(44f, 1.7f),
-    displayMedium = nastaliq(36f, 1.7f),
-    displaySmall = nastaliq(30f, 1.75f),
-    headlineLarge = nastaliq(27f, 1.8f),
-    headlineMedium = nastaliq(24f, 1.8f),
-    headlineSmall = nastaliq(22f, 1.8f),
-    titleLarge = nastaliq(20f, 1.8f),
-    titleMedium = nastaliq(18f, 1.85f),
-    titleSmall = nastaliq(15.5f),
-    bodyLarge = nastaliq(16.5f),
-    bodyMedium = nastaliq(15.5f),
-    bodySmall = nastaliq(14f),
-    labelLarge = nastaliq(14.5f, 1.8f),
-    labelMedium = nastaliq(13.5f, 1.8f),
-    labelSmall = nastaliq(12.5f, 1.8f),
-)
+/** Every Material slot maps to one of the three sizes, so no screen can add a fourth. */
+private fun typographyOf(f: ThemeFonts): Typography {
+    val big = style(f, f.big, f.semi, if (f === urduFonts) 1.5f else 1.1f)
+    val title = style(f, f.title, f.semi, f.titleLine)
+    val body = style(f, f.body, FontWeight.Normal, f.bodyLine)
+    val label = style(f, f.body, f.semi, f.bodyLine)
+    return Typography(
+        displayLarge = big, displayMedium = big, displaySmall = big,
+        headlineLarge = big, headlineMedium = big, headlineSmall = title,
+        titleLarge = title, titleMedium = title, titleSmall = title,
+        bodyLarge = body, bodyMedium = body, bodySmall = body,
+        labelLarge = label, labelMedium = label, labelSmall = label,
+    )
+}
 
-private val typographyCache = HashMap<ThemeId, Typography>()
+private val typographyCache = HashMap<Pair<Lang, ThemeId>, Typography>()
 
 fun typographyFor(lang: Lang, theme: ThemeId = RiseColors.theme): Typography =
-    if (lang == Lang.UR) typographyUr else typographyCache.getOrPut(theme) { typographyEn(fontsFor(theme)) }
+    typographyCache.getOrPut(lang to theme) { typographyOf(textFontsFor(lang, theme)) }
 
-/** Countdowns: the look's heading face, in both languages. */
+/** Countdowns and big numbers: the look's family at the big size, with figures of equal width. */
 val CountdownStyle: TextStyle
     get() {
         val f = fontsFor(RiseColors.theme)
         return TextStyle(
-            fontFamily = f.heading,
+            fontFamily = f.family,
+            fontWeight = f.semi,
             fontSynthesis = FontSynthesis.None,
-            fontSize = (54 * f.headingScale).sp,
-            lineHeight = 1.05.em,
+            fontSize = f.big.sp,
+            lineHeight = 1.1.em,
             fontFeatureSettings = "tnum",
-            letterSpacing = 0.5.sp,
             lineHeightStyle = centred,
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
         )
     }
-
-/** Small capitals over a block, like an inscription band. Urdu has no capitals, so it gets a plain label. */
-fun eyebrowStyle(lang: Lang): TextStyle =
-    if (lang == Lang.UR) nastaliq(13.5f, 1.8f)
-    else display(fontsFor(RiseColors.theme), 12.5f, 1.25f, spacing = 1.6.sp)
 
 private fun schemeFor(p: Palette): ColorScheme {
     return if (p.light) lightColorScheme(
@@ -334,8 +336,8 @@ private fun schemeFor(p: Palette): ColorScheme {
         tertiary = p.mint, onTertiary = p.nightDeep,
         background = p.night, onBackground = p.text, surface = p.card, onSurface = p.text,
         surfaceVariant = p.cardHigh, onSurfaceVariant = p.dim,
-        surfaceContainerLowest = p.nightDeep, surfaceContainerLow = p.card, surfaceContainer = p.card,
-        surfaceContainerHigh = p.card, surfaceContainerHighest = p.cardHigh, surfaceTint = Color.Transparent,
+        surfaceContainerLowest = p.nightDeep, surfaceContainerLow = p.sheet, surfaceContainer = p.card,
+        surfaceContainerHigh = p.sheet, surfaceContainerHighest = p.cardHigh, surfaceTint = Color.Transparent,
         inverseSurface = p.text, inverseOnSurface = p.nightDeep, outline = p.muted, outlineVariant = p.stroke,
         error = p.rose, onError = p.nightDeep, scrim = p.scrim,
     ) else darkColorScheme(
@@ -344,20 +346,20 @@ private fun schemeFor(p: Palette): ColorScheme {
         tertiary = p.mint, onTertiary = p.nightDeep,
         background = p.night, onBackground = p.text, surface = p.card, onSurface = p.text,
         surfaceVariant = p.cardHigh, onSurfaceVariant = p.dim,
-        surfaceContainerLowest = p.nightDeep, surfaceContainerLow = p.card, surfaceContainer = p.card,
-        surfaceContainerHigh = p.card, surfaceContainerHighest = p.cardHigh, surfaceTint = Color.Transparent,
+        surfaceContainerLowest = p.nightDeep, surfaceContainerLow = p.sheet, surfaceContainer = p.card,
+        surfaceContainerHigh = p.sheet, surfaceContainerHighest = p.cardHigh, surfaceTint = Color.Transparent,
         inverseSurface = p.text, inverseOnSurface = p.nightDeep, outline = p.muted, outlineVariant = p.stroke,
         error = p.rose, onError = p.nightDeep, scrim = p.scrim,
     )
 }
 
-/** Cut stone, paper and tile: corners are barely softened. */
+/** One corner for every button (14dp); sheets and dialogs are rounder. */
 private val shapes = Shapes(
-    extraSmall = RoundedCornerShape(2.dp),
-    small = RoundedCornerShape(2.dp),
-    medium = RoundedCornerShape(3.dp),
-    large = RoundedCornerShape(4.dp),
-    extraLarge = RoundedCornerShape(6.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(24.dp),
 )
 
 /**

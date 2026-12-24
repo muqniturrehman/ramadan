@@ -63,11 +63,21 @@ import com.ramadanrise.app.core.Lang
 import com.ramadanrise.app.data.Celebration
 import com.ramadanrise.app.data.Repo
 
-enum class Tab { TODAY, PRAYERS, DUAS, JOURNEY, MORE }
+/** Four tabs, each with an icon and a label. Everything else is a page inside one of them. */
+enum class Tab { TODAY, PRAYERS, JOURNEY, MORE }
 
 enum class Page {
-    DUAS, TASBEEH, QIBLA, ZAKAT, FITRANA, ALARMS, SETTINGS, CITY, GOALS, PRIVACY,
-    DUA, TIMETABLE, NOTIFICATIONS, CERTIFICATES, SHARE, QAZA, TEST_MODE, GROUPS, GROUP,
+    DUAS, DUA, TASBEEH, QIBLA, ZAKAT, FITRANA, ALARMS, CITY, GOALS, PRIVACY, TIMETABLE, NOTIFICATIONS,
+    CERTIFICATES, SHARE, QAZA, TEST_MODE, GROUPS, GROUP,
+    /** Settings, one small page each. */
+    LOCATION, DATES, LANGUAGE, LOOK,
+    /** Before Ramadan: the checklist behind "Get ready". */
+    PREP,
+    BADGES,
+    /** Journey's "Edit a day": every fast of the month. */
+    FASTS,
+    /** Prayers on earlier days, with the totals. */
+    EARLIER,
 }
 
 /** A page plus its argument (the dua id, what to share...). */
@@ -112,12 +122,7 @@ fun RiseRoot(
     val nav = remember {
         Nav(
             open = { p, arg ->
-                if (p == Page.DUAS) {
-                    stack.clear()
-                    tab = Tab.DUAS
-                } else if (stack.lastOrNull() != Route(p, arg)) {
-                    stack.add(Route(p, arg))
-                }
+                if (stack.lastOrNull() != Route(p, arg)) stack.add(Route(p, arg))
             },
             pop = {
                 if (stack.isNotEmpty()) {
@@ -138,7 +143,7 @@ fun RiseRoot(
         when {
             l == "PRAYERS" -> nav.goTab(Tab.PRAYERS)
             l == "TASBEEH" -> { stack.clear(); stack.add(Route(Page.TASBEEH)) }
-            l.startsWith("DUA:") -> { stack.clear(); tab = Tab.DUAS; stack.add(Route(Page.DUA, l.removePrefix("DUA:"))) }
+            l.startsWith("DUA:") -> { stack.clear(); tab = Tab.MORE; stack.add(Route(Page.DUAS)); stack.add(Route(Page.DUA, l.removePrefix("DUA:"))) }
             l == "NOTIFICATIONS" -> { stack.clear(); stack.add(Route(Page.NOTIFICATIONS)) }
         }
         DeepLink.pending.value = null
@@ -165,14 +170,13 @@ fun RiseRoot(
             val route = stack.lastOrNull()
             if (route != null) {
                 when (route.page) {
-                    Page.DUAS -> Unit
+                    Page.DUAS -> DuasScreen()
                     Page.DUA -> DuaDetailScreen(route.arg)
                     Page.TASBEEH -> TasbeehScreen()
                     Page.QIBLA -> QiblaScreen()
                     Page.ZAKAT -> ZakatScreen()
                     Page.FITRANA -> FitranaScreen()
                     Page.ALARMS -> AlarmCheckScreen()
-                    Page.SETTINGS -> SettingsScreen()
                     Page.CITY -> CityPickerScreen(onDone = { nav.pop() })
                     Page.GOALS -> GoalsScreen()
                     Page.PRIVACY -> PrivacyScreen()
@@ -184,6 +188,14 @@ fun RiseRoot(
                     Page.SHARE -> SharePreviewScreen(route.arg)
                     Page.QAZA -> QazaScreen()
                     Page.TEST_MODE -> TestModeScreen()
+                    Page.LOCATION -> LocationScreen()
+                    Page.DATES -> DatesScreen()
+                    Page.LANGUAGE -> LanguageScreen()
+                    Page.LOOK -> LookScreen()
+                    Page.PREP -> PrepScreen()
+                    Page.BADGES -> BadgesScreen()
+                    Page.FASTS -> FastsScreen()
+                    Page.EARLIER -> EarlierDaysScreen()
                 }
             } else {
                 Scaffold(
@@ -194,7 +206,6 @@ fun RiseRoot(
                         when (tab) {
                             Tab.TODAY -> TodayScreen()
                             Tab.PRAYERS -> PrayersScreen()
-                            Tab.DUAS -> DuasScreen()
                             Tab.JOURNEY -> JourneyScreen()
                             Tab.MORE -> MoreScreen()
                         }
@@ -208,47 +219,42 @@ fun RiseRoot(
     }
 }
 
-/** The tab bar: a dark stone band under a marble and a gold rule; the open tab is lit gold with a small diamond. */
+/** The tab bar: four tabs, each an icon over its label. The open tab is in the tap colour, the rest muted. */
 @Composable
 private fun RiseNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
     val items = listOf(
-        Triple(Tab.TODAY, RiseIcons.Crescent, L("Today", "آج")),
-        Triple(Tab.PRAYERS, RiseIcons.Dome, L("Prayers", "نماز")),
-        Triple(Tab.DUAS, RiseIcons.Book, L("Duas", "دعائیں")),
-        Triple(Tab.JOURNEY, RiseIcons.Lamp, L("Journey", "سفر")),
-        Triple(Tab.MORE, RiseIcons.Dots, L("More", "مزید")),
+        Triple(Tab.TODAY, RiseIcons.TabToday, L("Today", "آج")),
+        Triple(Tab.PRAYERS, RiseIcons.TabPrayers, L("Prayers", "نماز")),
+        Triple(Tab.JOURNEY, RiseIcons.TabJourney, L("Journey", "سفر")),
+        Triple(Tab.MORE, RiseIcons.TabMore, L("More", "مزید")),
     )
-    Column(Modifier.fillMaxWidth().background(RiseColors.NightDeep)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(RiseColors.Text.copy(alpha = 0.32f)))
-        Spacer(Modifier.height(2.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(RiseColors.Gold.copy(alpha = 0.4f)))
+    Column(Modifier.fillMaxWidth().background(RiseColors.Nav)) {
+        Hairline()
         Row(
             Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .height(62.dp)
+                .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 12.dp)
                 .selectableGroup(),
         ) {
             items.forEach { (t, icon, label) ->
                 val on = selected == t
-                val tint = if (on) RiseColors.Gold else RiseColors.Dim
+                val tint = if (on) RiseColors.Tap else RiseColors.Dim
                 Column(
                     Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                        .selectable(selected = on, onClick = { onSelect(t) }, role = Role.Tab),
+                        .clip(RoundedCornerShape(12.dp))
+                        .selectable(selected = on, onClick = { onSelect(t) }, role = Role.Tab)
+                        .padding(top = 8.dp, bottom = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Canvas(Modifier.size(width = 10.dp, height = 7.dp)) {
-                        if (on) drawPath(diamondPath(Offset(size.width / 2, 0f), 3.5.dp.toPx()), RiseColors.Gold)
-                    }
-                    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(23.dp))
-                    Spacer(Modifier.height(2.dp))
+                    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
+                    Spacer(Modifier.height(3.dp))
                     Text(
                         label,
                         color = tint,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (on) textFontsFor(LocalLang.current).semi else FontWeight.Normal,
                         maxLines = 1,
                     )
                 }
@@ -257,65 +263,42 @@ private fun RiseNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
     }
 }
 
-/** A celebration as a lit niche: an arched panel with the deed's icon in a medal, then the badges it unlocked. */
+/** A plain dialog: what happened, any badge it unlocked, one button and, for a badge, a Share link. */
 @Composable
 fun CelebrationDialog(c: Celebration, onDismiss: () -> Unit) {
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
-    val scale by animateFloatAsState(if (shown) 1f else 0.6f, spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "pop")
-    val arch = remember { ArchTopShape(rise = 46.dp) }
+    val nav = LocalNav.current
     Dialog(onDismissRequest = onDismiss) {
-        Box(contentAlignment = Alignment.Center) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(arch)
-                    .background(RiseColors.NightDeep)
-                    .border(1.5.dp, RiseColors.Gold.copy(alpha = if (c.big) 0.95f else 0.7f), arch)
-                    .padding(start = 22.dp, end = 22.dp, top = 30.dp, bottom = 22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Medallion(glyph(c.emoji), RiseColors.Gold, Modifier.scale(scale), size = 76.dp)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(RiseColors.Sheet)
+                .padding(24.dp),
+        ) {
+            TitleText(c.title.str())
+            Spacer(Modifier.height(6.dp))
+            MutedText(c.message.str())
+            if (c.streak > 1) {
                 Spacer(Modifier.height(10.dp))
-                Text(c.title.str(), style = MaterialTheme.typography.headlineSmall, color = RiseColors.Text, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(6.dp))
-                Text(c.message.str(), style = MaterialTheme.typography.bodyLarge, color = RiseColors.Dim, textAlign = TextAlign.Center)
-                if (c.streak > 1) {
-                    Spacer(Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(RiseIcons.Flame, contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(L("${c.streak}-day streak", "${c.streak} دن کا تسلسل"), color = RiseColors.Gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    }
-                }
-                c.badges.forEach { u ->
-                    Spacer(Modifier.height(12.dp))
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(2.dp)).background(RiseColors.Card).inlay(tierColor(u.tier).copy(alpha = 0.55f), inset = 3.dp).padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Medallion(u.badge.icon, tierColor(u.tier), size = 50.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(L("Badge unlocked · ", "بیج حاصل · ") + u.tier.label.str(), color = tierColor(u.tier), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                            Text(u.badge.title.str(), color = RiseColors.Text, style = MaterialTheme.typography.titleMedium)
-                            Text(u.badge.measure.str(), color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-                Spacer(Modifier.height(20.dp))
-                val nav = LocalNav.current
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    c.badges.lastOrNull()?.let { u ->
-                        GhostButton(L("Share", "شیئر"), {
-                            onDismiss()
-                            nav.open(Page.SHARE, "badge:${u.badge.id}:${u.tier.ordinal}")
-                        }, icon = RiseIcons.Share)
-                    }
-                    GoldButton(L("Keep rising", "آگے بڑھیں"), onDismiss)
+                BodyText(L("${c.streak}-day streak", "${c.streak} دن کا سلسلہ"))
+            }
+            c.badges.forEach { u ->
+                Spacer(Modifier.height(14.dp))
+                Hairline()
+                Spacer(Modifier.height(12.dp))
+                BodyText(L("New badge: ", "نیا بیج: ") + u.badge.title.str() + " · " + u.tier.label.str())
+                MutedText(u.badge.measure.str())
+            }
+            Spacer(Modifier.height(22.dp))
+            RiseButton(L("Keep rising", "آگے بڑھیں"), onDismiss)
+            c.badges.lastOrNull()?.let { u ->
+                Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
+                    Link(L("Share this badge", "یہ بیج شیئر کریں"), {
+                        onDismiss()
+                        nav.open(Page.SHARE, "badge:${u.badge.id}:${u.tier.ordinal}")
+                    })
                 }
             }
-            if (c.big) Confetti(Modifier.matchParentSize())
         }
     }
 }

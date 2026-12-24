@@ -4,9 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,20 +12,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -41,23 +36,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ramadanrise.app.core.GroupScore
 import com.ramadanrise.app.core.NameCheck
-import com.ramadanrise.app.core.Tier
 import com.ramadanrise.app.data.Group
 import com.ramadanrise.app.data.GroupException
 import com.ramadanrise.app.data.GroupProblem
@@ -69,26 +58,20 @@ import kotlinx.coroutines.launch
 
 // ===================================================================== entry
 
-/** The way in from Journey and More: shown only in builds where groups work. */
+/** The way in from Journey: your groups, and a way to start or join one. Shown only in builds where groups work. */
 @Composable
 fun GroupsEntryCard() {
     if (!Groups.available) return
     val nav = LocalNav.current
     val mine by Groups.mine.collectAsStateWithLifecycle()
-    RiseCard(onClick = { nav.push(Page.GROUPS) }) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(RiseIcons.People)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(L("Groups", "گروپس"), style = MaterialTheme.typography.titleMedium, color = RiseColors.Text)
-                Text(
-                    if (mine.isEmpty()) L("Rise together: private boards with family and friends", "مل کر آگے بڑھیں: گھر والوں اور دوستوں کے ساتھ نجی بورڈ")
-                    else L("${mine.size} ${if (mine.size == 1) "group" else "groups"} · see who's keeping up", "${mine.size} گروپ · دیکھیں کون آگے ہے"),
-                    style = MaterialTheme.typography.bodySmall, color = RiseColors.Dim,
-                )
-            }
-            Icon(RiseIcons.Forward, contentDescription = null, tint = RiseColors.Dim, modifier = Modifier.size(20.dp))
+    Section(L("Groups", "گروپس")) {
+        mine.forEach { g ->
+            LinkRow(g.name, { nav.open(Page.GROUP, g.code) }, sub = if (g.owned) L("You started this group", "یہ گروپ آپ نے بنایا") else null)
         }
+        LinkRow(
+            L("Start or join a group", "گروپ بنائیں یا شامل ہوں"), { nav.push(Page.GROUPS) },
+            sub = if (mine.isEmpty()) L("Private boards with family and friends", "گھر والوں اور دوستوں کے ساتھ نجی بورڈ") else null,
+        )
     }
 }
 
@@ -144,86 +127,72 @@ fun GroupsScreen() {
         }
     }
 
-    PageFrame(L("Groups", "گروپس")) {
+    PageFrame(L("Groups", "گروپس"), action = L("Start a group", "گروپ بنائیں") to { if (!busy) begin(Step.CREATE) }) {
         if (Groups.demo) item { DemoNote() }
         item {
-            RiseCard(tone = Tone.Niche, padding = 18.dp) {
-                Eyebrow(L("Rise together", "مل کر آگے بڑھیں"))
+            Column {
+                TitleText(L("Private groups for family and friends", "گھر والوں اور دوستوں کے لیے نجی گروپ"))
                 Spacer(Modifier.height(6.dp))
-                Text(L("Private groups for family and friends", "گھر والوں اور دوستوں کے لیے نجی گروپ"), style = MaterialTheme.typography.titleLarge, color = RiseColors.Text)
-                Spacer(Modifier.height(6.dp))
-                Text(
+                MutedText(
                     L(
                         "Keep each other going: a board of points and streaks. Only people with your invite code can join, and nobody sees which days were excused.",
                         "ایک دوسرے کا حوصلہ بڑھائیں: پوائنٹس اور تسلسل کا بورڈ۔ صرف دعوتی کوڈ والے شامل ہو سکتے ہیں، اور کسی کو پتا نہیں چلتا کہ کون سے دن عذر کے تھے۔",
                     ),
-                    style = MaterialTheme.typography.bodyMedium, color = RiseColors.Dim,
                 )
-                Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GoldButton(L("Start a group", "گروپ بنائیں"), { begin(Step.CREATE) }, Modifier.weight(1f), enabled = !busy, icon = RiseIcons.Plus)
-                    GhostButton(L("Join with a code", "کوڈ سے شامل ہوں"), { begin(Step.JOIN) }, Modifier.weight(1f))
-                }
+                Spacer(Modifier.height(4.dp))
+                Link(L("Join with a code", "کوڈ سے شامل ہوں"), { if (!busy) begin(Step.JOIN) })
                 if (busy) {
-                    Spacer(Modifier.height(12.dp))
-                    CircularProgressIndicator(color = RiseColors.Gold, strokeWidth = 2.dp, modifier = Modifier.size(22.dp).align(Alignment.CenterHorizontally))
+                    Spacer(Modifier.height(8.dp))
+                    CircularProgressIndicator(color = RiseColors.Tap, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
                 }
                 error?.let {
-                    Spacer(Modifier.height(10.dp))
-                    Text(problemText(it), color = RiseColors.Rose, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-        item { SectionLabel(L("Your groups", "آپ کے گروپ")) }
-        if (mine.isEmpty()) {
-            item { Hint(L("You're not in a group yet. Start one and share the code, or ask someone for theirs.", "آپ ابھی کسی گروپ میں نہیں۔ گروپ بنا کر کوڈ بھیجیں، یا کسی سے ان کا کوڈ لیں۔")) }
-        }
-        items(mine, key = { it.code }) { ref ->
-            RiseCard(onClick = { nav.open(Page.GROUP, ref.code) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTile(RiseIcons.People, size = 36.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(ref.name, style = MaterialTheme.typography.titleMedium, color = RiseColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            L("Code ${ref.code}", "کوڈ ${ref.code}") + if (ref.owned) L(" · you started it", " · آپ نے بنایا") else "",
-                            style = MaterialTheme.typography.bodySmall, color = RiseColors.Dim,
-                        )
-                    }
-                    Icon(RiseIcons.Forward, contentDescription = null, tint = RiseColors.Dim, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.height(8.dp))
+                    BodyText(problemText(it))
                 }
             }
         }
         item {
-            RiseCard {
-                Text(L("Your name on boards", "بورڈ پر آپ کا نام"), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        settings.displayName.ifBlank { L("Not set", "نام نہیں رکھا") },
-                        style = MaterialTheme.typography.titleMedium, color = if (settings.displayName.isBlank()) RiseColors.Muted else RiseColors.Text,
-                        modifier = Modifier.weight(1f),
+            Section(L("Your groups", "آپ کے گروپ"), top = 16.dp) {
+                if (mine.isEmpty()) {
+                    MutedText(
+                        L("You're not in a group yet. Start one and share the code, or ask someone for theirs.", "آپ ابھی کسی گروپ میں نہیں۔ گروپ بنا کر کوڈ بھیجیں، یا کسی سے ان کا کوڈ لیں۔"),
+                        Modifier.padding(top = 12.dp),
                     )
-                    TextButton(onClick = { then = null; step = Step.NAME }) { Text(L("Change", "بدلیں"), color = RiseColors.Gold) }
                 }
-                Text(L("Your first name or a nickname. Also used on certificates.", "اپنا پہلا نام یا عرفی نام۔ اسناد پر بھی یہی لکھا جاتا ہے۔"), style = MaterialTheme.typography.bodySmall, color = RiseColors.Dim)
+                mine.forEach { ref ->
+                    LinkRow(
+                        ref.name, { nav.open(Page.GROUP, ref.code) },
+                        sub = L("Code ${ref.code}", "کوڈ ${ref.code}") + if (ref.owned) L(" · you started it", " · آپ نے بنایا") else "",
+                    )
+                }
             }
         }
-        item { PointsCard() }
+        item {
+            Section(L("Your name", "آپ کا نام"), sub = L("Your first name or a nickname. Also used on certificates.", "اپنا پہلا نام یا عرفی نام۔ اسناد پر بھی یہی لکھا جاتا ہے۔"), top = 16.dp) {
+                LinkRow(
+                    L("Name on boards", "بورڈ پر نام"), { then = null; step = Step.NAME },
+                    value = settings.displayName.ifBlank { L("Not set", "نام نہیں رکھا") },
+                )
+            }
+        }
         item { WhatIsShared() }
         item {
-            GhostButton(L("Delete my group data", "میرا گروپ ڈیٹا حذف کریں"), { step = Step.DELETE_DATA }, Modifier.fillMaxWidth(), color = RiseColors.Rose, icon = RiseIcons.Trash)
+            Column {
+                PointsLink()
+                Link(L("Delete my group data", "میرا گروپ ڈیٹا حذف کریں"), { step = Step.DELETE_DATA })
+            }
         }
     }
 
     when (step) {
-        Step.RULES -> GroupRulesDialog(
+        Step.RULES -> GroupRulesSheet(
             onAgree = {
                 Groups.agree()
                 step = if (NameCheck.problem(settings.displayName, Groups.NAME_MAX) != null) Step.NAME else then
             },
             onDismiss = { step = null },
         )
-        Step.NAME -> NameDialog(
+        Step.NAME -> NameSheet(
             current = settings.displayName,
             onSave = { name ->
                 Repo.updateSettings { it.copy(displayName = name) }
@@ -232,10 +201,10 @@ fun GroupsScreen() {
             },
             onDismiss = { step = null },
         )
-        Step.CREATE -> TextDialog(
+        Step.CREATE -> TextSheet(
             title = L("Start a group", "گروپ بنائیں"),
             label = L("Group name, e.g. Khan family", "گروپ کا نام، مثلاً خان فیملی"),
-            confirm = L("Create", "بنائیں"),
+            confirm = L("Create the group", "گروپ بنائیں"),
             max = Groups.GROUP_NAME_MAX,
             onDone = { name ->
                 step = null
@@ -246,7 +215,7 @@ fun GroupsScreen() {
             },
             onDismiss = { step = null },
         )
-        Step.JOIN -> JoinDialog(
+        Step.JOIN -> JoinSheet(
             onJoin = { code ->
                 step = null
                 run {
@@ -256,13 +225,13 @@ fun GroupsScreen() {
             },
             onDismiss = { step = null },
         )
-        Step.DELETE_DATA -> ConfirmDialog(
+        Step.DELETE_DATA -> ConfirmSheet(
             title = L("Delete your group data?", "اپنا گروپ ڈیٹا حذف کریں؟"),
             body = L(
                 "This removes you from every group, deletes the groups you started for everyone, and deletes your anonymous group ID. Your prayers, fasts and badges on this phone stay.",
                 "اس سے آپ ہر گروپ سے نکل جائیں گے، آپ کے بنائے گروپ سب کے لیے حذف ہو جائیں گے، اور آپ کی گمنام گروپ آئی ڈی حذف ہو جائے گی۔ اس فون پر آپ کی نمازیں، روزے اور بیجز محفوظ رہیں گے۔",
             ),
-            confirm = L("Delete", "حذف کریں"),
+            confirm = L("Delete my group data", "میرا گروپ ڈیٹا حذف کریں"),
             onConfirm = {
                 step = null
                 run {
@@ -278,32 +247,24 @@ fun GroupsScreen() {
 
 @Composable
 private fun DemoNote() {
-    RiseCard(tone = Tone.Lit) {
-        Row(verticalAlignment = Alignment.Top) {
-            Icon(RiseIcons.Flask, contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
-            Text(
-                L(
-                    "Demo: this test build isn't connected to a server yet. The groups and people here are made up, and nothing leaves your phone.",
-                    "ڈیمو: یہ ٹیسٹ ورژن ابھی سرور سے منسلک نہیں۔ یہاں کے گروپ اور لوگ فرضی ہیں، اور کچھ بھی آپ کے فون سے باہر نہیں جاتا۔",
-                ),
-                style = MaterialTheme.typography.bodySmall, color = RiseColors.Text,
-            )
-        }
-    }
+    MutedText(
+        L(
+            "Demo: this test build isn't connected to a server yet. The groups and people here are made up, and nothing leaves your phone.",
+            "ڈیمو: یہ ٹیسٹ ورژن ابھی سرور سے منسلک نہیں۔ یہاں کے گروپ اور لوگ فرضی ہیں، اور کچھ بھی آپ کے فون سے باہر نہیں جاتا۔",
+        ),
+    )
 }
 
-/** How points are counted, so a board feels fair. */
+/** How points are counted, so a board feels fair: a link that opens the table in a sheet. */
 @Composable
-fun PointsCard() {
+fun PointsLink() {
     var open by rememberSaveable { mutableStateOf(false) }
-    RiseCard(onClick = { open = !open }) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(L("How points work", "پوائنٹس کیسے ملتے ہیں"), color = RiseColors.Gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Icon(if (open) RiseIcons.Up else RiseIcons.Down, contentDescription = null, tint = RiseColors.Dim, modifier = Modifier.size(18.dp))
-        }
-        if (open) {
+    Link(L("How points work", "پوائنٹس کیسے ملتے ہیں"), { open = true })
+    if (open) {
+        RiseSheet(onDismiss = { open = false }) {
+            TitleText(L("How points work", "پوائنٹس کیسے ملتے ہیں"))
             Spacer(Modifier.height(8.dp))
+            Hairline()
             listOf(
                 L("A fast kept", "روزہ") to GroupScore.FAST,
                 L("A prayer on time", "وقت پر نماز") to GroupScore.PRAYER,
@@ -314,35 +275,40 @@ fun PointsCard() {
                 L("Charity", "صدقہ") to GroupScore.CHARITY,
                 L("Dhikr goal", "ذکر کا ہدف") to GroupScore.DHIKR,
                 L("Mini challenge", "روزانہ چیلنج") to GroupScore.CHALLENGE,
-            ).forEach { (label, pts) ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                    Text(label, color = RiseColors.Text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Text("+$pts", color = RiseColors.Gold, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
+            ).forEach { (label, pts) -> SheetRow(label, "+$pts") }
+            Spacer(Modifier.height(12.dp))
+            MutedText(
                 L(
                     "Excused fasts and prayers (illness, travel, periods) score the same as kept ones, so a board never shows anyone's private reasons. Points are between you and Allah: log honestly.",
                     "عذر کے روزے اور نمازیں (بیماری، سفر، ایام) بھی اتنے ہی پوائنٹس دیتی ہیں، تاکہ بورڈ پر کسی کی ذاتی وجہ ظاہر نہ ہو۔ پوائنٹس آپ اور اللہ کے درمیان ہیں: ایمانداری سے درج کریں۔",
                 ),
-                color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall,
             )
+            Link(L("Close", "بند کریں"), { open = false }, Modifier.align(Alignment.CenterHorizontally), chevron = false)
         }
+    }
+}
+
+/** A compact label and value line for a sheet's table. */
+@Composable
+private fun SheetRow(label: String, value: String) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            BodyText(label, Modifier.weight(1f))
+            BodyText(value, color = RiseColors.Dim)
+        }
+        Hairline()
     }
 }
 
 @Composable
 private fun WhatIsShared() {
-    RiseCard {
-        Text(L("What the group sees", "گروپ کیا دیکھتا ہے"), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
-        Text(
+    Section(L("What the group sees", "گروپ کیا دیکھتا ہے"), top = 16.dp) {
+        MutedText(
             L(
                 "Your name, your points, your prayer streak and the number of fasts kept. Not your prayer times, not which day you missed or were excused, and nothing else from your phone.",
                 "آپ کا نام، پوائنٹس، نماز کا تسلسل اور رکھے گئے روزوں کی تعداد۔ نہ نماز کے اوقات، نہ یہ کہ کون سا دن چھوٹا یا عذر تھا، اور فون کی کوئی اور چیز نہیں۔",
             ),
-            color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall,
+            Modifier.padding(top = 12.dp),
         )
     }
 }
@@ -353,6 +319,7 @@ private fun WhatIsShared() {
 fun GroupBoardScreen(code: String) {
     val nav = LocalNav.current
     val ctx = LocalContext.current
+    val lang = LocalLang.current
     val scope = rememberCoroutineScope()
     val mine by Groups.mine.collectAsStateWithLifecycle()
     val hiddenAll by Groups.hidden.collectAsStateWithLifecycle()
@@ -396,35 +363,39 @@ fun GroupBoardScreen(code: String) {
     val g = group
     val owner = g != null && g.owner == me
     val title = g?.name ?: ref?.name ?: L("Group", "گروپ")
+    val gone = loaded && (problem == GroupProblem.DENIED || (problem == null && g == null))
+    val invite = L("Invite people", "لوگوں کو دعوت دیں") to {
+        ShareCards.shareText(
+            ctx,
+            if (lang == com.ramadanrise.app.core.Lang.UR) "رمضان رائز پر میرے گروپ \"$title\" میں شامل ہوں، تاکہ اس رمضان ہم ایک دوسرے کا حوصلہ بڑھائیں۔ ایپ میں سفر ← گروپ بنائیں یا شامل ہوں ← کوڈ سے شامل ہوں کھولیں اور یہ کوڈ لکھیں: $code"
+            else "Join my group \"$title\" on Ramadan Rise, so we can keep each other going this Ramadan. In the app open Journey → Start or join a group → Join with a code, and enter: $code",
+        )
+    }
 
-    PageFrame(title) {
+    PageFrame(title, action = if (gone) null else invite) {
         if (Groups.demo) item { DemoNote() }
-        item { InviteCard(code, title) }
+        if (!gone) item { InviteCode(code) }
         item {
             Choices(listOf(0, 1), span, { if (it == 0) L("Ramadan $season", "رمضان $season") else L("This week", "یہ ہفتہ") }, { span = it })
         }
         when {
             !loaded -> item {
-                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = RiseColors.Gold) }
+                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = RiseColors.Tap) }
             }
-            problem == GroupProblem.DENIED || (problem == null && g == null) -> item {
-                RiseCard {
-                    Text(L("You're not in this group any more", "آپ اب اس گروپ میں نہیں"), style = MaterialTheme.typography.titleMedium, color = RiseColors.Text)
+            gone -> item {
+                Column {
+                    TitleText(L("You're not in this group any more", "آپ اب اس گروپ میں نہیں"))
                     Spacer(Modifier.height(4.dp))
-                    Text(L("The group may have been deleted, or its owner removed you.", "ہو سکتا ہے گروپ حذف ہو گیا ہو، یا مالک نے آپ کو نکال دیا ہو۔"), style = MaterialTheme.typography.bodySmall, color = RiseColors.Dim)
-                    Spacer(Modifier.height(10.dp))
-                    GhostButton(L("Remove from my list", "میری فہرست سے ہٹائیں"), { Groups.gone(code); nav.pop() })
+                    MutedText(L("The group may have been deleted, or its owner removed you.", "ہو سکتا ہے گروپ حذف ہو گیا ہو، یا مالک نے آپ کو نکال دیا ہو۔"))
+                    Link(L("Remove from my list", "میری فہرست سے ہٹائیں"), { Groups.gone(code); nav.pop() }, chevron = false)
                 }
             }
-            problem != null && g == null -> item {
-                RiseCard {
-                    Text(problemText(problem!!), color = RiseColors.Text, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            problem != null && g == null -> item { BodyText(problemText(problem!!)) }
             g != null -> {
                 val people = g.members.filter { it.uid !in hidden || showHidden }
                 val value: (Member) -> Int = { if (span == 0) it.pointsFor(season) else it.weekFor(week) }
                 val ranked = people.sortedWith(compareByDescending<Member> { value(it) }.thenBy { it.name.lowercase() })
+                item { Hairline() }
                 items(ranked, key = { it.uid }) { m ->
                     val rank = 1 + ranked.count { value(it) > value(m) }
                     MemberRow(rank, m, value(m), isMe = m.uid == me, isOwner = m.uid == g.owner, season = season, onClick = { if (m.uid != me) selected = m })
@@ -432,27 +403,29 @@ fun GroupBoardScreen(code: String) {
                 item {
                     val n = g.members.count { it.uid in hidden }
                     Column(Modifier.fillMaxWidth()) {
-                        Hint(L("${g.members.size} of ${Groups.MAX_MEMBERS} people. Boards update when each person opens the app.", "${Groups.MAX_MEMBERS} میں سے ${g.members.size} افراد۔ بورڈ تب اپڈیٹ ہوتا ہے جب ہر شخص ایپ کھولے۔"))
+                        MutedText(L("${g.members.size} of ${Groups.MAX_MEMBERS} people. Boards update when each person opens the app.", "${Groups.MAX_MEMBERS} میں سے ${g.members.size} افراد۔ بورڈ تب اپڈیٹ ہوتا ہے جب ہر شخص ایپ کھولے۔"))
                         if (n > 0) {
-                            TextButton(onClick = { showHidden = !showHidden }) {
-                                Text(if (showHidden) L("Hide the $n you hid", "چھپائے گئے $n دوبارہ چھپائیں") else L("Show the $n you hid", "چھپائے گئے $n دکھائیں"), color = RiseColors.Gold)
-                            }
+                            Link(
+                                if (showHidden) L("Hide the $n you hid", "چھپائے گئے $n دوبارہ چھپائیں") else L("Show the $n you hid", "چھپائے گئے $n دکھائیں"),
+                                { showHidden = !showHidden }, chevron = false,
+                            )
                         }
                     }
                 }
             }
         }
-        item { PointsCard() }
         item {
-            GhostButton(
-                if (owner) L("Delete this group", "یہ گروپ حذف کریں") else L("Leave this group", "یہ گروپ چھوڑیں"),
-                { confirmLeave = true }, Modifier.fillMaxWidth(), color = RiseColors.Rose,
-            )
+            Column(Modifier.padding(top = 8.dp)) {
+                PointsLink()
+                if (!gone) {
+                    Link(if (owner) L("Delete this group", "یہ گروپ حذف کریں") else L("Leave this group", "یہ گروپ چھوڑیں"), { confirmLeave = true })
+                }
+            }
         }
     }
 
     selected?.let { m ->
-        MemberDialog(
+        MemberSheet(
             member = m,
             season = season,
             isOwner = owner,
@@ -483,11 +456,11 @@ fun GroupBoardScreen(code: String) {
         )
     }
     if (confirmLeave) {
-        ConfirmDialog(
+        ConfirmSheet(
             title = if (owner) L("Delete this group?", "یہ گروپ حذف کریں؟") else L("Leave this group?", "یہ گروپ چھوڑیں؟"),
             body = if (owner) L("It's deleted for everyone in it. This can't be undone.", "یہ سب ممبران کے لیے حذف ہو جائے گا۔ یہ واپس نہیں ہو سکتا۔")
             else L("Your name and points are removed from its board. You can join again with the code.", "آپ کا نام اور پوائنٹس بورڈ سے ہٹ جائیں گے۔ کوڈ سے دوبارہ شامل ہو سکتے ہیں۔"),
-            confirm = if (owner) L("Delete", "حذف کریں") else L("Leave", "چھوڑیں"),
+            confirm = if (owner) L("Delete the group", "گروپ حذف کریں") else L("Leave the group", "گروپ چھوڑیں"),
             onConfirm = {
                 confirmLeave = false
                 scope.launch {
@@ -508,172 +481,104 @@ private fun L(en: String, ur: String, lang: com.ramadanrise.app.core.Lang) = if 
 
 private fun toast(ctx: Context, text: String) = Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
 
+/** The invite code, large, with a way to copy it. Sharing it is the page's main action. */
 @Composable
-private fun InviteCard(code: String, name: String) {
+private fun InviteCode(code: String) {
     val ctx = LocalContext.current
-    val lang = LocalLang.current
-    RiseCard(tone = Tone.Niche, padding = 18.dp) {
-        Eyebrow(L("Invite code", "دعوتی کوڈ"), align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(4.dp))
+    Column(Modifier.fillMaxWidth()) {
+        MutedText(L("Invite code", "دعوتی کوڈ"))
         Text(
             code.chunked(3).joinToString(" "),
-            style = MaterialTheme.typography.displaySmall.copy(fontFamily = HeadingFont, letterSpacing = 3.sp),
-            color = RiseColors.Text, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = code.toList().joinToString(" ") },
+            style = MaterialTheme.typography.displaySmall.copy(letterSpacing = 3.sp),
+            color = RiseColors.Text,
+            modifier = Modifier.semantics { contentDescription = code.toList().joinToString(" ") },
         )
-        Text(
-            L("Only people with this code can join.", "صرف اس کوڈ والے شامل ہو سکتے ہیں۔"),
-            style = MaterialTheme.typography.bodySmall, color = RiseColors.Dim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GoldButton(L("Invite", "دعوت دیں"), {
-                ShareCards.shareText(
-                    ctx,
-                    if (lang == com.ramadanrise.app.core.Lang.UR) "رمضان رائز پر میرے گروپ \"$name\" میں شامل ہوں، تاکہ اس رمضان ہم ایک دوسرے کا حوصلہ بڑھائیں۔ ایپ میں سفر ← گروپس ← کوڈ سے شامل ہوں کھولیں اور یہ کوڈ لکھیں: $code"
-                    else "Join my group \"$name\" on Ramadan Rise, so we can keep each other going this Ramadan. In the app open Journey → Groups → Join with a code, and enter: $code",
-                )
-            }, Modifier.weight(1f), icon = RiseIcons.Share)
-            GhostButton(L("Copy code", "کوڈ کاپی کریں"), {
-                ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Ramadan Rise group code", code))
-            }, Modifier.weight(1f))
-        }
+        MutedText(L("Only people with this code can join.", "صرف اس کوڈ والے شامل ہو سکتے ہیں۔"))
+        Link(L("Copy the code", "کوڈ کاپی کریں"), {
+            ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Ramadan Rise group code", code))
+            toast(ctx, L("Code copied", "کوڈ کاپی ہو گیا", Repo.settings.value.lang))
+        }, chevron = false)
     }
 }
 
+/** One person on a board: rank, name, streak and fasts, points. Other people's rows open a sheet, so they carry a chevron. */
 @Composable
 private fun MemberRow(rank: Int, m: Member, value: Int, isMe: Boolean, isOwner: Boolean, season: Int, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(3.dp)
     val streak = m.streak
     val fasts = m.fastsFor(season)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(if (isMe) RiseColors.Gold.copy(alpha = 0.1f) else RiseColors.Card)
-            .border(1.dp, if (isMe) RiseColors.Gold.copy(alpha = 0.6f) else RiseColors.Stroke, shape)
-            .clickable(enabled = !isMe, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RankMark(rank)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    m.name.ifBlank { "—" }, style = MaterialTheme.typography.titleSmall, color = RiseColors.Text,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
-                )
-                if (isMe) Tag(L("You", "آپ"))
-                if (isOwner) Tag(L("Started it", "بانی"))
+    val notes = buildList {
+        if (isMe) add(L("You", "آپ"))
+        if (isOwner) add(L("Started the group", "گروپ کے بانی"))
+        add(if (streak > 0) L("$streak-day prayer streak", "نماز کا $streak دن کا تسلسل") else L("No prayer streak yet", "ابھی نماز کا تسلسل نہیں"))
+        if (fasts > 0) add(L("$fasts fasts", "$fasts روزے"))
+    }
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .clickable(enabled = !isMe, role = Role.Button, onClick = onClick)
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("$rank", color = RiseColors.Dim, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(32.dp))
+            Column(Modifier.weight(1f)) {
+                Text(m.name.ifBlank { "—" }, color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(notes.joinToString(" · "), color = RiseColors.Dim, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Text(
-                (if (streak > 0) L("$streak-day prayer streak", "نماز کا $streak دن کا تسلسل") else L("No prayer streak yet", "ابھی نماز کا تسلسل نہیں")) +
-                    if (fasts > 0) L(" · $fasts fasts", " · $fasts روزے") else "",
-                style = MaterialTheme.typography.labelSmall, color = RiseColors.Dim, maxLines = 1,
-            )
+            Spacer(Modifier.width(12.dp))
+            Text(L("$value pts", "$value پوائنٹس"), color = if (isMe) RiseColors.Text else RiseColors.Dim, style = MaterialTheme.typography.bodyLarge)
+            if (isMe) {
+                Spacer(Modifier.width(28.dp))
+            } else {
+                Spacer(Modifier.width(10.dp))
+                Chevron(size = 18.dp)
+            }
         }
-        Spacer(Modifier.width(8.dp))
-        Column(horizontalAlignment = Alignment.End) {
-            Text("$value", style = MaterialTheme.typography.titleLarge.copy(fontFamily = HeadingFont), color = RiseColors.Gold)
-            Text(L("points", "پوائنٹس"), style = MaterialTheme.typography.labelSmall, color = RiseColors.Muted)
-        }
+        Hairline()
     }
 }
 
-@Composable
-private fun Tag(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelSmall,
-        color = RiseColors.Gold,
-        modifier = Modifier
-            .padding(start = 6.dp)
-            .border(1.dp, RiseColors.Gold.copy(alpha = 0.5f), RoundedCornerShape(2.dp))
-            .padding(horizontal = 5.dp, vertical = 1.dp),
-    )
-}
-
-/** A rank in an eight-point star; the first three are gold, silver and bronze. */
-@Composable
-private fun RankMark(rank: Int) {
-    val color: Color? = when (rank) {
-        1 -> tierColor(Tier.GOLD)
-        2 -> tierColor(Tier.SILVER)
-        3 -> tierColor(Tier.BRONZE)
-        else -> null
-    }
-    Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(38.dp)) {
-            val c = Offset(size.width / 2, size.height / 2)
-            val r = size.minDimension / 2 * 0.96f
-            val star = starPath(c.x, c.y, r, r * 0.82f)
-            drawPath(star, RiseColors.NightDeep)
-            drawPath(star, color ?: RiseColors.Stroke, style = Stroke(if (color != null) 1.6.dp.toPx() else 1.dp.toPx()))
-        }
-        Text("$rank", style = MaterialTheme.typography.titleSmall.copy(fontFamily = HeadingFont), color = color ?: RiseColors.Dim)
-    }
-}
-
-// ================================================================= dialogs
-
-@Composable
-private fun RiseDialog(title: String, onDismiss: () -> Unit, confirm: @Composable () -> Unit, dismiss: (@Composable () -> Unit)? = null, body: @Composable () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = RiseColors.Card,
-        shape = RoundedCornerShape(4.dp),
-        title = { Text(title, color = RiseColors.Text, style = MaterialTheme.typography.titleLarge) },
-        text = body,
-        confirmButton = confirm,
-        dismissButton = dismiss,
-    )
-}
+// ================================================================== sheets
 
 /** The community rules, agreed once before starting or joining a group. */
 @Composable
-private fun GroupRulesDialog(onAgree: () -> Unit, onDismiss: () -> Unit) {
-    RiseDialog(
-        L("Before you join a group", "گروپ میں شامل ہونے سے پہلے"),
-        onDismiss,
-        confirm = { TextButton(onClick = onAgree) { Text(L("I agree", "میں متفق ہوں"), color = RiseColors.Gold, fontWeight = FontWeight.Bold) } },
-        dismiss = { TextButton(onClick = onDismiss) { Text(L("Not now", "ابھی نہیں"), color = RiseColors.Dim) } },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun GroupRulesSheet(onAgree: () -> Unit, onDismiss: () -> Unit) {
+    RiseSheet(onDismiss) {
+        TitleText(L("Before you join a group", "گروپ میں شامل ہونے سے پہلے"))
+        Spacer(Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(
                 L("Groups are private. Only people with the invite code can join, up to 50.", "گروپ نجی ہیں۔ صرف دعوتی کوڈ والے شامل ہو سکتے ہیں، زیادہ سے زیادہ 50۔"),
                 L("Members see your name, points, prayer streak and fasts kept. Never which days were excused.", "ممبران آپ کا نام، پوائنٹس، نماز کا تسلسل اور روزوں کی تعداد دیکھتے ہیں۔ یہ کبھی نہیں کہ کون سے دن عذر کے تھے۔"),
                 L("Use your first name or a nickname. No offensive, hateful or sexual names, links or phone numbers.", "اپنا پہلا نام یا عرفی نام رکھیں۔ کوئی نازیبا، نفرت انگیز یا فحش نام، لنک یا فون نمبر نہیں۔"),
                 L("You can hide or report anyone. Reported names are reviewed, and people who break these rules are removed.", "آپ کسی کو بھی چھپا یا رپورٹ کر سکتے ہیں۔ رپورٹ کیے گئے نام دیکھے جاتے ہیں، اور اصول توڑنے والوں کو نکال دیا جاتا ہے۔"),
                 L("You can leave a group, or delete your group data, at any time.", "آپ جب چاہیں گروپ چھوڑ سکتے ہیں یا اپنا گروپ ڈیٹا حذف کر سکتے ہیں۔"),
-            ).forEach { line ->
-                Row {
-                    Canvas(Modifier.padding(top = 7.dp).size(7.dp)) { drawPath(diamondPath(Offset(size.width / 2, size.height / 2), size.width / 2), RiseColors.Ornament) }
-                    Spacer(Modifier.width(10.dp))
-                    Text(line, color = RiseColors.Text, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            ).forEach { line -> BodyText(line) }
         }
+        Spacer(Modifier.height(20.dp))
+        RiseButton(L("I agree", "میں متفق ہوں"), onAgree)
+        Link(L("Not now", "ابھی نہیں"), onDismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp), chevron = false)
     }
 }
 
 @Composable
 private fun riseFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = RiseColors.Gold,
-    unfocusedBorderColor = RiseColors.Stroke,
+    focusedBorderColor = RiseColors.Tap,
+    unfocusedBorderColor = RiseColors.Hairline2,
     focusedTextColor = RiseColors.Text,
     unfocusedTextColor = RiseColors.Text,
-    cursorColor = RiseColors.Gold,
-    focusedLabelColor = RiseColors.Gold,
+    cursorColor = RiseColors.Tap,
+    focusedLabelColor = RiseColors.Tap,
     unfocusedLabelColor = RiseColors.Dim,
 )
 
 @Composable
-private fun NameDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
-    TextDialog(
+private fun NameSheet(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    TextSheet(
         title = L("Your name on boards", "بورڈ پر آپ کا نام"),
         label = L("First name or nickname", "پہلا نام یا عرفی نام"),
-        confirm = L("Save", "محفوظ کریں"),
+        confirm = L("Save the name", "نام محفوظ کریں"),
         max = Groups.NAME_MAX,
         initial = current,
         onDone = onSave,
@@ -683,140 +588,116 @@ private fun NameDialog(current: String, onSave: (String) -> Unit, onDismiss: () 
 
 /** One line of text, checked as it is typed so nobody's name reaches a board unchecked. */
 @Composable
-private fun TextDialog(title: String, label: String, confirm: String, max: Int, initial: String = "", onDone: (String) -> Unit, onDismiss: () -> Unit) {
+private fun TextSheet(title: String, label: String, confirm: String, max: Int, initial: String = "", onDone: (String) -> Unit, onDismiss: () -> Unit) {
     val lang = LocalLang.current
     var text by remember { mutableStateOf(initial) }
     val problem = NameCheck.problem(text, max)
-    RiseDialog(
-        title, onDismiss,
-        confirm = {
-            TextButton(onClick = { onDone(text.trim().replace(Regex("\\s+"), " ")) }, enabled = problem == null) {
-                Text(confirm, color = if (problem == null) RiseColors.Gold else RiseColors.Muted, fontWeight = FontWeight.Bold)
-            }
-        },
-        dismiss = { TextButton(onClick = onDismiss) { Text(L("Cancel", "منسوخ"), color = RiseColors.Dim) } },
-    ) {
-        Column {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it.take(max + 5) },
-                label = { Text(label) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                shape = RoundedCornerShape(3.dp),
-                colors = riseFieldColors(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (text.isNotBlank() && problem != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(problem.get(lang), color = RiseColors.Rose, style = MaterialTheme.typography.bodySmall)
-            }
+    RiseSheet(onDismiss) {
+        TitleText(title)
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it.take(max + 5) },
+            label = { Text(label) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            shape = RoundedCornerShape(12.dp),
+            colors = riseFieldColors(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (text.isNotBlank() && problem != null) {
+            Spacer(Modifier.height(6.dp))
+            BodyText(problem.get(lang))
         }
+        Spacer(Modifier.height(20.dp))
+        RiseButton(confirm, { onDone(text.trim().replace(Regex("\\s+"), " ")) }, enabled = problem == null)
+        Link(L("Cancel", "منسوخ"), onDismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp), chevron = false)
     }
 }
 
 @Composable
-private fun JoinDialog(onJoin: (String) -> Unit, onDismiss: () -> Unit) {
+private fun JoinSheet(onJoin: (String) -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     var code by remember { mutableStateOf("") }
     val ok = Groups.isCode(code)
-    RiseDialog(
-        L("Join with a code", "کوڈ سے شامل ہوں"), onDismiss,
-        confirm = {
-            TextButton(onClick = { onJoin(code) }, enabled = ok) {
-                Text(L("Join", "شامل ہوں"), color = if (ok) RiseColors.Gold else RiseColors.Muted, fontWeight = FontWeight.Bold)
-            }
-        },
-        dismiss = { TextButton(onClick = onDismiss) { Text(L("Cancel", "منسوخ"), color = RiseColors.Dim) } },
-    ) {
-        Column {
-            Text(L("Ask the person who started the group for its 6-letter code.", "گروپ بنانے والے سے 6 حرفی کوڈ لیں۔"), color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = code,
-                onValueChange = { code = Groups.normalise(it) },
-                label = { Text(L("Invite code", "دعوتی کوڈ")) },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.titleLarge.copy(fontFamily = HeadingFont, letterSpacing = 3.sp),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
-                shape = RoundedCornerShape(3.dp),
-                colors = riseFieldColors(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextButton(onClick = {
-                val clip = ctx.getSystemService(ClipboardManager::class.java)?.primaryClip
-                val pasted = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString().orEmpty()
-                // A pasted invite message holds the code at its end.
-                val found = Regex("\\b[A-HJKMNP-Z2-9]{6}\\b").findAll(pasted).map { it.value }.lastOrNull()
-                code = found ?: Groups.normalise(pasted)
-            }) { Text(L("Paste", "پیسٹ کریں"), color = RiseColors.Gold) }
-        }
+    RiseSheet(onDismiss) {
+        TitleText(L("Join with a code", "کوڈ سے شامل ہوں"))
+        Spacer(Modifier.height(4.dp))
+        MutedText(L("Ask the person who started the group for its 6-letter code.", "گروپ بنانے والے سے 6 حرفی کوڈ لیں۔"))
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = code,
+            onValueChange = { code = Groups.normalise(it) },
+            label = { Text(L("Invite code", "دعوتی کوڈ")) },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.titleLarge.copy(letterSpacing = 3.sp),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
+            shape = RoundedCornerShape(12.dp),
+            colors = riseFieldColors(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Link(L("Paste", "پیسٹ کریں"), {
+            val clip = ctx.getSystemService(ClipboardManager::class.java)?.primaryClip
+            val pasted = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString().orEmpty()
+            // A pasted invite message holds the code at its end.
+            val found = Regex("\\b[A-HJKMNP-Z2-9]{6}\\b").findAll(pasted).map { it.value }.lastOrNull()
+            code = found ?: Groups.normalise(pasted)
+        }, chevron = false)
+        Spacer(Modifier.height(12.dp))
+        RiseButton(L("Join the group", "گروپ میں شامل ہوں"), { onJoin(code) }, enabled = ok)
+        Link(L("Cancel", "منسوخ"), onDismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp), chevron = false)
     }
 }
 
 @Composable
-private fun MemberDialog(
+private fun MemberSheet(
     member: Member, season: Int, isOwner: Boolean, hidden: Boolean,
     onHide: () -> Unit, onReport: (String) -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit,
 ) {
     var reporting by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
-    RiseDialog(
-        member.name, onDismiss,
-        confirm = { TextButton(onClick = onDismiss) { Text(L("Close", "بند کریں"), color = RiseColors.Gold) } },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                L("${member.pointsFor(season)} points · ${member.streak}-day streak", "${member.pointsFor(season)} پوائنٹس · ${member.streak} دن کا تسلسل"),
-                color = RiseColors.Dim, style = MaterialTheme.typography.bodyMedium,
-            )
+    RiseSheet(onDismiss) {
+        TitleText(member.name)
+        MutedText(L("${member.pointsFor(season)} points · ${member.streak}-day streak", "${member.pointsFor(season)} پوائنٹس · ${member.streak} دن کا تسلسل"))
+        Spacer(Modifier.height(16.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 reporting -> {
-                    Text(L("Why are you reporting this name?", "آپ یہ نام کیوں رپورٹ کر رہے ہیں؟"), color = RiseColors.Text, style = MaterialTheme.typography.bodyMedium)
+                    BodyText(L("Why are you reporting this name?", "آپ یہ نام کیوں رپورٹ کر رہے ہیں؟"))
                     listOf(
                         "offensive" to L("Offensive or hateful", "نازیبا یا نفرت انگیز"),
                         "sexual" to L("Sexual", "فحش"),
                         "spam" to L("Spam or advertising", "اسپام یا اشتہار"),
                         "stranger" to L("I don't know this person", "میں اس شخص کو نہیں جانتا"),
                         "other" to L("Something else", "کچھ اور"),
-                    ).forEach { (key, label) -> OptionRow(label) { onReport(key) } }
+                    ).forEach { (key, label) -> RiseButton(label, { onReport(key) }) }
                 }
                 removing -> {
-                    Text(L("Remove ${member.name} from the group? They can join again only with the code.", "${member.name} کو گروپ سے نکالیں؟ وہ صرف کوڈ سے دوبارہ شامل ہو سکتے ہیں۔"), color = RiseColors.Text, style = MaterialTheme.typography.bodyMedium)
-                    OptionRow(L("Remove", "نکالیں"), RiseColors.Rose, onRemove)
+                    BodyText(L("Remove ${member.name} from the group? They can join again only with the code.", "${member.name} کو گروپ سے نکالیں؟ وہ صرف کوڈ سے دوبارہ شامل ہو سکتے ہیں۔"))
+                    RiseButton(L("Remove them", "نکال دیں"), onRemove)
                 }
                 else -> {
-                    if (!hidden) OptionRow(L("Hide from my board", "میرے بورڈ سے چھپائیں"), onClick = onHide)
-                    OptionRow(L("Report this name", "یہ نام رپورٹ کریں"), RiseColors.Rose) { reporting = true }
-                    if (isOwner) OptionRow(L("Remove from the group", "گروپ سے نکالیں"), RiseColors.Rose) { removing = true }
+                    if (!hidden) RiseButton(L("Hide from my board", "میرے بورڈ سے چھپائیں"), onHide)
+                    RiseButton(L("Report this name", "یہ نام رپورٹ کریں"), { reporting = true })
+                    if (isOwner) RiseButton(L("Remove from the group", "گروپ سے نکالیں"), { removing = true })
                 }
             }
         }
+        Link(
+            if (reporting || removing) L("Cancel", "منسوخ") else L("Close", "بند کریں"), onDismiss,
+            Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp), chevron = false,
+        )
     }
 }
 
 @Composable
-private fun OptionRow(label: String, color: Color = RiseColors.Text, onClick: () -> Unit) {
-    Text(
-        label,
-        color = color,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(2.dp))
-            .background(RiseColors.NightDeep)
-            .border(1.dp, RiseColors.Stroke, RoundedCornerShape(2.dp))
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-    )
-}
-
-@Composable
-private fun ConfirmDialog(title: String, body: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    RiseDialog(
-        title, onDismiss,
-        confirm = { TextButton(onClick = onConfirm) { Text(confirm, color = RiseColors.Rose, fontWeight = FontWeight.Bold) } },
-        dismiss = { TextButton(onClick = onDismiss) { Text(L("Cancel", "منسوخ"), color = RiseColors.Dim) } },
-    ) {
-        Text(body, color = RiseColors.Text, style = MaterialTheme.typography.bodyMedium)
+private fun ConfirmSheet(title: String, body: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    RiseSheet(onDismiss) {
+        TitleText(title)
+        Spacer(Modifier.height(8.dp))
+        BodyText(body)
+        Spacer(Modifier.height(20.dp))
+        RiseButton(confirm, onConfirm)
+        Link(L("Cancel", "منسوخ"), onDismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp), chevron = false)
     }
 }
