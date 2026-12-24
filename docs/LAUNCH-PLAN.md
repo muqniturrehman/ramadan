@@ -1,7 +1,8 @@
 # Launch plan: Ramadan Rise (Ramadan 2027)
 
-Written on Monday 21 December 2026. **Ramadan is expected to start in Pakistan on Tuesday 9 February
-2027** (moon sighting on the evening of 8 February). Eid is expected on 10 or 11 March.
+Written on Monday 21 December 2026 and updated on Thursday 24 December 2026. **Ramadan is expected to
+start in Pakistan on Tuesday 9 February 2027** (moon sighting on the evening of 8 February). Eid is
+expected on 10 or 11 March.
 
 New personal Play developer accounts must run a **closed test with at least 12 testers, opted in for
 14 days in a row**, before they can apply for production. Google then reviews the application and
@@ -12,14 +13,15 @@ this week is to get the closed test running with real testers.**
 
 | When (approx.) | What | Step |
 |---|---|---|
-| Mon 21 – Wed 23 Dec | Test on your Vivo. Choose the final package name. Create and back up the upload key. | 1, 2 |
-| Tue 22 – Thu 24 Dec | Host the privacy policy. Set up the app in Play Console. Collect 15–20 testers' Gmail addresses. | 3, 4 |
-| **24 – 26 Dec** | **Set up Firebase for groups** (about 15 minutes) so the closed-test bundle has groups and testers try them. | 3b |
-| **By Thu 24 Dec** | Upload the signed bundle to **Closed testing** and send it for review. Share the opt-in link as soon as it is approved. | 5 |
-| ~25 Dec – ~8 Jan | 14-day closed test. Fix what testers report and upload updates. Create your AdMob account and ad units. | 5, 7 |
-| ~8 – 11 Jan | 14 days done: **Apply for production**. | 6 |
-| ~11 – 18 Jan | Google reviews the application (it says usually 7 days or less, but it can be longer). Build the production bundle with real AdMob IDs. | 6, 7 |
-| ~18 – 25 Jan | Production release and its review. | 6 |
+| **Thu 24 – Sun 27 Dec** | Test on your Vivo. Verify your Android device in the Play Console app. Create and back up the upload key. | 1, 2, 4 |
+| **Thu 24 – Sun 27 Dec** | **Set up Firebase for groups** (about 15 minutes) so the closed-test bundle has groups and testers try them. | 3b |
+| **Thu 24 – Sun 27 Dec** | Host the privacy policy. Set up the app in Play Console. Collect 15–20 testers' Gmail addresses. | 3, 4 |
+| **Thu 24 – Sun 27 Dec** | **Create your AdMob account** and the two ad units (the account review usually takes up to a day, rarely up to two weeks). Don't put the IDs in the closed-test build. | 7 |
+| **By Sun 27 Dec** | Upload the signed bundle to **Closed testing** and send it for review. Share the opt-in link as soon as it is approved. | 5 |
+| ~28 Dec – ~12 Jan | 14-day closed test. Fix what testers report and upload updates. | 5 |
+| ~12 Jan | 14 days done: **Apply for production**. | 6 |
+| ~12 – 19 Jan | Google reviews the application (it says usually 7 days or less, but it can be longer). Build the production bundle with real AdMob IDs. | 6, 7 |
+| ~19 – 26 Jan | Production release and its review. | 6 |
 | As soon as it is live | Link AdMob to the Play listing and publish `app-ads.txt`. | 7 |
 | Late Jan – early Feb | Update the Fitrana rates and Zakat nisab when they are announced, and release an update. | 8 |
 | 9 Feb – ~10 Mar | Ramadan: watch crashes, reply to reviews, ship quick fixes. | 8 |
@@ -79,7 +81,10 @@ without that file hides groups, so check that Groups shows in Journey before you
 ## Step 4: Set up the app in Play Console
 
 1. Make sure your developer account verification is complete (identity, contact details, phone).
-   Turn on 2-step verification for the Google account.
+   Turn on 2-step verification for the Google account. Personal accounts must also **verify access to
+   a real Android phone** with the Play Console app before they can publish: open the task on the
+   Play Console home page, scan the QR code with the Vivo, sign in and tap Verify (Android 10 or
+   newer, not rooted).
 2. **Create app**: name "Ramadan Rise: Sehri & Iftar", default language English, App, Free.
 3. **App content**: answer every section using `docs/PLAY-CONSOLE-ANSWERS.md`: privacy policy, app
    access, ads (Yes), content rating, target audience (13+ only), data safety, government apps,
@@ -116,8 +121,12 @@ without that file hides groups, so check that Groups shows in Journey before you
 
 ## Step 7: AdMob (real ads)
 
-1. During the closed test (step 5), create your AdMob account (free). Add the app as Android,
-   answering "not yet listed", and create one **Banner** and one **Interstitial** ad unit.
+1. Now, while you set up the closed test, create your AdMob account (free). Google reviews new
+   accounts, usually within a day but rarely up to two weeks, so don't leave it for January. Enter
+   your payment details when it asks: the account is only verified after that. AdMob allows **one
+   account per person**: if you already have an AdMob account, use it rather than opening a second
+   one. Add the app as Android, answering "not yet listed", and create one **Banner** and one
+   **Interstitial** ad unit.
 2. **Closed test builds keep Google's test ads.** Testers are usually friends and family who may tap
    ads "to help", and invalid clicks get AdMob accounts closed. Tell testers that a "Test Ad" banner
    is expected.
@@ -185,6 +194,12 @@ real testers and real users.
 
 - Testing requirements for new personal developer accounts:
   <https://support.google.com/googleplay/android-developer/answer/14151465>
+- Verifying access to an Android device (personal accounts):
+  <https://support.google.com/googleplay/android-developer/answer/14316361>
+- AdMob app readiness (ads are limited until the live app is linked and reviewed):
+  <https://support.google.com/admob/answer/10564477>
+- AdMob getting started and common sign-up problems:
+  <https://support.google.com/admob/answer/15948559> and <https://support.google.com/admob/answer/9905175>
 - Target API level requirements: <https://support.google.com/googleplay/android-developer/answer/11926878>
   and <https://developer.android.com/google/play/requirements/target-sdk>
 - AdMob data disclosure for the Data safety form:

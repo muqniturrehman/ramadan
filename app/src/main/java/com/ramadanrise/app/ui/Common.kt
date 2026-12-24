@@ -509,7 +509,7 @@ fun TopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable Row
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) BackLink(onBack)
             Spacer(Modifier.weight(1f))
-            actions()
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
         }
         Text(
             title,

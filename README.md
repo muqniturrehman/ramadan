@@ -85,8 +85,8 @@ onboarding.
 - The Firestore security rules pass 43 checks in Google's Firestore emulator (see section 4c).
 - 123 screen and share images were rendered (English and Urdu, all three looks, the four tabs, the
   fast and prayer sheets, the widget, stories, certificates and the group screens) and checked by eye,
-  including the Urdu Nastaliq line height. The store screenshots in `store/` still show the older
-  design and need to be made again from the new images.
+  including the Urdu Nastaliq line height. The store screenshots in `store/` are made from them
+  (Sandstone only).
 
 **NOT tested yet. These need your phone:**
 - Alarms ringing with the screen locked, after the app is swiped away, and after a restart.
@@ -176,7 +176,10 @@ app. Its data never mixes with the store version.
 ## 3. Open and build on Windows
 
 1. Install **Android Studio** (free): <https://developer.android.com/studio>
-2. Unzip `RamadanRise-source.zip` to a short path, such as `C:\dev\ramadan-rise`.
+2. Download the code as a ZIP. The newest version is on the branch `claude/v2-redesign`:
+   <https://github.com/muqniturrehman/ramadan/archive/refs/heads/claude/v2-redesign.zip>
+   (if it has been merged into `main`, use the green **Code › Download ZIP** button on the repository
+   page instead). Unzip it to a short path, such as `C:\dev\ramadan-rise`.
 3. Android Studio › **File › Open** › choose the `ramadan-rise` folder (the one with
    `settings.gradle.kts`) › **Trust project**. The first sync downloads Gradle, the Android SDK 36
    and libraries (about 1–2 GB). If it asks for missing SDK parts, click Install.
