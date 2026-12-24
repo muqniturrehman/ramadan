@@ -6,6 +6,9 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
+import androidx.compose.ui.graphics.toArgb
+import com.ramadanrise.app.ui.Palettes
+import com.ramadanrise.app.core.ThemeId
 import com.ramadanrise.app.core.Badge
 import com.ramadanrise.app.core.BadgeStats
 import com.ramadanrise.app.core.Certificate
@@ -77,7 +80,7 @@ object Stories {
                 PrayerMark.LATE -> Art.DAWN
                 PrayerMark.EXCUSED -> Art.SKY
                 PrayerMark.MISSED -> Art.CARNELIAN
-                else -> if (mark.prayed) Art.GOLD else Art.withAlpha(Art.MARBLE, 0.45f)
+                else -> if (mark.prayed) Art.LIT else Art.withAlpha(Art.MARBLE, 0.45f)
             }
             Art.lampShape(c, x, beam + 26f, 3.6f, lit = mark.prayed, color = color, chainFrom = beam)
             Art.centred(c, salah.label.get(lang), x, beam + 26f + 41f * 3.6f + 52f, 32f, if (mark.prayed) Art.MARBLE else Art.DIM, if (mark.prayed) Face.MEDIUM else Face.BODY)
@@ -126,7 +129,7 @@ object Stories {
     /** A badge tier just earned: the badge's medallion in the tier's colour. */
     fun badge(ctx: Context, lang: Lang, badge: Badge, tier: Tier, stats: BadgeStats): Bitmap {
         val (bmp, c) = start(ctx)
-        val color = tier.argb.toInt()
+        val color = Art.tier(tier)
         Art.eyebrow(c, tx(lang, "Badge unlocked", "بیج حاصل"), W / 2f, 300f, 40f)
         Art.fleuron(c, W / 2f, 350f, 170f)
         // Rays of small diamonds around the medallion.
@@ -237,11 +240,15 @@ object Stories {
     const val CW = 1240
     const val CH = 1754
 
-    private const val PAPER = 0xFFF5EFE4.toInt()
-    private const val INK = 0xFF3A1A12.toInt()
-    private const val BROWN = 0xFF7A4A32.toInt()
-    private const val CERT_GOLD = 0xFFB8862E.toInt()
-    private const val BAND = 0xFF5A2A1C.toInt()
+    /** A certificate is always printed on paper; each look gives it its own inks and band. */
+    private class CertInks(val paper: Int, val ink: Int, val brown: Int, val gold: Int, val band: Int)
+
+    private val inks: CertInks
+        get() = when (Art.theme) {
+            ThemeId.SANDSTONE -> CertInks(0xFFF5EFE4.toInt(), 0xFF3A1A12.toInt(), 0xFF7A4A32.toInt(), 0xFFB8862E.toInt(), 0xFF5A2A1C.toInt())
+            ThemeId.MUSHAF -> CertInks(0xFFF8F1E1.toInt(), 0xFF1F1A14.toInt(), 0xFF5A4D3B.toInt(), 0xFFA47F2C.toInt(), 0xFF1E3A6E.toInt())
+            ThemeId.KASHI -> CertInks(0xFFFBFAF6.toInt(), 0xFF14213D.toInt(), 0xFF4A5670.toInt(), 0xFF1D3C8F.toInt(), 0xFF1D3C8F.toInt())
+        }
 
     private fun certQuote(cert: Certificate): Tx = when (cert) {
         Certificate.RAMADAN -> Tx(
@@ -284,36 +291,68 @@ object Stories {
         Art.init(ctx)
         val bmp = createBitmap(CW, CH)
         val c = Canvas(bmp)
-        c.drawColor(PAPER)
-        // A sandstone band with gold and marble rules, and stars at its corners.
-        val band = Art.stroke(BAND, 44f).apply { strokeCap = Paint.Cap.BUTT; strokeJoin = Paint.Join.MITER }
-        c.drawRect(62f, 62f, CW - 62f, CH - 62f, band)
-        c.drawRect(62f, 62f, CW - 62f, CH - 62f, Art.stroke(CERT_GOLD, 2.5f).apply { strokeJoin = Paint.Join.MITER })
-        c.drawRect(98f, 98f, CW - 98f, CH - 98f, Art.stroke(CERT_GOLD, 3f).apply { strokeJoin = Paint.Join.MITER })
-        c.drawRect(110f, 110f, CW - 110f, CH - 110f, Art.stroke(Art.withAlpha(BAND, 0.5f), 1.5f).apply { strokeJoin = Paint.Join.MITER })
-        for ((x, y) in listOf(62f to 62f, CW - 62f to 62f, 62f to CH - 62f, CW - 62f to CH - 62f)) {
-            c.drawPath(Art.starPath(x, y, 30f), Art.fill(CERT_GOLD))
-            c.drawCircle(x, y, 10f, Art.fill(BAND))
+        val look = inks
+        val paper = look.paper
+        val ink = look.ink
+        val brown = look.brown
+        val certGold = look.gold
+        val band = look.band
+        c.drawColor(paper)
+        val miter = { p: Paint -> p.apply { strokeCap = Paint.Cap.BUTT; strokeJoin = Paint.Join.MITER } }
+        if (Art.theme == ThemeId.KASHI) {
+            // A border of glazed tiles, as round a mosque panel, with a turquoise line inside it.
+            val s = 46f
+            Art.frieze(c, 40f, CW - 40f, 40f, s, 4f)
+            Art.frieze(c, 40f, CW - 40f, CH - 40f - s - 8f, s, 4f)
+            Art.friezeUp(c, 40f, 40f + s + 8f, CH - 40f - s - 8f, s, 4f)
+            Art.friezeUp(c, CW - 40f - s - 8f, 40f + s + 8f, CH - 40f - s - 8f, s, 4f)
+            c.drawRect(112f, 112f, CW - 112f, CH - 112f, miter(Art.stroke(Palettes.Kashi.pattern.toArgb(), 2.5f)))
+        } else {
+            // A band (sandstone, or lapis for the Mushaf) with gold rules, and stars at its corners.
+            c.drawRect(62f, 62f, CW - 62f, CH - 62f, miter(Art.stroke(band, 44f)))
+            c.drawRect(62f, 62f, CW - 62f, CH - 62f, miter(Art.stroke(certGold, 2.5f)))
+            c.drawRect(98f, 98f, CW - 98f, CH - 98f, miter(Art.stroke(certGold, 3f)))
+            c.drawRect(110f, 110f, CW - 110f, CH - 110f, miter(Art.stroke(Art.withAlpha(band, 0.5f), 1.5f)))
+            for ((x, y) in listOf(62f to 62f, CW - 62f to 62f, 62f to CH - 62f, CW - 62f to CH - 62f)) {
+                c.drawPath(Art.starPath(x, y, 30f), Art.fill(certGold))
+                c.drawCircle(x, y, 10f, Art.fill(band))
+            }
         }
-        // The text sits inside a cusped arch, like a mihrab.
-        c.drawPath(Art.cuspedArch(170f, CW - 170f, 470f, 150f, CH - 170f, close = false), Art.stroke(CERT_GOLD, 3f))
-        c.drawPath(Art.cuspedArch(186f, CW - 186f, 470f, 168f, CH - 186f, close = false), Art.stroke(Art.withAlpha(BAND, 0.45f), 1.5f))
+        when (Art.theme) {
+            // The text sits inside a cusped arch, like a mihrab.
+            ThemeId.SANDSTONE -> {
+                c.drawPath(Art.cuspedArch(170f, CW - 170f, 470f, 150f, CH - 170f, close = false), Art.stroke(certGold, 3f))
+                c.drawPath(Art.cuspedArch(186f, CW - 186f, 470f, 168f, CH - 186f, close = false), Art.stroke(Art.withAlpha(band, 0.45f), 1.5f))
+            }
+            // A gilded inner ruling and a lapis cartouche behind the medallion, like a sura heading.
+            ThemeId.MUSHAF -> {
+                c.drawRect(160f, 160f, CW - 160f, CH - 160f, miter(Art.stroke(certGold, 3f)))
+                c.drawRect(172f, 172f, CW - 172f, CH - 172f, miter(Art.stroke(Art.withAlpha(band, 0.45f), 1.5f)))
+                val cart = Art.cartouche(CW / 2f, 330f, 720f, 150f)
+                c.drawPath(cart, Art.fill(band))
+                c.drawPath(cart, Art.stroke(certGold, 4f))
+                for (dx in listOf(-230f, 230f)) c.drawPath(Art.diamondPath(CW / 2f + dx, 330f, 14f), Art.fill(certGold))
+            }
+            ThemeId.KASHI -> {
+                c.drawRect(160f, 160f, CW - 160f, CH - 160f, miter(Art.stroke(Art.withAlpha(band, 0.35f), 2f)))
+            }
+        }
 
-        Art.medallion(c, CW / 2f, 330f, 78f, glyphName(cert.emoji), CERT_GOLD)
+        Art.medallion(c, CW / 2f, 330f, 78f, glyphName(cert.emoji), certGold, ground = paper)
         val who = name.trim()
         val achievement = cert.achievement.get(lang).replace("{year}", hijriYear.toString())
         val lines = buildList {
-            add(CertLine(tx(lang, "Certificate of achievement", "سندِ کامیابی"), 36f, BROWN, Face.HEADING, gap = 26f, caps = true))
-            add(CertLine(cert.title.get(lang), 80f, INK, Face.HEADING, gap = 44f, rule = true))
+            add(CertLine(tx(lang, "Certificate of achievement", "سندِ کامیابی"), 36f, brown, Face.HEADING, gap = 26f, caps = true))
+            add(CertLine(cert.title.get(lang), 80f, ink, Face.HEADING, gap = 44f, rule = true))
             if (who.isNotEmpty()) {
-                add(CertLine(tx(lang, "This certifies that", "تصدیق کی جاتی ہے کہ"), 40f, BROWN, Face.ITALIC, gap = 24f))
-                add(CertLine(who, 92f, INK, Face.HEADING, gap = 36f))
-                add(CertLine(achievement, 44f, INK, Face.BODY, gap = 64f))
+                add(CertLine(tx(lang, "This certifies that", "تصدیق کی جاتی ہے کہ"), 40f, brown, Face.ITALIC, gap = 24f))
+                add(CertLine(who, 92f, ink, Face.HEADING, gap = 36f))
+                add(CertLine(achievement, 44f, ink, Face.BODY, gap = 64f))
             } else {
-                add(CertLine(tx(lang, "Awarded for having", "اس کامیابی پر"), 40f, BROWN, Face.ITALIC, gap = 26f))
-                add(CertLine(if (lang == Lang.UR) achievement.removePrefix("نے ").trim() else achievement, 50f, INK, Face.BODY, gap = 64f))
+                add(CertLine(tx(lang, "Awarded for having", "اس کامیابی پر"), 40f, brown, Face.ITALIC, gap = 26f))
+                add(CertLine(if (lang == Lang.UR) achievement.removePrefix("نے ").trim() else achievement, 50f, ink, Face.BODY, gap = 64f))
             }
-            add(CertLine(certQuote(cert).get(lang), 34f, BROWN, Face.ITALIC, gap = 0f, width = CW - 480))
+            add(CertLine(certQuote(cert).get(lang), 34f, brown, Face.ITALIC, gap = 0f, width = CW - 480))
         }
         // Long names, titles or quotes shrink the whole block a little so nothing runs into the seal.
         val top = 450f
@@ -325,26 +364,26 @@ object Stories {
         for (l in lines) {
             y += certText(c, l, y, k) + l.gap * k
             if (l.rule) {
-                val line = Art.stroke(Art.withAlpha(BROWN, 0.45f), 2f)
+                val line = Art.stroke(Art.withAlpha(brown, 0.45f), 2f)
                 c.drawLine(CW / 2f - 170f, y, CW / 2f - 24f, y, line)
                 c.drawLine(CW / 2f + 24f, y, CW / 2f + 170f, y, line)
-                c.drawPath(Art.diamondPath(CW / 2f, y, 10f), Art.fill(CERT_GOLD))
+                c.drawPath(Art.diamondPath(CW / 2f, y, 10f), Art.fill(certGold))
                 y += RULE_GAP * k
             }
         }
 
         // Seal and date.
         val sealY = CH - 340f
-        c.drawPath(Art.starPath(CW / 2f, sealY, 112f), Art.fill(CERT_GOLD))
-        c.drawCircle(CW / 2f, sealY, 72f, Art.stroke(PAPER, 3f))
-        Art.crescent(c, CW / 2f + 6f, sealY, 44f, PAPER)
-        c.drawText(Fmt.date(date, lang, "d MMMM yyyy"), 330f, sealY + 12f, Art.paint(34f, BROWN, Face.HEADING, Fmt.date(date, lang, "d MMMM yyyy")).apply { textAlign = Paint.Align.CENTER })
+        c.drawPath(Art.starPath(CW / 2f, sealY, 112f), Art.fill(certGold))
+        c.drawCircle(CW / 2f, sealY, 72f, Art.stroke(paper, 3f))
+        Art.crescent(c, CW / 2f + 6f, sealY, 44f, paper)
+        c.drawText(Fmt.date(date, lang, "d MMMM yyyy"), 330f, sealY + 12f, Art.paint(34f, brown, Face.HEADING, Fmt.date(date, lang, "d MMMM yyyy")).apply { textAlign = Paint.Align.CENTER })
         val hijri = tx(lang, "$hijriYear AH", "$hijriYear ہجری")
-        c.drawText(hijri, CW - 330f, sealY + 12f, Art.paint(34f, BROWN, Face.HEADING, hijri).apply { textAlign = Paint.Align.CENTER })
-        val thin = Art.stroke(CERT_GOLD, 2.5f)
+        c.drawText(hijri, CW - 330f, sealY + 12f, Art.paint(34f, brown, Face.HEADING, hijri).apply { textAlign = Paint.Align.CENTER })
+        val thin = Art.stroke(certGold, 2.5f)
         c.drawLine(200f, sealY + 40f, 460f, sealY + 40f, thin)
         c.drawLine(CW - 460f, sealY + 40f, CW - 200f, sealY + 40f, thin)
-        fun tiny(text: String, x: Float, y: Float) = c.drawText(text, x, y, Art.paint(28f, BROWN, Face.BODY, text).apply { textAlign = Paint.Align.CENTER })
+        fun tiny(text: String, x: Float, y: Float) = c.drawText(text, x, y, Art.paint(28f, brown, Face.BODY, text).apply { textAlign = Paint.Align.CENTER })
         tiny(tx(lang, "Date", "تاریخ"), 330f, sealY + 82f)
         tiny(tx(lang, "Hijri year", "ہجری سال"), CW - 330f, sealY + 82f)
         tiny(tx(lang, "Ramadan Rise · tracked with sincerity, between you and Allah", "Ramadan Rise · اخلاص کے ساتھ، آپ اور اللہ کے درمیان"), CW / 2f, CH - 140f)

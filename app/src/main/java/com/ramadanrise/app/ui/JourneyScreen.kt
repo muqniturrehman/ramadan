@@ -1,5 +1,8 @@
 package com.ramadanrise.app.ui
 
+import com.ramadanrise.app.core.ThemeId
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +65,7 @@ import com.ramadanrise.app.core.Fmt
 import com.ramadanrise.app.core.Lang
 import com.ramadanrise.app.core.RamadanLog
 import com.ramadanrise.app.core.RamadanPeriod
+import com.ramadanrise.app.data.Groups
 import com.ramadanrise.app.data.Repo
 import com.ramadanrise.app.share.ShareCards
 
@@ -114,7 +118,7 @@ fun JourneyScreen() {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Tier.entries.forEach { t ->
                             val n = Badges.all.count { it.level(stats) > t.ordinal }
-                            val tint = Color(t.argb)
+                            val tint = tierColor(t)
                             Column(
                                 Modifier
                                     .weight(1f)
@@ -131,6 +135,7 @@ fun JourneyScreen() {
                     }
                 }
             }
+            if (Groups.available) item { GroupsEntryCard() }
             item {
                 SectionLabel(L("Certificates", "اسناد"), action = L("All ›", "سب ›"), onAction = { nav.push(Page.CERTIFICATES) })
             }
@@ -220,18 +225,18 @@ private fun BadgeTile(b: Badge, stats: BadgeStats, modifier: Modifier, onClick: 
         modifier
             .clip(RoundedCornerShape(3.dp))
             .background(RiseColors.Card)
-            .border(1.dp, tier?.let { Color(it.argb).copy(alpha = 0.6f) } ?: RiseColors.Stroke, RoundedCornerShape(3.dp))
+            .border(1.dp, tier?.let { tierColor(it).copy(alpha = 0.6f) } ?: RiseColors.Stroke, RoundedCornerShape(3.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Medal(b.emoji, tier?.let { Color(it.argb) }, size = 56.dp)
+        Medal(b.emoji, tier?.let { tierColor(it) }, size = 56.dp)
         Spacer(Modifier.height(6.dp))
         Text(b.title.str(), color = RiseColors.Text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, minLines = 2)
-        Text(tier?.label?.str() ?: L("Locked", "مقفل"), color = tier?.let { Color(it.argb) } ?: RiseColors.Muted, style = MaterialTheme.typography.labelSmall)
+        Text(tier?.label?.str() ?: L("Locked", "مقفل"), color = tier?.let { tierColor(it) } ?: RiseColors.Muted, style = MaterialTheme.typography.labelSmall)
         if (next != null) {
             Spacer(Modifier.height(6.dp))
-            ProgressBar(b.progress(stats), Color(next.argb), height = 5.dp)
+            ProgressBar(b.progress(stats), tierColor(next), height = 5.dp)
         }
     }
 }
@@ -243,7 +248,7 @@ private fun BadgeDialog(b: Badge, stats: BadgeStats, onDismiss: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = RiseColors.Card,
-        icon = { Medal(b.emoji, b.tier(stats)?.let { Color(it.argb) }, size = 80.dp) },
+        icon = { Medal(b.emoji, b.tier(stats)?.let { tierColor(it) }, size = 80.dp) },
         title = { Text(b.title.str(), color = RiseColors.Text, textAlign = TextAlign.Center) },
         text = {
             Column {
@@ -256,12 +261,12 @@ private fun BadgeDialog(b: Badge, stats: BadgeStats, onDismiss: () -> Unit) {
                     val got = level > i
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.foundation.Canvas(Modifier.size(14.dp)) {
-                            drawPath(starPath(size.width / 2, size.height / 2, size.width / 2), if (got) Color(t.argb) else Color(t.argb).copy(alpha = 0.25f))
+                            drawPath(starPath(size.width / 2, size.height / 2, size.width / 2), if (got) tierColor(t) else tierColor(t).copy(alpha = 0.25f))
                         }
                         Spacer(Modifier.width(10.dp))
                         Text(t.label.str(), color = if (got) RiseColors.Text else RiseColors.Dim, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                         if (got) {
-                            Icon(RiseIcons.Check, contentDescription = L("earned", "حاصل"), tint = Color(t.argb), modifier = Modifier.size(18.dp))
+                            Icon(RiseIcons.Check, contentDescription = L("earned", "حاصل"), tint = tierColor(t), modifier = Modifier.size(18.dp))
                         } else {
                             Text(Fmt.num(b.tiers[i].toLong()), color = RiseColors.Dim, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         }
@@ -299,11 +304,11 @@ private fun FastGrid(period: RamadanPeriod, log: RamadanLog, lastEditable: Int, 
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Legend(RiseColors.Gold, L("Fasted", "رکھا"))
-            Legend(RiseColors.Text.copy(alpha = 0.82f), L("Excused", "عذر"))
+            Legend(if (RiseColors.theme == ThemeId.SANDSTONE) RiseColors.Gold else RiseColors.Lit, L("Fasted", "رکھا"))
+            Legend(if (RiseColors.theme == ThemeId.SANDSTONE) RiseColors.Text.copy(alpha = 0.82f) else RiseColors.Sky, L("Excused", "عذر"))
             Legend(RiseColors.Rose, L("Missed", "چھوٹا"))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.foundation.Canvas(Modifier.size(10.dp)) { drawPath(starPath(size.width / 2, size.height / 2, size.width / 2), RiseColors.Gold) }
+                androidx.compose.foundation.Canvas(Modifier.size(10.dp)) { drawPath(starPath(size.width / 2, size.height / 2, size.width / 2), if (RiseColors.theme == ThemeId.SANDSTONE) RiseColors.Gold else if (RiseColors.theme == ThemeId.MUSHAF) RiseColors.Rose else RiseColors.Dawn) }
                 Spacer(Modifier.width(6.dp))
                 Text(L("Odd night", "طاق رات"), color = RiseColors.Dim, style = MaterialTheme.typography.labelSmall)
             }
@@ -323,12 +328,15 @@ private fun Legend(color: Color, label: String) {
 /** One fast as a small arch: gold when kept, marble when excused, carnelian outline when missed. */
 @Composable
 private fun DayCell(day: Int, mark: FastMark, editable: Boolean, isToday: Boolean, oddNight: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val theme = RiseColors.theme
+    // In the light looks a kept fast is gilded (Mushaf) or a full tile (Kashi); in Sandstone it is a gold arch.
     val fill = when (mark) {
-        FastMark.FASTED -> RiseColors.Gold
-        FastMark.EXCUSED -> RiseColors.Text.copy(alpha = 0.82f)
+        FastMark.FASTED -> if (theme == ThemeId.SANDSTONE) RiseColors.Gold else RiseColors.Lit
+        FastMark.EXCUSED -> if (theme == ThemeId.SANDSTONE) RiseColors.Text.copy(alpha = 0.82f) else RiseColors.Sky.copy(alpha = 0.85f)
         else -> null
     }
     val line = when {
+        mark == FastMark.FASTED && theme != ThemeId.SANDSTONE -> RiseColors.LitEdge
         fill != null -> fill
         mark == FastMark.MISSED -> RiseColors.Rose
         isToday -> RiseColors.Gold
@@ -341,43 +349,69 @@ private fun DayCell(day: Int, mark: FastMark, editable: Boolean, isToday: Boolea
         FastMark.NONE -> L("not logged", "درج نہیں")
     }
     val label = L("Day $day, $state", "$day رمضان، $state") + if (oddNight) L(", odd night", "، طاق رات") else ""
+    // Numbers sit inside the mark in the light looks, so they need the colour that reads on it.
+    val onFill = when {
+        fill == null -> null
+        theme == ThemeId.MUSHAF && mark == FastMark.FASTED -> RiseColors.Text
+        theme == ThemeId.KASHI && mark == FastMark.FASTED -> RiseColors.Gold
+        else -> RiseColors.NightDeep
+    }
     Box(
         modifier
-            .aspectRatio(0.8f)
+            .aspectRatio(if (theme == ThemeId.SANDSTONE) 0.8f else 1f)
             .clip(RoundedCornerShape(2.dp))
             .clickable(enabled = editable, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = label },
-        contentAlignment = Alignment.BottomCenter,
+        contentAlignment = if (theme == ThemeId.SANDSTONE) Alignment.BottomCenter else Alignment.Center,
     ) {
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-            val x0 = w * 0.1f
-            val x1 = w * 0.9f
-            val apex = h * 0.03f
-            val spring = apex + (x1 - x0) * 0.62f
-            val arch = pointedArch(x0, x1, spring, apex, h * 0.97f)
-            drawPath(arch, fill ?: RiseColors.NightDeep)
             val width = (if (isToday) 2f else 1f) * density
-            drawPath(
-                arch, line,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(
-                    width,
-                    pathEffect = if (mark == FastMark.NONE && !isToday) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4 * density, 3 * density)) else null,
-                ),
+            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+                width,
+                pathEffect = if (mark == FastMark.NONE && !isToday) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4 * density, 3 * density)) else null,
             )
-            if (oddNight) drawPath(starPath(w / 2, apex + (spring - apex) * 0.62f, w * 0.085f), if (fill != null) RiseColors.NightDeep else RiseColors.Gold)
+            when (theme) {
+                ThemeId.SANDSTONE -> {
+                    val x0 = w * 0.1f
+                    val x1 = w * 0.9f
+                    val apex = h * 0.03f
+                    val spring = apex + (x1 - x0) * 0.62f
+                    val arch = pointedArch(x0, x1, spring, apex, h * 0.97f)
+                    drawPath(arch, fill ?: RiseColors.NightDeep)
+                    drawPath(arch, line, style = stroke)
+                    if (oddNight) drawPath(starPath(w / 2, apex + (spring - apex) * 0.62f, w * 0.085f), if (fill != null) RiseColors.NightDeep else RiseColors.Gold)
+                }
+                ThemeId.MUSHAF -> {
+                    val star = starPath(w / 2, h / 2, w * 0.49f)
+                    drawPath(star, fill ?: RiseColors.NightDeep)
+                    drawPath(star, line, style = stroke)
+                    if (oddNight) drawPath(starPath(w / 2, h * 0.17f, w * 0.06f), RiseColors.Rose)
+                }
+                ThemeId.KASHI -> {
+                    val inset = w * 0.04f
+                    val s = w - 2 * inset
+                    if (mark == FastMark.FASTED) {
+                        drawKashiTile(inset, inset, s, heart = 11.5f, dot = null)
+                    } else {
+                        drawRect(fill ?: RiseColors.NightDeep, Offset(inset, inset), Size(s, s))
+                    }
+                    drawRect(line, Offset(inset, inset), Size(s, s), style = stroke)
+                    if (oddNight) drawPath(starPath(w / 2, inset + s * 0.15f, w * 0.06f), RiseColors.Dawn)
+                }
+            }
         }
         Text(
             "$day",
             color = when {
-                fill != null -> RiseColors.NightDeep
+                onFill != null -> onFill
                 mark == FastMark.MISSED -> RiseColors.Rose
                 editable -> RiseColors.Text
                 else -> RiseColors.Muted
             },
-            style = MaterialTheme.typography.titleMedium.copy(fontFamily = Marcellus, fontSize = 15.sp),
-            modifier = Modifier.padding(bottom = 6.dp),
+            style = MaterialTheme.typography.titleMedium.copy(fontFamily = HeadingFont, fontSize = 15.sp),
+            modifier = if (theme == ThemeId.SANDSTONE) Modifier.padding(bottom = 6.dp) else Modifier,
         )
     }
 }

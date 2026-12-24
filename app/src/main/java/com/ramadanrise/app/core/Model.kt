@@ -93,8 +93,12 @@ data class AlarmPrefs(
 }
 
 /** Everything the user can configure. */
+/** The app's three looks: Badshahi Mosque sandstone (dark), an illuminated Quran page, and Lahore's blue tiles. */
+enum class ThemeId { SANDSTONE, MUSHAF, KASHI }
+
 data class AppSettings(
     val onboardingDone: Boolean = false,
+    val theme: ThemeId = ThemeId.SANDSTONE,
     val lang: Lang = Lang.EN,
     val cityId: String = "lahore",
     val customLat: Double? = null,

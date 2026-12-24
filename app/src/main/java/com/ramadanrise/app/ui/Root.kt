@@ -35,6 +35,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,7 +67,7 @@ enum class Tab { TODAY, PRAYERS, DUAS, JOURNEY, MORE }
 
 enum class Page {
     DUAS, TASBEEH, QIBLA, ZAKAT, FITRANA, ALARMS, SETTINGS, CITY, GOALS, PRIVACY,
-    DUA, TIMETABLE, NOTIFICATIONS, CERTIFICATES, SHARE, QAZA, TEST_MODE,
+    DUA, TIMETABLE, NOTIFICATIONS, CERTIFICATES, SHARE, QAZA, TEST_MODE, GROUPS, GROUP,
 }
 
 /** A page plus its argument (the dua id, what to share...). */
@@ -143,7 +144,9 @@ fun RiseRoot(
         DeepLink.pending.value = null
     }
 
-    RiseTheme(settings.lang) {
+    // A new look rebuilds everything below, so nothing keeps a colour from the old one.
+    key(settings.theme) {
+    RiseTheme(settings.lang, settings.theme) {
     CompositionLocalProvider(
         LocalLang provides settings.lang,
         LocalIs24 provides is24,
@@ -176,6 +179,8 @@ fun RiseRoot(
                     Page.TIMETABLE -> TimetableScreen()
                     Page.NOTIFICATIONS -> NotificationSettingsScreen()
                     Page.CERTIFICATES -> CertificatesScreen()
+                    Page.GROUPS -> GroupsScreen()
+                    Page.GROUP -> GroupBoardScreen(route.arg)
                     Page.SHARE -> SharePreviewScreen(route.arg)
                     Page.QAZA -> QazaScreen()
                     Page.TEST_MODE -> TestModeScreen()
@@ -198,6 +203,7 @@ fun RiseRoot(
             }
             celebration?.let { c -> CelebrationDialog(c) { celebration = null } }
         }
+    }
     }
     }
 }
@@ -285,13 +291,13 @@ fun CelebrationDialog(c: Celebration, onDismiss: () -> Unit) {
                 c.badges.forEach { u ->
                     Spacer(Modifier.height(12.dp))
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(2.dp)).background(RiseColors.Card).inlay(Color(u.tier.argb).copy(alpha = 0.55f), inset = 3.dp).padding(12.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(2.dp)).background(RiseColors.Card).inlay(tierColor(u.tier).copy(alpha = 0.55f), inset = 3.dp).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Medallion(u.badge.icon, Color(u.tier.argb), size = 50.dp)
+                        Medallion(u.badge.icon, tierColor(u.tier), size = 50.dp)
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text(L("Badge unlocked · ", "بیج حاصل · ") + u.tier.label.str(), color = Color(u.tier.argb), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                            Text(L("Badge unlocked · ", "بیج حاصل · ") + u.tier.label.str(), color = tierColor(u.tier), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             Text(u.badge.title.str(), color = RiseColors.Text, style = MaterialTheme.typography.titleMedium)
                             Text(u.badge.measure.str(), color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
                         }

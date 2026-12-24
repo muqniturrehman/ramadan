@@ -20,6 +20,26 @@ val admobInterstitialId = (findProperty("ADMOB_INTERSTITIAL_ID") as String?) ?: 
 // Without it the image goes to Instagram's own share screen, where the user picks Story.
 val facebookAppId = ((findProperty("FACEBOOK_APP_ID") as String?) ?: "").filter { it.isDigit() }
 
+// ---- Groups (optional) ---------------------------------------------------------
+// Private group leaderboards use Firebase (anonymous sign-in + Firestore). Put the google-services.json from
+// your Firebase project in app/ (it is gitignored). Without it the app builds and works; groups are just hidden.
+// The values are not secrets (Firebase says so), but this repository is public, so they stay out of git.
+data class FirebaseConfig(val apiKey: String, val appId: String, val projectId: String)
+
+val firebaseConfig: FirebaseConfig? = run {
+    val f = file("google-services.json")
+    if (!f.exists()) return@run null
+    @Suppress("UNCHECKED_CAST")
+    val json = groovy.json.JsonSlurper().parse(f) as Map<String, Any?>
+    val projectId = (json["project_info"] as? Map<String, Any?>)?.get("project_id") as? String ?: return@run null
+    val clients = (json["client"] as? List<Map<String, Any?>>).orEmpty()
+    fun pkg(c: Map<String, Any?>) = ((c["client_info"] as? Map<String, Any?>)?.get("android_client_info") as? Map<String, Any?>)?.get("package_name")
+    val client = clients.firstOrNull { pkg(it) == "com.ramadanrise.app" } ?: clients.firstOrNull() ?: return@run null
+    val appId = (client["client_info"] as? Map<String, Any?>)?.get("mobilesdk_app_id") as? String ?: return@run null
+    val apiKey = ((client["api_key"] as? List<Map<String, Any?>>)?.firstOrNull()?.get("current_key")) as? String ?: return@run null
+    FirebaseConfig(apiKey, appId, projectId)
+}
+
 // ---- Release signing (optional) ----------------------------------------------
 // Create keystore.properties in the project root (never commit it):
 //   storeFile=C:/keys/ramadan-rise-upload.jks
@@ -47,6 +67,9 @@ android {
         buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$admobInterstitialId\"")
         buildConfigField("boolean", "USING_TEST_ADS", (admobAppId == testAppId).toString())
         buildConfigField("String", "FACEBOOK_APP_ID", "\"$facebookAppId\"")
+        buildConfigField("String", "FB_API_KEY", "\"${firebaseConfig?.apiKey ?: ""}\"")
+        buildConfigField("String", "FB_APP_ID", "\"${firebaseConfig?.appId ?: ""}\"")
+        buildConfigField("String", "FB_PROJECT_ID", "\"${firebaseConfig?.projectId ?: ""}\"")
     }
 
     signingConfigs {
@@ -140,6 +163,11 @@ dependencies {
     // Ads + consent (UK/EEA) - test ids until you add your own.
     implementation("com.google.android.gms:play-services-ads:25.6.0")
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")
+
+    // Private group leaderboards (only used when app/google-services.json is present).
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
 
     testImplementation("junit:junit:4.13.2")
     // Screenshot tests: render the real screens on the JVM (no emulator needed).

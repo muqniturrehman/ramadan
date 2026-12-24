@@ -98,7 +98,7 @@ object ShareCards {
         Art.centred(c, tx(lang, "of $goal fasts", "$goal میں سے روزے"), W / 2f, 462f, 38f, Art.DIM)
         val marks = (1..period.length).map { log.fast(it) }
         val arcadeH = Art.arcade(c, 120f, W - 120f, 510f, marks, today, rtl = lang == Lang.UR)
-        Art.centred(c, tx(lang, "Each fast lights an arch", "ہر روزہ ایک محراب روشن کرتا ہے"), W / 2f, 510f + arcadeH + 55f, 28f, Art.DIM)
+        Art.centred(c, Art.arcadeCaption(lang), W / 2f, 510f + arcadeH + 55f, 28f, Art.DIM)
 
         val streak = log.streak(today)
         val pt = 770f
@@ -122,7 +122,7 @@ object ShareCards {
             shown.forEachIndexed { i, b ->
                 val tier = b.tier(stats)
                 val x = if (lang == Lang.UR) x0 + (shown.size - 1 - i) * gap else x0 + i * gap
-                Art.medallion(c, x, 1062f, 38f, glyphName(b.emoji), tier?.argb?.toInt() ?: Art.GOLD)
+                Art.medallion(c, x, 1062f, 38f, glyphName(b.emoji), tier?.let { Art.tier(it) } ?: Art.GOLD)
             }
         }
         Art.centred(c, tx(lang, "Join me — let's rise together this Ramadan!", "میرے ساتھ شامل ہوں — اس رمضان مل کر بلند ہوں!"), W / 2f, 1150f, 34f, Art.GOLD)

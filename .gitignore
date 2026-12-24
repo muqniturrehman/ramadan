@@ -13,3 +13,5 @@ keystore.properties
 *.keystore
 .kotlin/
 /dist/
+# Firebase project config for groups (see README)
+google-services.json

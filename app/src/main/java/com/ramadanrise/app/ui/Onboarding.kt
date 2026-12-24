@@ -3,6 +3,10 @@ package com.ramadanrise.app.ui
 import android.Manifest
 import android.app.Activity
 import android.os.Build
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -138,8 +142,10 @@ private fun StepHeader(title: String, subtitle: String) {
 
 @Composable
 private fun WelcomeStep(lang: Lang) {
+    // Centred when it fits, scrollable on short screens.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -162,7 +168,13 @@ private fun WelcomeStep(lang: Lang) {
         Eyebrow(L("Choose your language", "اپنی زبان منتخب کریں"), color = RiseColors.Dim)
         Spacer(Modifier.height(10.dp))
         Choices(listOf(Lang.EN, Lang.UR), lang, { if (it == Lang.EN) "English" else "اردو" }, { l -> Repo.updateSettings { it.copy(lang = l) } })
+        Spacer(Modifier.height(22.dp))
+        Eyebrow(L("Choose your look", "اپنا انداز منتخب کریں"), color = RiseColors.Dim)
+        Spacer(Modifier.height(10.dp))
+        val theme = RiseColors.theme
+        ThemePicker(theme, previewHeight = 60.dp) { th -> Repo.updateSettings { it.copy(theme = th) } }
     }
+}
 }
 
 @Composable

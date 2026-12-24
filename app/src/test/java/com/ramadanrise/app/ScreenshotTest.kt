@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.ramadanrise.app.core.AppClock
 import com.ramadanrise.app.core.AppSettings
 import com.ramadanrise.app.core.Badges
 import com.ramadanrise.app.core.Certificate
@@ -24,15 +25,19 @@ import com.ramadanrise.app.core.PrayerMark
 import com.ramadanrise.app.core.RamadanCalendar
 import com.ramadanrise.app.core.RamadanLog
 import com.ramadanrise.app.core.Salah
+import com.ramadanrise.app.core.ThemeId
 import com.ramadanrise.app.core.Tier
 import com.ramadanrise.app.core.TimesEngine
 import com.ramadanrise.app.core.Tx
+import com.ramadanrise.app.data.Groups
 import com.ramadanrise.app.data.Repo
+import com.ramadanrise.app.data.SampleGroups
 import com.ramadanrise.app.share.ShareCards
 import com.ramadanrise.app.share.Stories
 import com.ramadanrise.app.ui.Page
 import com.ramadanrise.app.ui.RiseRoot
-import com.ramadanrise.app.ui.RiseTheme
+import com.ramadanrise.app.ui.Palettes
+import com.ramadanrise.app.ui.RiseColors
 import com.ramadanrise.app.ui.Route
 import com.ramadanrise.app.ui.Tab
 import com.ramadanrise.app.widget.RiseWidget
@@ -42,7 +47,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowLooper
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -79,11 +86,15 @@ class ScreenshotTest {
         return l.copy(quranJuz = upTo - 2, dhikrTotal = 840)
     }
 
-    private fun setup(lang: Lang = Lang.EN, onboarded: Boolean = true, log: RamadanLog? = null, prayersUpTo: LocalDate? = null, name: String = "") {
+    private fun setup(lang: Lang = Lang.EN, onboarded: Boolean = true, log: RamadanLog? = null, prayersUpTo: LocalDate? = null, name: String = "", theme: ThemeId = ThemeId.SANDSTONE) {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         Repo.resetForTests()
         Repo.init(ctx)
-        Repo.updateSettings { AppSettings(onboardingDone = onboarded, lang = lang, cityId = "lahore", displayName = name) }
+        AppClock.offsetSeconds = 0
+        // A test build without a Firebase project uses the made-up groups.
+        Groups.resetForTests(ctx, SampleGroups())
+        RiseColors.current = Palettes.of(theme)
+        Repo.updateSettings { AppSettings(onboardingDone = onboarded, lang = lang, cityId = "lahore", displayName = name, theme = theme) }
         val l = log ?: RamadanLog(1448)
         Repo.updateLog(1448) { l }
         prayersUpTo?.let { samplePrayers(it) }
@@ -114,12 +125,12 @@ class ScreenshotTest {
         Repo.toggleFavDua("ayat_kursi")
     }
 
-    private fun render(name: String, clock: Long, tab: Tab = Tab.TODAY, pages: List<Route> = emptyList(), before: () -> Unit = {}) {
+    private fun render(name: String, clock: Long, tab: Tab = Tab.TODAY, pages: List<Route> = emptyList(), dialog: Boolean = false, before: () -> Unit = {}) {
         var host: View? = null
         val clockState = mutableLongStateOf(clock)
         compose.setContent {
             host = LocalView.current
-            RiseTheme { RiseRoot(is24 = false, clockOverride = clockState, startTab = tab, startPages = pages) }
+            RiseRoot(is24 = false, clockOverride = clockState, startTab = tab, startPages = pages)
         }
         compose.waitForIdle()
         before()
@@ -139,7 +150,25 @@ class ScreenshotTest {
                 v.layout(0, 0, dm.widthPixels, dm.heightPixels)
             }
             bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-            v.draw(Canvas(bmp))
+            val canvas = Canvas(bmp)
+            v.draw(canvas)
+            // A dialog has its own window: dim the screen and draw it in the middle, as a phone would.
+            if (dialog) {
+                val d = ShadowDialog.getLatestDialog() ?: error("no dialog open")
+                val decor = d.window!!.decorView
+                if (decor.width == 0 || decor.height == 0) {
+                    decor.measure(
+                        View.MeasureSpec.makeMeasureSpec(dm.widthPixels, View.MeasureSpec.AT_MOST),
+                        View.MeasureSpec.makeMeasureSpec(dm.heightPixels, View.MeasureSpec.AT_MOST),
+                    )
+                    decor.layout(0, 0, decor.measuredWidth, decor.measuredHeight)
+                }
+                canvas.drawColor(0x99000000.toInt())
+                canvas.save()
+                canvas.translate((v.width - decor.width) / 2f, (v.height - decor.height) / 2f)
+                decor.draw(canvas)
+                canvas.restore()
+            }
         }
         save(name, bmp)
     }
@@ -390,6 +419,129 @@ class ScreenshotTest {
         render("40_today_test_banner", at(2027, 2, 20, 14, 10))
     }
 
+    // ----------------------------------------------------------------- looks
+
+    private fun look(theme: ThemeId) = theme.name.lowercase()
+
+    private fun lookToday(theme: ThemeId) {
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20), theme = theme)
+        render("t_${look(theme)}_01_today", at(2027, 2, 20, 14, 10))
+    }
+
+    private fun lookTodayFull(theme: ThemeId) {
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20), theme = theme)
+        render("t_${look(theme)}_02_today_full", at(2027, 2, 20, 14, 10))
+    }
+
+    private fun lookUrdu(theme: ThemeId) {
+        setup(lang = Lang.UR, log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20), theme = theme)
+        render("t_${look(theme)}_03_today_urdu", at(2027, 2, 20, 14, 10))
+    }
+
+    private fun lookPrayers(theme: ThemeId) {
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21), theme = theme)
+        render("t_${look(theme)}_04_prayers", at(2026, 12, 21, 16, 20), Tab.PRAYERS)
+    }
+
+    private fun lookJourney(theme: ThemeId) {
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20), theme = theme)
+        render("t_${look(theme)}_05_journey", at(2027, 2, 20, 14, 10), Tab.JOURNEY)
+    }
+
+    private fun lookDuas(theme: ThemeId) {
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21), theme = theme)
+        render("t_${look(theme)}_06_duas", at(2026, 12, 21, 20), Tab.DUAS)
+    }
+
+    private fun lookDua(theme: ThemeId) {
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21), theme = theme)
+        render("t_${look(theme)}_07_dua", at(2026, 12, 21, 20), Tab.DUAS, listOf(Route(Page.DUA, "tasbih_after")))
+    }
+
+    private fun lookMore(theme: ThemeId) {
+        setup(theme = theme)
+        render("t_${look(theme)}_08_more", at(2027, 2, 20, 14, 10), Tab.MORE)
+    }
+
+    private fun lookOnboarding(theme: ThemeId) {
+        setup(onboarded = false, theme = theme)
+        render("t_${look(theme)}_09_onboarding", at(2026, 12, 21, 20))
+    }
+
+    private fun lookEid(theme: ThemeId) {
+        setup(log = sampleLog(31), theme = theme)
+        render("t_${look(theme)}_10_eid", at(2027, 3, 11, 10))
+    }
+
+    private fun lookSettings(theme: ThemeId) {
+        setup(theme = theme)
+        render("t_${look(theme)}_11_settings", at(2026, 12, 21, 20), pages = listOf(Route(Page.SETTINGS)))
+    }
+
+    @Test fun mushafToday() = lookToday(ThemeId.MUSHAF)
+    @Test fun kashiToday() = lookToday(ThemeId.KASHI)
+    @Test @Config(qualifiers = "w393dp-h3400dp-xhdpi") fun mushafTodayFull() = lookTodayFull(ThemeId.MUSHAF)
+    @Test @Config(qualifiers = "w393dp-h3400dp-xhdpi") fun kashiTodayFull() = lookTodayFull(ThemeId.KASHI)
+    @Test @Config(qualifiers = "w393dp-h1300dp-xhdpi") fun mushafUrdu() = lookUrdu(ThemeId.MUSHAF)
+    @Test @Config(qualifiers = "w393dp-h1300dp-xhdpi") fun kashiUrdu() = lookUrdu(ThemeId.KASHI)
+    @Test @Config(qualifiers = "w393dp-h2300dp-xhdpi") fun mushafPrayers() = lookPrayers(ThemeId.MUSHAF)
+    @Test @Config(qualifiers = "w393dp-h2300dp-xhdpi") fun kashiPrayers() = lookPrayers(ThemeId.KASHI)
+    @Test @Config(qualifiers = "w393dp-h2600dp-xhdpi") fun mushafJourney() = lookJourney(ThemeId.MUSHAF)
+    @Test @Config(qualifiers = "w393dp-h2600dp-xhdpi") fun kashiJourney() = lookJourney(ThemeId.KASHI)
+    @Test @Config(qualifiers = "w393dp-h1900dp-xhdpi") fun mushafDuas() = lookDuas(ThemeId.MUSHAF)
+    @Test @Config(qualifiers = "w393dp-h1900dp-xhdpi") fun kashiDuas() = lookDuas(ThemeId.KASHI)
+    @Test @Config(qualifiers = "w393dp-h1600dp-xhdpi") fun mushafDua() = lookDua(ThemeId.MUSHAF)
+    @Test @Config(qualifiers = "w393dp-h1600dp-xhdpi") fun kashiDua() = lookDua(ThemeId.KASHI)
+    @Test @Config(qualifiers = "w393dp-h1300dp-xhdpi") fun mushafMore() = lookMore(ThemeId.MUSHAF)
+    @Test @Config(qualifiers = "w393dp-h1300dp-xhdpi") fun kashiMore() = lookMore(ThemeId.KASHI)
+    @Test fun mushafOnboarding() = lookOnboarding(ThemeId.MUSHAF)
+    @Test fun kashiOnboarding() = lookOnboarding(ThemeId.KASHI)
+    @Test fun mushafEid() = lookEid(ThemeId.MUSHAF)
+    @Test fun kashiEid() = lookEid(ThemeId.KASHI)
+    @Test @Config(qualifiers = "w393dp-h2000dp-xhdpi") fun mushafSettings() = lookSettings(ThemeId.MUSHAF)
+    @Test @Config(qualifiers = "w393dp-h2000dp-xhdpi") fun kashiSettings() = lookSettings(ThemeId.KASHI)
+
+    /** Share images, the certificate and the widget in a look. */
+    private fun lookShares(theme: ThemeId) {
+        val today = LocalDate.of(2027, 2, 20)
+        setup(log = sampleLog(12), prayersUpTo = today, name = "Ayesha Khan", theme = theme)
+        Salah.entries.forEach { Repo.setPrayer(today, it, if (it == Salah.MAGHRIB) PrayerMark.JAMAAT else PrayerMark.PRAYED) }
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val s = Repo.settings.value
+        val n = "t_${look(theme)}"
+        val period = RamadanCalendar.relevant(today, s)
+        val times = TimesEngine.dayTimes(s.timeConfig(), period.dateOf(12))
+        val book = Repo.book.value
+        val stats = Repo.stats(1448)
+        save("${n}_20_share_today", ShareCards.today(ctx, s, period, 12, times, Content.spark(12), false))
+        save("${n}_21_share_progress", ShareCards.progress(ctx, s, Repo.log(1448), period, 11, stats))
+        save("${n}_22_share_timetable", ShareCards.timetable(ctx, s, period, false))
+        save("${n}_30_story_today", Stories.prayerDay(ctx, Lang.EN, today, book, book.streak(today), 12, 11, 1448))
+        save("${n}_31_story_streak", Stories.streak(ctx, Lang.EN, book.streak(today), Tx("days of all five prayers", "دن سے پانچوں نمازیں"), book.bestStreak()))
+        save("${n}_32_story_badge", Stories.badge(ctx, Lang.EN, Badges.byId("fajr")!!, Tier.SILVER, stats))
+        save("${n}_33_story_dua", Stories.dua(ctx, Lang.EN, Duas.get("laylatul_qadr")))
+        save("${n}_34_story_journey", Stories.journey(ctx, Lang.EN, 1448, stats, 30, 30, Badges.all.count { it.level(stats) > 0 }))
+        save("${n}_35_certificate", Stories.certificate(ctx, Lang.EN, Certificate.RAMADAN, 1448, "Ayesha Khan", LocalDate.of(2027, 3, 10)))
+        save("${n}_36_story_dua_urdu", Stories.dua(ctx, Lang.UR, Duas.get("laylatul_qadr")))
+        val dm = ctx.resources.displayMetrics
+        for ((name, at) in listOf("25_widget_fasting" to at(2027, 2, 20, 14, 10), "24_widget_before" to at(2026, 12, 21, 20))) {
+            val v = RiseWidget.build(ctx, Instant.ofEpochSecond(at).atZone(pk)).apply(ctx, FrameLayout(ctx))
+            val w = (250 * dm.density).toInt()
+            val h = (130 * dm.density).toInt()
+            v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            v.layout(0, 0, w, h)
+            val bmp = Bitmap.createBitmap(w + 40, h + 40, Bitmap.Config.ARGB_8888)
+            val c = Canvas(bmp)
+            c.drawColor(0xFF4A5A6E.toInt())
+            c.translate(20f, 20f)
+            v.draw(c)
+            save("${n}_$name", bmp)
+        }
+    }
+
+    @Test fun mushafShares() = lookShares(ThemeId.MUSHAF)
+    @Test fun kashiShares() = lookShares(ThemeId.KASHI)
+
     // ----------------------------------------------------------------- widget
 
     @Test
@@ -454,4 +606,83 @@ class ScreenshotTest {
         save("37_certificate_urdu", Stories.certificate(ctx, Lang.UR, Certificate.KHATAM, 1448, "عائشہ خان", LocalDate.of(2027, 3, 10)))
         save("38_story_today_urdu", Stories.prayerDay(ctx, Lang.UR, today, book, book.streak(today), 12, 11, 1448))
     }
+
+    // ------------------------------------------------------------------ groups
+
+    /** Mid-Ramadan with a name set, in the made-up "Khan family" and a group of your own. */
+    private fun groupsSetup(theme: ThemeId = ThemeId.SANDSTONE, lang: Lang = Lang.EN, agreed: Boolean = true, joined: Boolean = true) {
+        setup(lang = lang, log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20), name = "Aisha", theme = theme)
+        AppClock.offsetSeconds = AppClock.offsetFor(ZonedDateTime.of(2027, 2, 20, 14, 10, 0, 0, pk))
+        if (agreed) Groups.agree()
+        if (joined) runBlocking {
+            Groups.join(Groups.SAMPLE_CODE)
+            Groups.create(if (lang == Lang.UR) "دفتر کے دوست" else "Office friends")
+        }
+    }
+
+    private val groupsAt get() = at(2027, 2, 20, 14, 10)
+
+    @Test @Config(qualifiers = "w393dp-h1700dp-xhdpi")
+    fun groups() {
+        groupsSetup()
+        render("40_groups", groupsAt, Tab.JOURNEY, listOf(Route(Page.GROUPS)))
+    }
+
+    @Test
+    fun groupsEmpty() {
+        groupsSetup(agreed = false, joined = false)
+        render("40b_groups_empty", groupsAt, Tab.JOURNEY, listOf(Route(Page.GROUPS)))
+    }
+
+    @Test @Config(qualifiers = "w393dp-h1500dp-xhdpi")
+    fun groupBoard() {
+        groupsSetup()
+        render("41_group_board", groupsAt, Tab.JOURNEY, listOf(Route(Page.GROUPS), Route(Page.GROUP, Groups.SAMPLE_CODE)))
+    }
+
+    @Test @Config(qualifiers = "w393dp-h1500dp-xhdpi")
+    fun groupBoardWeek() {
+        groupsSetup()
+        render("42_group_board_week", groupsAt, Tab.JOURNEY, listOf(Route(Page.GROUPS), Route(Page.GROUP, Groups.SAMPLE_CODE))) {
+            compose.onNodeWithText("This week").performClick()
+        }
+    }
+
+    @Test @Config(qualifiers = "w393dp-h1500dp-xhdpi")
+    fun groupBoardUrdu() {
+        groupsSetup(lang = Lang.UR)
+        render("43_group_board_urdu", groupsAt, Tab.JOURNEY, listOf(Route(Page.GROUPS), Route(Page.GROUP, Groups.SAMPLE_CODE)))
+    }
+
+    @Test
+    fun groupRules() {
+        groupsSetup(agreed = false, joined = false)
+        render("44_group_rules", groupsAt, Tab.JOURNEY, listOf(Route(Page.GROUPS)), dialog = true) {
+            compose.onNodeWithText("Start a group").performClick()
+        }
+    }
+
+    @Test
+    fun groupMember() {
+        groupsSetup()
+        render("46_group_member", groupsAt, Tab.JOURNEY, listOf(Route(Page.GROUPS), Route(Page.GROUP, Groups.SAMPLE_CODE)), dialog = true) {
+            compose.onNodeWithText("Sara").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText("Report this name").performClick()
+        }
+    }
+
+    @Test @Config(qualifiers = "w393dp-h2400dp-xhdpi")
+    fun privacy() {
+        setup()
+        render("48_privacy", at(2027, 2, 20, 14, 10), Tab.MORE, listOf(Route(Page.PRIVACY)))
+    }
+
+    private fun lookBoard(theme: ThemeId) {
+        groupsSetup(theme = theme)
+        render("t_${look(theme)}_12_board", groupsAt, Tab.JOURNEY, listOf(Route(Page.GROUPS), Route(Page.GROUP, Groups.SAMPLE_CODE)))
+    }
+
+    @Test @Config(qualifiers = "w393dp-h1500dp-xhdpi") fun mushafBoard() = lookBoard(ThemeId.MUSHAF)
+    @Test @Config(qualifiers = "w393dp-h1500dp-xhdpi") fun kashiBoard() = lookBoard(ThemeId.KASHI)
 }

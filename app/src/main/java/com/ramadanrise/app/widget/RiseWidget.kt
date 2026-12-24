@@ -1,5 +1,6 @@
 package com.ramadanrise.app.widget
 
+import com.ramadanrise.app.core.ThemeId
 import com.ramadanrise.app.core.AppClock
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -58,7 +59,13 @@ class RiseWidget : AppWidgetProvider() {
             val phase = PhaseEngine.phase(now, s)
             val period = phase.period
             val log = Repo.log(period.hijriYear)
-            val v = RemoteViews(ctx.packageName, R.layout.widget_rise)
+            // Each look has its own layout: RemoteViews can't change a font, only pick a layout that has it.
+            val layout = when (s.theme) {
+                ThemeId.SANDSTONE -> R.layout.widget_rise
+                ThemeId.MUSHAF -> R.layout.widget_rise_mushaf
+                ThemeId.KASHI -> R.layout.widget_rise_kashi
+            }
+            val v = RemoteViews(ctx.packageName, layout)
             v.setOnClickPendingIntent(R.id.widget_root, Scheduler.openAppIntent(ctx))
 
             fun countdownTo(target: ZonedDateTime) {

@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import com.ramadanrise.app.core.Lang
+import com.ramadanrise.app.core.ThemeId
 import com.ramadanrise.app.core.Tx
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -109,7 +110,7 @@ enum class Tone { Panel, Niche, Lit }
 
 /** Small capitals in gold above a block, like the band of an inscription. Urdu has no capitals. */
 @Composable
-fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = RiseColors.Gold, align: TextAlign? = null) {
+fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = RiseColors.Inscription, align: TextAlign? = null) {
     val lang = LocalLang.current
     Text(
         if (lang == Lang.UR) text else text.uppercase(),
@@ -162,8 +163,59 @@ fun Modifier.inlay(color: Color, inset: Dp = 4.dp, width: Dp = 1.dp): Modifier =
 }
 
 /**
- * A carved sandstone panel: square corners and a fine inlay line inside the edge. No shadows, no gradients.
- * [border] overrides the inlay colour.
+ * The frame of a panel in the look in use. Sandstone: a marble inlay line. Mushaf: a gilded ruling, doubled with
+ * lapis on niches. Kashi: a grout line with a small glazed square in each corner.
+ */
+fun Modifier.panelFrame(tone: Tone, border: Color?): Modifier = when (RiseColors.theme) {
+    ThemeId.SANDSTONE -> {
+        val line = border ?: when (tone) {
+            Tone.Panel -> RiseColors.Text.copy(alpha = 0.16f)
+            Tone.Niche -> RiseColors.Text.copy(alpha = 0.5f)
+            Tone.Lit -> RiseColors.Gold.copy(alpha = 0.75f)
+        }
+        (if (tone == Tone.Niche) this.border(1.dp, RiseColors.Text.copy(alpha = 0.14f), RoundedCornerShape(3.dp)) else this).inlay(line)
+    }
+    ThemeId.MUSHAF -> drawWithCache {
+        val w = 1.dp.toPx()
+        val gold = border ?: if (tone == Tone.Panel) RiseColors.Ornament.copy(alpha = 0.55f) else RiseColors.Ornament
+        val lapis = RiseColors.Gold.copy(alpha = if (tone == Tone.Lit) 0.9f else 0.55f)
+        fun rule(inset: Float, color: Color, width: Float) =
+            Pair(Offset(inset + width / 2, inset + width / 2), Triple(color, width, inset))
+        val rules = buildList {
+            add(rule(0f, RiseColors.Text.copy(alpha = 0.12f), w))
+            add(rule(3.dp.toPx(), gold, if (tone == Tone.Panel) w else w * 1.6f))
+            if (tone != Tone.Panel) add(rule(6.dp.toPx(), lapis, w * 0.8f))
+        }
+        onDrawWithContent {
+            drawContent()
+            rules.forEach { (at, spec) ->
+                val (color, width, inset) = spec
+                drawRect(color, at, Size(size.width - 2 * inset - width, size.height - 2 * inset - width), style = Stroke(width))
+            }
+        }
+    }
+    ThemeId.KASHI -> drawWithCache {
+        val w = 1.dp.toPx()
+        val sq = 5.dp.toPx()
+        val edge = border ?: when (tone) {
+            Tone.Panel -> RiseColors.Text.copy(alpha = 0.16f)
+            Tone.Niche -> RiseColors.Gold.copy(alpha = 0.5f)
+            Tone.Lit -> RiseColors.Gold
+        }
+        val corner = if (tone == Tone.Lit) RiseColors.Lit else if (tone == Tone.Niche) RiseColors.Pattern else RiseColors.Gold.copy(alpha = 0.55f)
+        onDrawWithContent {
+            drawContent()
+            drawRect(edge, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = Stroke(if (tone == Tone.Lit) w * 1.5f else w))
+            listOf(Offset(0f, 0f), Offset(size.width - sq, 0f), Offset(0f, size.height - sq), Offset(size.width - sq, size.height - sq)).forEach {
+                drawRect(corner, it, Size(sq, sq))
+            }
+        }
+    }
+}
+
+/**
+ * A panel: square corners and a fine frame inside the edge (see [panelFrame]). No shadows, no gradients.
+ * [border] overrides the frame colour.
  */
 @Composable
 fun RiseCard(
@@ -174,20 +226,14 @@ fun RiseCard(
     border: Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(3.dp)
+    val shape = RoundedCornerShape(if (RiseColors.theme == ThemeId.SANDSTONE) 3.dp else 1.dp)
     val fill = if (tone == Tone.Niche) RiseColors.NightDeep else RiseColors.Card
-    val line = border ?: when (tone) {
-        Tone.Panel -> RiseColors.Text.copy(alpha = 0.16f)
-        Tone.Niche -> RiseColors.Text.copy(alpha = 0.5f)
-        Tone.Lit -> RiseColors.Gold.copy(alpha = 0.75f)
-    }
     Column(
         modifier
             .fillMaxWidth()
             .clip(shape)
             .background(fill)
-            .then(if (tone == Tone.Niche) Modifier.border(1.dp, RiseColors.Text.copy(alpha = 0.14f), shape) else Modifier)
-            .inlay(line)
+            .panelFrame(tone, border)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding + 3.dp),
         content = content,
@@ -250,7 +296,7 @@ fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
-/** A thin ring that fills with [color]; the number sits inside in Marcellus. */
+/** A thin ring that fills with [color]; the number sits inside in HeadingFont. */
 @Composable
 fun Ring(
     progress: Float,
@@ -468,7 +514,7 @@ fun Pill(text: String, color: Color = RiseColors.Gold, bg: Color = color.copy(al
 
 // ------------------------------------------------------------- v2 components
 
-/** The top of each tab: the date as a gold inscription band, then the title cut in Marcellus. */
+/** The top of each tab: the date as a gold inscription band, then the title cut in HeadingFont. */
 @Composable
 fun TabHeader(title: String, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
@@ -519,7 +565,7 @@ fun TagChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modi
     )
 }
 
-/** A small number tile: line icon, the value in Marcellus, a label. */
+/** A small number tile: line icon, the value in HeadingFont, a label. */
 @Composable
 fun StatTile(emoji: String, value: String, label: String, modifier: Modifier = Modifier, accent: Color = RiseColors.Text) {
     Column(
@@ -532,7 +578,7 @@ fun StatTile(emoji: String, value: String, label: String, modifier: Modifier = M
     ) {
         Icon(glyph(emoji), contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(20.dp))
         Spacer(Modifier.height(4.dp))
-        Text(value, color = accent, style = MaterialTheme.typography.titleLarge, fontFamily = Marcellus, maxLines = 1)
+        Text(value, color = accent, style = MaterialTheme.typography.titleLarge, fontFamily = HeadingFont, maxLines = 1)
         Text(label, color = RiseColors.Dim, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2)
     }
 }

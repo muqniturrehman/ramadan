@@ -11,24 +11,27 @@ import androidx.activity.enableEdgeToEdge
 import com.ramadanrise.app.ads.Ads
 import com.ramadanrise.app.alarm.CheckIns
 import com.ramadanrise.app.alarm.Scheduler
+import com.ramadanrise.app.data.Groups
 import com.ramadanrise.app.data.Repo
 import com.ramadanrise.app.ui.DeepLink
 import com.ramadanrise.app.ui.RiseRoot
-import com.ramadanrise.app.ui.RiseTheme
+import com.ramadanrise.app.ui.Palettes
+import com.ramadanrise.app.ui.RiseColors
 import com.ramadanrise.app.widget.RiseWidget
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
         Repo.init(this)
+        // The saved look decides the first frame and whether the system bars need dark icons.
+        val palette = Palettes.of(Repo.settings.value.theme)
+        RiseColors.current = palette
+        val bars = if (palette.light) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) else SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         if (savedInstanceState == null) handle(intent)
         if (Repo.settings.value.onboardingDone) Ads.start(this)
         setContent {
-            RiseTheme { RiseRoot(is24 = DateFormat.is24HourFormat(this)) }
+            RiseRoot(is24 = DateFormat.is24HourFormat(this))
         }
     }
 
@@ -47,5 +50,6 @@ class MainActivity : ComponentActivity() {
         // Permissions may have changed in system settings while we were away.
         Scheduler.rescheduleAll(this)
         RiseWidget.updateAll(this)
+        Groups.syncSoon()
     }
 }

@@ -61,6 +61,11 @@ I'll fix it before testers see it.
 
 Keep this page online for as long as the app is on Play.
 
+## Step 3b (optional): Turn on groups
+
+Groups need a free Firebase project. Follow README section 4c before you build the bundle you upload.
+If you'd rather launch without them, skip this: the store build hides groups until the file is added.
+
 ## Step 4: Set up the app in Play Console
 
 1. Make sure your developer account verification is complete (identity, contact details, phone).

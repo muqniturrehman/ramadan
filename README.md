@@ -6,18 +6,25 @@ Ramadan Rise is a motivational Ramadan and daily-prayer companion for Pakistan, 
 It wakes you for Sehri, counts down to Iftar, asks "Did you pray?" after each prayer (answer Yes or
 Not yet right from the notification), teaches duas with their virtue and source, and keeps you going
 with streaks, tiered badges, certificates and Instagram-style story images. It works offline. There
-is no account and no server, and everything you log stays on the phone.
+is no sign-up, and everything you log stays on the phone, unless you choose to join a private group
+(optional, see section 4c).
 
 - Android 8.0 or newer (minSdk 26, targetSdk 36)
 - Package name `com.ramadanrise.app`. The test build is `com.ramadanrise.app.debug`, named
   "Ramadan Rise (test)", so it installs next to the store version.
 - Kotlin and Jetpack Compose (Material 3). Times come from the Adhan library. Ads use Google
   AdMob with Google's consent form (UMP).
-- Design: **Sandstone**, after the red sandstone and marble inlay of the Badshahi Mosque at night.
-  Cusped Mughal arches, jaali screens, eight-point stars and hanging qandeel lamps are drawn in code;
+- Design: three looks, chosen at onboarding or in Settings › Look. Ornaments are drawn in code;
   there are no gradients, no emoji in the interface, and the icons are the app's own line drawings.
-  Headings and numbers use Marcellus, text uses Alegreya Sans, Arabic uses Amiri and Urdu uses the
-  Nastaliq font Gulzar. Share images, stories, certificates, the widget and the app icon use the same look.
+  - **Sandstone** (default), after the red sandstone and marble inlay of the Badshahi Mosque at night:
+    cusped Mughal arches, jaali, eight-point stars and qandeel lamps. Marcellus and Alegreya Sans.
+  - **Mushaf**, after an illuminated Quran page: cream paper, lapis and gold rulings, a cartouche, and
+    eight-point stars for the days. Markazi Text.
+  - **Kashi**, after Lahore's blue tile work (kashi-kari): white glaze, cobalt and turquoise tiles and
+    friezes, square tiles for the days. Reem Kufi for headings and Readex Pro for text.
+
+  Arabic always uses Amiri and Urdu the Nastaliq font Gulzar. Share images, stories, certificates and
+  the widget follow the chosen look; the app icon stays Sandstone.
 
 ---
 
@@ -30,12 +37,14 @@ Five tabs: **Today · Prayers · Duas · Journey · More**.
 | **Today** | A greeting with the Hijri date and, inside a Mughal arch with tonight's moon (drawn for the Hijri date), the next prayer and the sun's path, or in Ramadan the Iftar/Sehri countdown with the fast as a gold line. In Ramadan the 30 fasts are an arcade of 30 arches that light up as you log them. Today's five prayers are hanging lamps (tap = prayed, hold = jamaat, late, missed or excused), daily good habits (Quran, morning and evening adhkar, dua of the day), the **dua of the day** with its virtue, the **Daily Spark** and a mini challenge. On odd nights 21–29 a Laylatul Qadr reminder. Chand Raat and Eid week have their own modes. |
 | **Prayers** | Year-round salah log with a day picker, a week view, streaks (best streak, perfect days, Fajr count, jamaat share), a **qaza tracker** (logged misses plus your own estimate, with a "made up +1" button), and shortcuts to Qibla, Tasbeeh and the timetable. |
 | **Duas** | 39 duas in categories (Ramadan, after salah, morning and evening, Quran duas, daily life, forgiveness, Friday). Each has the Arabic, transliteration, English and Urdu meaning, its **virtue (fazilat)** with a reference (Quran, Bukhari, Muslim, Tirmidhi, Abu Dawud…), when to read it, a tap counter for dhikr, favourites, and "I recited it". Weak or disputed reports are marked as such. |
-| **Journey** | 15 badges, each with **Bronze, Silver, Gold and Diamond** tiers (60 in all), 5 **certificates** (Ramadan completed, Khatm al-Quran, Taraweeh every night, Laylatul Qadr seeker, 40 days of salah) with your name, the fasting tracker and goals. |
+| **Journey** | 15 badges, each with **Bronze, Silver, Gold and Diamond** tiers (60 in all), 5 **certificates** (Ramadan completed, Khatm al-Quran, Taraweeh every night, Laylatul Qadr seeker, 40 days of salah) with your name, the fasting tracker, goals and the way into Groups. |
+| **Groups** (optional) | Private groups for family and friends, joined only with a 6-letter invite code (up to 50 people). A board ranks members by points for this Ramadan or this week, with their prayer streak and fasts kept. **Excused fasts and prayers score the same as kept ones**, so a board never shows anyone's private reasons. Community rules to agree to first, a name filter, hide and report for any member, owners can remove members (who then can't rejoin), leave or delete a group, and "Delete my group data". Needs a free Firebase project (section 4c); without one the store build hides Groups and the test build shows a made-up demo group. |
 | **Notifications** | "Did you pray Dhuhr?" with **✓ Yes / 🕌 In jamaat / ⏰ Not yet**. Not yet reminds you again (up to twice, never after the prayer's time ends); Yes logs it and suggests the tasbih. Dua of the day, Quran, Taraweeh, last ten nights, Jumu'ah (al-Kahf and durood), and optional adhkar and before-sleep reminders, each with buttons. A **daily limit** (10, 15 or 20, or no limit; 15 by default) keeps it calm: Sehri, Iftar and moon questions always come, and anything you've already done is skipped. The Notifications page shows today's schedule. |
 | **Sharing** | 9:16 story images (today's prayers, streak, badge, dua, Ramadan journey) and A4 certificates. Share straight to Instagram or WhatsApp, save to the gallery (no storage permission), or use any app. |
 | **Alarms** | A Sehri wake alarm that rings like an alarm clock until you stop it (with snooze), a last call 10 minutes before Sehri ends, a 20-minute Iftar countdown, Iftar time, a Ramadan countdown and moon-sighting prompts. An **Alarm check** page has a 1-minute test alarm, step-by-step battery settings for Vivo, Oppo/Realme, Xiaomi, Infinix/Tecno, Samsung and more, and an optional backup alarm in the phone's own Clock app. |
 | **More** | Tasbeeh, Qibla compass, timetable (share as an image), Zakat calculator, Fitrana & Fidya calculator, certificates, notification settings, goals, qaza, settings and privacy. |
 | **Widget** | A home-screen countdown to Sehri or Iftar. |
+| **Looks** | Sandstone, Mushaf and Kashi (see Design above), with a live preview of each in Settings and onboarding. |
 | **Settings** | 115 cities (86 in Pakistan and 29 abroad), or "Use my location", which picks the nearest city on the phone. Hanafi or Jafaria, the calculation method, moon shift (a day earlier or later), month length (29/30), 12 or 24 hour clock, and English or Urdu (full right-to-left). |
 
 **How times are calculated:** Karachi method. Sehri ends 1 minute before Fajr and Iftar is 1 minute
@@ -55,15 +64,18 @@ onboarding.
 
 **Checked on the build machine (not on a phone):**
 - The release app bundle (AAB) and the test APK build. Android lint reports no issues.
-- 105 automated tests pass. They cover the prayer-time engine against published 2026 Pakistani
+- 148 automated tests pass. They cover the prayer-time engine against published 2026 Pakistani
   timetables, Ramadan dates, the alarm planner and the daily notification limit, prayer streaks and
   qaza, badges and certificates, the dua library, calculators and content. Four of them press the
   notification buttons (Yes, In jamaat, Not yet, I recited it) the way Android would and check what
   gets logged and which reminder gets booked. Four more check the test mode: after a jump, alarms
-  still ring at the right real moment.
-- 53 screen and share images were rendered (English and Urdu, including the widget, stories and
-  certificates) and checked by eye after the Sandstone redesign, including the Urdu Nastaliq line
-  height. The store screenshots are made from them.
+  still ring at the right real moment. Nine cover groups: excused days score exactly like kept ones,
+  points and week numbers, the name filter, invite codes, and starting, joining, leaving and deleting
+  on the demo backend (including that nothing is sent when nothing changed).
+- The Firestore security rules pass 43 checks in Google's Firestore emulator (see section 4c).
+- 109 screen and share images were rendered (English and Urdu, all three looks, including the
+  widget, stories, certificates and the group screens) and checked by eye, including the Urdu
+  Nastaliq line height. The store screenshots are made from them (still Sandstone only).
 
 **NOT tested yet. These need your phone:**
 - Alarms ringing with the screen locked, after the app is swiped away, and after a restart.
@@ -74,8 +86,12 @@ onboarding.
 - Real ads and the consent form. Only Google's test ads were used.
 - "Use my location" (GPS) and the Qibla compass on a real sensor.
 - Speed on a 4 GB phone.
-- How the Sandstone look, its four fonts and the Urdu Nastaliq text look on a real screen (so far
-  only checked in rendered images).
+- How the three looks, their fonts and the Urdu Nastaliq text look on a real screen (so far only
+  checked in rendered images).
+- Groups against a real Firebase project (set it up as in section 4c, then try it on two phones:
+  start a group, join with the code, log a prayer, leave, remove, report, delete my group data).
+- The "Start a group", "Join with a code" and name dialogs: they couldn't be rendered in the
+  screenshot tests (dialogs with a text box don't settle there), so check them first.
 
 Use the checklist below before you send the app to testers.
 
@@ -209,6 +225,42 @@ The app then opens Instagram's story editor directly. Leave it out and everythin
 
 ---
 
+## 4c. Groups: setting up Firebase (free, about 15 minutes)
+
+Groups need somewhere to keep the boards. The app uses Google Firebase on the free **Spark** plan:
+anonymous sign-in (no email or password) and a Cloud Firestore database. Until you add the config file,
+the store build hides Groups completely and the test build shows a made-up demo group.
+
+1. Open https://console.firebase.google.com and **create a project** (for example "Ramadan Rise").
+   You can turn **Google Analytics off**; the app doesn't use it.
+2. In the project, **add an Android app** with the package name `com.ramadanrise.app`. Skip the SHA-1.
+   Download **`google-services.json`** and put it in the `app/` folder, next to `app/build.gradle.kts`.
+   Skip Firebase's "add the SDK" steps: the project already has it, and the build reads the file itself.
+   The file is in `.gitignore`. Keep it out of the public repository.
+3. **Build › Authentication › Get started › Sign-in method › Anonymous › Enable**, then Save.
+4. **Build › Firestore Database › Create database.** Pick a location close to your users (for
+   Pakistan, `asia-south1` Mumbai is the nearest; it can't be changed later) and **production mode**.
+5. In Firestore, open the **Rules** tab, replace everything with the contents of
+   `firebase/firestore.rules`, and press **Publish**. These rules are what keep groups private.
+6. Build the app again (test APK or release bundle). Groups now use your project, in the test build too.
+7. **Moderate.** Reports land in Firestore › Data › `reports` (group code, member ID, name, reason).
+   Check it at least once a day while you have users. To remove someone from a group: open
+   `groups/<code>`, delete their entry under `members`, and add the field `banned.<their ID>` = `true`
+   (boolean) so they can't rejoin. Delete a whole group if needed. Play's user-generated content policy
+   expects reports to be acted on in a timely way.
+8. **Before you publish with groups**, update Play Console as described in `docs/PLAY-CONSOLE-ANSWERS.md`
+   (section 14), host the updated `docs/privacy-policy.html`, and use the store text that mentions groups.
+
+**Free limits** (Spark plan, per day): 50,000 document reads, 20,000 writes and 20,000 deletes, 1 GiB
+stored; anonymous Auth costs nothing. A board is one document, a phone writes only when its numbers
+change and at most every 15 minutes, so a few thousand daily users should fit. That's an estimate:
+watch Firestore › Usage during Ramadan. If you hit a limit, groups pause until the next day; the
+rest of the app keeps working.
+
+**Tested so far:** the rules pass 43 checks in Google's Firestore emulator (strangers can't read or
+list groups, members can only change their own entry, removed members can't rejoin, 50 members at most,
+reports are write-only). The app itself has only been run against the demo backend, not a live project.
+
 ## 5. Release: package name, upload key and signed bundle
 
 **Package name (decide before the first upload; it can never change after that):** the project uses
@@ -273,10 +325,14 @@ The images in `store/` are already finished. You only need this after you change
 
 ## Fonts and licences
 
-The four fonts in `app/src/main/res/font` are used unmodified under the SIL Open Font License 1.1:
-Marcellus (Astigmatic; "Marcellus" is a Reserved Font Name), Alegreya Sans (The Alegreya Sans Project
-Authors), Amiri (The Amiri Project Authors) and Gulzar (The Gulzar Project Authors). The full licence
-texts are in `app/src/main/assets/licenses/fonts-OFL.txt`, and the app credits them on its Privacy page.
+All fonts in `app/src/main/res/font` are under the SIL Open Font License 1.1.
+Used unmodified: Marcellus (Astigmatic; "Marcellus" is a Reserved Font Name), Alegreya Sans (The
+Alegreya Sans Project Authors), Amiri (The Amiri Project Authors) and Gulzar (The Gulzar Project Authors).
+Modified: Markazi Text (The Markazi Text Project Authors), Reem Kufi (The Reem Kufi Project Authors;
+Reserved Font Name "Josefin Sans") and Readex Pro (The Readex Pro Project Authors; Reserved Font Name
+"RevReading Lexend"). Fixed weights were taken from the variable fonts and cut down to Latin letters;
+they keep their own names, which are not Reserved Font Names. The full licence texts are in
+`app/src/main/assets/licenses/fonts-OFL.txt`, and the app credits all seven on its Privacy page.
 
 ## Project map
 
@@ -285,7 +341,8 @@ app/src/main/java/com/ramadanrise/app/
   core/      pure Kotlin, unit tested: prayer times, Ramadan calendar, phases, alarm planner and
              daily limit, Ramadan tracker, prayer log (DayBook) and qaza, badges and certificates,
              duas, Hijri dates, calculators, cities, content (English + Urdu)
-  data/      Repo: settings and logs in SharedPreferences, as plain StateFlows
+  data/      Repo: settings and logs in SharedPreferences, as plain StateFlows; Groups: Firebase
+             (anonymous Auth + Firestore) or the demo backend, local group list, sync
   alarm/     Scheduler (AlarmManager), receivers, notifications, check-ins with action buttons,
              Vivo/Oppo/Xiaomi battery helpers
   ads/       AdMob banner and interstitial with frequency limits, UMP consent
@@ -295,6 +352,7 @@ app/src/main/java/com/ramadanrise/app/
   share/     share cards, 9:16 stories, certificates, share targets (Instagram, WhatsApp, gallery)
 app/src/test/  core tests, notification-button tests and screenshot tests (Robolectric), store icon export
 docs/        store listing, Play Console answers, privacy policy, launch plan
+firebase/    firestore.rules: the security rules to paste into the Firebase console
 store/       ready-to-upload Play graphics
 tools/       make_store_assets.py
 ```

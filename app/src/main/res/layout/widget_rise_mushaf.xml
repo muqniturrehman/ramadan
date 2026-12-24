@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_mushaf"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="6dp">
+
+    <TextView
+        android:id="@+id/w_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:fontFamily="@font/markazi_semibold"
+        android:letterSpacing="0.08"
+        android:text="@string/widget_loading"
+        android:textAllCaps="true"
+        android:textColor="@color/rr_mushaf_vermilion"
+        android:textSize="12sp" />
+
+    <Chronometer
+        android:id="@+id/w_chrono"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:fontFamily="@font/markazi_semibold"
+        android:includeFontPadding="false"
+        android:textColor="@color/rr_mushaf_ink"
+        android:textSize="33sp" />
+
+    <TextView
+        android:id="@+id/w_big"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:fontFamily="@font/markazi_semibold"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/rr_mushaf_ink"
+        android:textSize="30sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/w_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="@font/markazi_regular"
+        android:maxLines="1"
+        android:textColor="@color/rr_mushaf_dim"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/w_footer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/markazi_medium"
+        android:maxLines="1"
+        android:textColor="@color/rr_mushaf_lapis"
+        android:textSize="14sp" />
+</LinearLayout>

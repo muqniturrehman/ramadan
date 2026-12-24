@@ -128,7 +128,7 @@ fun TimetableScreen() {
                 ) {
                     val c = if (date.isBefore(today)) RiseColors.Muted else RiseColors.Text
                     Row(Modifier.weight(0.7f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Text("$d", color = c, style = MaterialTheme.typography.titleMedium.copy(fontFamily = Marcellus))
+                        Text("$d", color = c, style = MaterialTheme.typography.titleMedium.copy(fontFamily = HeadingFont))
                         if (period.isOddLastTenNight(d)) {
                             Spacer(Modifier.width(4.dp))
                             androidx.compose.foundation.Canvas(Modifier.size(9.dp)) { drawPath(starPath(size.width / 2, size.height / 2, size.width / 2), RiseColors.Gold) }

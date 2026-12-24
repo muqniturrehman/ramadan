@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.view.HapticFeedbackConstants
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ramadanrise.app.core.ThemeId
 import com.ramadanrise.app.core.BadgeStats
 import com.ramadanrise.app.core.Badges
 import com.ramadanrise.app.core.DayBook
@@ -723,7 +724,14 @@ private fun ArcadeCard(period: RamadanPeriod, log: RamadanLog, phase: Phase) {
     Column(Modifier.clip(RoundedCornerShape(2.dp)).clickable { nav.goTab(Tab.JOURNEY) }) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(L("Your Ramadan", "آپ کا رمضان"), style = MaterialTheme.typography.titleMedium, color = RiseColors.Text, modifier = Modifier.weight(1f))
-            Text(L("$lit arches lit", "$lit محرابیں روشن"), color = RiseColors.Gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text(
+                when (RiseColors.theme) {
+                    ThemeId.SANDSTONE -> L("$lit arches lit", "$lit محرابیں روشن")
+                    ThemeId.MUSHAF -> L("$lit stars gilded", "$lit ستارے سنہرے")
+                    ThemeId.KASHI -> L("$lit tiles laid", "$lit ٹائلیں جڑ گئیں")
+                },
+                color = RiseColors.Gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+            )
         }
         Spacer(Modifier.height(10.dp))
         Arcade(
@@ -731,7 +739,13 @@ private fun ArcadeCard(period: RamadanPeriod, log: RamadanLog, phase: Phase) {
             L("$lit of ${period.length} fasts kept, $excused excused", "${period.length} میں سے $lit روزے رکھے، $excused عذر"),
         )
         Spacer(Modifier.height(6.dp))
-        Hint(L("Each fast lights an arch. Excused days stay lit in marble.", "ہر روزہ ایک محراب روشن کرتا ہے۔ عذر والے دن سنگِ مرمر میں روشن رہتے ہیں۔"))
+        Hint(
+            when (RiseColors.theme) {
+                ThemeId.SANDSTONE -> L("Each fast lights an arch. Excused days stay lit in marble.", "ہر روزہ ایک محراب روشن کرتا ہے۔ عذر والے دن سنگِ مرمر میں روشن رہتے ہیں۔")
+                ThemeId.MUSHAF -> L("Each fast gilds a star. Excused days are filled in lapis, so the chain never breaks.", "ہر روزہ ایک ستارہ سنہرا کرتا ہے۔ عذر والے دن نیلے رنگ سے بھرے جاتے ہیں، سلسلہ نہیں ٹوٹتا۔")
+                ThemeId.KASHI -> L("Each fast lays a tile. Excused days are laid in turquoise, so the wall never breaks.", "ہر روزہ ایک ٹائل جوڑتا ہے۔ عذر والے دن فیروزی ٹائل لگتی ہے، دیوار نہیں ٹوٹتی۔")
+            },
+        )
     }
 }
 
@@ -767,7 +781,7 @@ private fun TimeBox(label: String, time: String, icon: androidx.compose.ui.graph
             Spacer(Modifier.width(6.dp))
             Text(label, color = RiseColors.Dim, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
-        Text(time, color = RiseColors.Text, style = MaterialTheme.typography.headlineSmall, fontFamily = Marcellus, maxLines = 1)
+        Text(time, color = RiseColors.Text, style = MaterialTheme.typography.headlineSmall, fontFamily = HeadingFont, maxLines = 1)
     }
 }
 
@@ -1044,7 +1058,7 @@ private fun ProgressCard(period: RamadanPeriod, days: CheckDays, log: RamadanLog
 private fun GoalRing(label: String, value: Int, goal: Int, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Ring(if (goal > 0) value / goal.toFloat() else 0f, color, size = 64.dp, stroke = 7.dp) {
-            Text("$value", color = RiseColors.Text, style = MaterialTheme.typography.titleLarge, fontFamily = Marcellus)
+            Text("$value", color = RiseColors.Text, style = MaterialTheme.typography.titleLarge, fontFamily = HeadingFont)
         }
         Spacer(Modifier.height(4.dp))
         Text(label, color = RiseColors.Dim, style = MaterialTheme.typography.labelMedium, maxLines = 1)
@@ -1061,14 +1075,14 @@ private fun NextBadgeCard(stats: BadgeStats) {
     val value = next.value(stats)
     RiseCard(onClick = { nav.goTab(Tab.JOURNEY) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Medal(next.emoji, next.tier(stats)?.let { Color(it.argb) }, size = 54.dp)
+            Medal(next.emoji, next.tier(stats)?.let { tierColor(it) }, size = 54.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(L("Next badge · ", "اگلا بیج · ") + tier.label.str(), color = Color(tier.argb), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(L("Next badge · ", "اگلا بیج · ") + tier.label.str(), color = tierColor(tier), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 Text(next.title.str(), color = RiseColors.Text, style = MaterialTheme.typography.titleMedium)
                 Text(next.measure.str(), color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(6.dp))
-                ProgressBar(value / target.toFloat(), Color(tier.argb))
+                ProgressBar(value / target.toFloat(), tierColor(tier))
             }
             Spacer(Modifier.width(10.dp))
             Text("${Fmt.num(value)}/${Fmt.num(target.toLong())}", color = RiseColors.Gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
@@ -1249,7 +1263,7 @@ private fun JourneySummaryCard(period: RamadanPeriod, log: RamadanLog, stats: Ba
 fun Stat(emoji: String, value: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(glyph(emoji), contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(20.dp))
-        Text(value, color = RiseColors.Text, style = MaterialTheme.typography.headlineSmall, fontFamily = Marcellus)
+        Text(value, color = RiseColors.Text, style = MaterialTheme.typography.headlineSmall, fontFamily = HeadingFont)
         Text(label, color = RiseColors.Dim, style = MaterialTheme.typography.labelMedium)
     }
 }

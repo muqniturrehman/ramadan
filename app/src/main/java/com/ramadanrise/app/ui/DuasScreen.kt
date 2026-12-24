@@ -190,7 +190,7 @@ fun DuaDetailScreen(id: String) {
             }
             item {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                    Text(d.transliteration, color = RiseColors.Dim, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AlegreyaSans, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, lineHeight = 1.35.em), textAlign = TextAlign.Center)
+                    Text(d.transliteration, color = RiseColors.Dim, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = BodyFont, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, lineHeight = 1.35.em), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(10.dp))
                     Text(d.meaning.str(), color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                     // The other language too: Urdu readers often want the English, and English readers the Urdu.
@@ -201,7 +201,7 @@ fun DuaDetailScreen(id: String) {
                             Text(
                                 other,
                                 color = RiseColors.Dim,
-                                style = if (lang == Lang.UR) MaterialTheme.typography.bodyMedium.copy(fontFamily = AlegreyaSans, lineHeight = 1.35.em)
+                                style = if (lang == Lang.UR) MaterialTheme.typography.bodyMedium.copy(fontFamily = BodyFont, lineHeight = 1.35.em)
                                 else MaterialTheme.typography.bodyMedium.copy(fontFamily = Gulzar, fontSize = 15.sp, lineHeight = 1.95.em),
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth(),

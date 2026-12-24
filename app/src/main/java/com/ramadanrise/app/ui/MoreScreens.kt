@@ -71,6 +71,7 @@ import com.ramadanrise.app.core.RamadanLog
 import com.ramadanrise.app.core.Salah
 import com.ramadanrise.app.core.Tier
 import com.ramadanrise.app.core.Tx
+import com.ramadanrise.app.data.Groups
 import com.ramadanrise.app.data.Repo
 import com.ramadanrise.app.share.ShareCards
 import com.ramadanrise.app.share.ShareOut
@@ -116,12 +117,17 @@ fun MoreScreen() {
             item {
                 RiseCard(padding = 6.dp) {
                     val limit = s.alarms.dailyLimit
+                    if (Groups.available) MenuRow("🤝", L("Groups", "گروپس"), L("Private boards with family and friends", "گھر والوں اور دوستوں کے ساتھ نجی بورڈ")) { nav.push(Page.GROUPS) }
                     MenuRow("🔔", L("Notifications & reminders", "نوٹیفکیشنز اور یاد دہانیاں"), if (limit > 0) L("At most $limit a day", "روزانہ زیادہ سے زیادہ $limit") else L("No daily limit", "کوئی حد نہیں")) { nav.push(Page.NOTIFICATIONS) }
                     MenuRow("⏰", L("Alarm check", "الارم چیک"), L("Make sure Sehri rings on this phone", "یقینی بنائیں کہ سحری کا الارم بجے")) { nav.push(Page.ALARMS) }
                     MenuRow("🎯", L("My goals", "میرے اہداف"), L("Fasts, Quran, Taraweeh, dhikr, charity", "روزے، قرآن، تراویح، ذکر، صدقہ")) { nav.push(Page.GOALS) }
                     MenuRow("🕌", L("Qaza prayers", "قضا نمازیں"), L("Track prayers to make up", "قضا نمازوں کا حساب")) { nav.push(Page.QAZA) }
                     MenuRow("⚙️", L("Settings", "سیٹنگز"), L("City, fiqh, language, timings", "شہر، فقہ، زبان، اوقات")) { nav.push(Page.SETTINGS) }
-                    MenuRow("🔒", L("Privacy", "پرائیویسی"), L("Your data stays on your phone", "آپ کا ڈیٹا آپ کے فون پر رہتا ہے")) { nav.push(Page.PRIVACY) }
+                    MenuRow(
+                        "🔒", L("Privacy", "پرائیویسی"),
+                        if (Groups.available) L("What stays on your phone, and what groups share", "کیا فون پر رہتا ہے، اور گروپس کیا شیئر کرتے ہیں")
+                        else L("Your data stays on your phone", "آپ کا ڈیٹا آپ کے فون پر رہتا ہے"),
+                    ) { nav.push(Page.PRIVACY) }
                 }
             }
             item {
@@ -388,7 +394,7 @@ fun CertificatesScreen() {
             val unlocked = done >= need
             RiseCard(tone = if (unlocked) Tone.Lit else Tone.Panel, border = if (unlocked) RiseColors.Gold.copy(alpha = 0.7f) else RiseColors.Stroke) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Medal(if (unlocked) c.emoji else "🔒", if (unlocked) Color(Tier.GOLD.argb) else null, size = 52.dp)
+                    Medal(if (unlocked) c.emoji else "🔒", if (unlocked) tierColor(Tier.GOLD) else null, size = 52.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(c.title.str(), color = if (unlocked) RiseColors.Gold else RiseColors.Text, fontWeight = FontWeight.Bold)

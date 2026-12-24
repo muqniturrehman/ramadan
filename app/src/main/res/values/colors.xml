@@ -4,4 +4,13 @@
     <color name="rr_gold">#E0B15A</color>
     <color name="rr_text">#EFE6D6</color>
     <color name="rr_text_dim">#CDB4A0</color>
+    <!-- Mushaf: ink, gold leaf, lapis and vermilion on paper. -->
+    <color name="rr_mushaf_ink">#1F1A14</color>
+    <color name="rr_mushaf_dim">#5A4D3B</color>
+    <color name="rr_mushaf_lapis">#1E3A6E</color>
+    <color name="rr_mushaf_vermilion">#A8362A</color>
+    <!-- Kashi: cobalt on white glaze. -->
+    <color name="rr_kashi_ink">#14213D</color>
+    <color name="rr_kashi_dim">#4A5670</color>
+    <color name="rr_kashi_cobalt">#1D3C8F</color>
 </resources>

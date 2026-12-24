@@ -294,7 +294,7 @@ fun QiblaScreen() {
                                     }
                                 }
                             }
-                            Text("N", color = RiseColors.Gold, style = MaterialTheme.typography.titleMedium.copy(fontFamily = Marcellus), modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp))
+                            Text("N", color = RiseColors.Gold, style = MaterialTheme.typography.titleMedium.copy(fontFamily = HeadingFont), modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp))
                             Box(Modifier.matchParentSize().rotate(qibla.toFloat())) {
                                 Icon(RiseIcons.Kaaba, contentDescription = L("Kaaba", "کعبہ"), tint = RiseColors.Text, modifier = Modifier.align(Alignment.TopCenter).padding(top = 24.dp).size(30.dp))
                             }

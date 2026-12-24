@@ -5,6 +5,9 @@ Add Urdu as a second language under **Store listing › Manage translations › 
 
 Character limits are checked: title 30, short description 80, full description 4,000.
 
+**Groups:** if you publish without groups (no `google-services.json`, README section 4c), delete the
+RISE TOGETHER block and the last sentence of the privacy paragraph in both languages.
+
 Play rejects listings that copy other apps' names, claim to be "official", stuff keywords, or put emojis or "#1 / best / free" in the title. This text avoids all of those. Keep it that way when you edit it.
 
 ---
@@ -62,22 +65,29 @@ BADGES, CERTIFICATES AND STORIES
 • Fasting tracker with forgiving streaks: excused days (illness, travel, periods) never break them
 • Quran by juz, Taraweeh, dhikr and charity, and Laylatul Qadr reminders on the odd nights
 
+RISE TOGETHER, PRIVATELY
+• Start a private group for family or friends and share its invite code
+• A friendly board of points, prayer streaks and fasts kept, for Ramadan or for this week
+• Excused days score the same as kept ones, so nobody's private reasons ever show
+• Hide or report anyone; group owners can remove members
+
 ALL YOUR TOOLS IN ONE PLACE
 • Tasbeeh counter, Qibla compass, Zakat calculator, Fitrana and Fidya calculator
 • Home screen widget with the live countdown to Sehri or Iftar
+• Three looks: Sandstone (the Badshahi Mosque at night), Mushaf (an illuminated Quran page) and Kashi (Lahore's blue tiles)
 
 PRIVATE BY DESIGN
-No sign-up and no account. Your prayer and fasting log, your name and your settings stay on your phone, and times are calculated offline.
+No sign-up and no account. Your prayer and fasting log, your name and your settings stay on your phone, and times are calculated offline. Groups are optional: only the name you choose, your points, streak and fasts kept are shared, and only with your group.
 
 Ramadan Rise is free and shows ads. Times are calculated, not official announcements: when they differ, follow your local mosque or the official moon-sighting decision. Badges and certificates celebrate your effort; only Allah knows what is accepted.
 
 May Allah accept from you. Rise for Sehri. Rise in Iman.
 ```
 
-**Release notes for version 2.0.0** (279/500)
+**Release notes for version 2.0.0** (290/500)
 
 ```
-A big update: answer "Did you pray?" right from the notification, a year-round prayer log with qaza, 39 duas with their virtue and source, badges with four tiers, certificates with your name, story sharing to Instagram and WhatsApp, a daily reminder limit and a fresh new design.
+A big update: answer "Did you pray?" right from the notification, a year-round prayer log with qaza, 39 duas with their virtue and source, badges with four tiers, certificates with your name, story sharing, private groups with family and friends, a daily reminder limit and three new looks.
 ```
 
 ---
@@ -135,22 +145,29 @@ A big update: answer "Did you pray?" right from the notification, a year-round p
 • روزوں کا ریکارڈ: شرعی عذر (بیماری، سفر، ایام) والے دن تسلسل نہیں توڑتے
 • پاروں کے حساب سے قرآن، تراویح، ذکر اور صدقہ، اور طاق راتوں میں شبِ قدر کی یاد دہانی
 
+مل کر آگے بڑھیں، نجی طور پر
+• گھر والوں یا دوستوں کا نجی گروپ بنائیں اور اس کا دعوتی کوڈ بھیجیں
+• پوائنٹس، نماز کے تسلسل اور روزوں کا دوستانہ بورڈ، پورے رمضان یا اس ہفتے کا
+• عذر والے دن بھی رکھے گئے دنوں جتنے پوائنٹس دیتے ہیں، تاکہ کسی کی ذاتی وجہ کبھی ظاہر نہ ہو
+• کسی کو بھی چھپائیں یا رپورٹ کریں؛ گروپ کا مالک ممبر نکال سکتا ہے
+
 تمام ٹولز ایک جگہ
 • تسبیح کاؤنٹر، قبلہ کمپاس، زکوٰۃ کیلکولیٹر، فطرانہ اور فدیہ کیلکولیٹر
 • ہوم اسکرین ویجیٹ: سحری یا افطار کی لائیو الٹی گنتی
+• تین انداز: سنگِ سرخ (رات کی بادشاہی مسجد)، مصحف (نقش و نگار والا قرآنی صفحہ) اور کاشی (لاہور کی نیلی ٹائلیں)
 
 آپ کی پرائیویسی محفوظ
-نہ سائن اپ، نہ اکاؤنٹ۔ آپ کی نمازوں اور روزوں کا ریکارڈ، آپ کا نام اور سیٹنگز آپ کے فون پر ہی رہتی ہیں اور اوقات آف لائن نکالے جاتے ہیں۔
+نہ سائن اپ، نہ اکاؤنٹ۔ آپ کی نمازوں اور روزوں کا ریکارڈ، آپ کا نام اور سیٹنگز آپ کے فون پر ہی رہتی ہیں اور اوقات آف لائن نکالے جاتے ہیں۔ گروپس اختیاری ہیں: صرف آپ کا چنا ہوا نام، پوائنٹس، تسلسل اور روزوں کی تعداد شیئر ہوتی ہے، اور صرف آپ کے گروپ کے ساتھ۔
 
 رمضان رائز مفت ہے اور اس میں اشتہارات ہیں۔ اوقات حساب سے نکالے جاتے ہیں، یہ سرکاری اعلان نہیں: فرق ہو تو اپنی مسجد یا رویتِ ہلال کمیٹی کے فیصلے پر عمل کریں۔ بیجز اور اسناد آپ کی کوشش کا جشن ہیں؛ قبولیت کا علم صرف اللہ کو ہے۔
 
 اللہ آپ سے قبول فرمائے۔ سحری کے لیے اٹھیں، ایمان میں بلند ہوں۔
 ```
 
-**Release notes for version 2.0.0** (247/500)
+**Release notes for version 2.0.0** (267/500)
 
 ```
-بڑی اپ ڈیٹ: نوٹیفکیشن سے ہی "نماز پڑھی؟" کا جواب دیں، سال بھر نمازوں اور قضا کا ریکارڈ، فضیلت اور حوالے کے ساتھ 39 دعائیں، چار درجوں والے بیجز، آپ کے نام کے ساتھ اسناد، انسٹاگرام اور واٹس ایپ اسٹوری شیئرنگ، روزانہ یاد دہانیوں کی حد اور نیا ڈیزائن۔
+بڑی اپ ڈیٹ: نوٹیفکیشن سے ہی "نماز پڑھی؟" کا جواب دیں، سال بھر نمازوں اور قضا کا ریکارڈ، فضیلت اور حوالے کے ساتھ 39 دعائیں، چار درجوں والے بیجز، آپ کے نام کے ساتھ اسناد، اسٹوری شیئرنگ، گھر والوں اور دوستوں کے ساتھ نجی گروپس، روزانہ یاد دہانیوں کی حد اور تین نئے انداز۔
 ```
 
 ---

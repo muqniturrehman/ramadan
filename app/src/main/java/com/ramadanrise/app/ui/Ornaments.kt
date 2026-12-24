@@ -1,5 +1,7 @@
 package com.ramadanrise.app.ui
 
+import com.ramadanrise.app.core.ThemeId
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -198,14 +200,16 @@ enum class LampLook { LIT, JAMAAT, LATE, MISSED, EXCUSED, NEXT, WAITING, LATER }
  * [chainFrom], when given, draws its chain up to that y.
  */
 fun DrawScope.drawLamp(cx: Float, top: Float, s: Float, look: LampLook, chainFrom: Float? = null) {
-    val gold = RiseColors.Gold
+    val gold = RiseColors.Lit
+    // On a light page a lit lamp needs an edge, and an outline in the pale lamp colour would vanish.
+    val edge = if (RiseColors.light) RiseColors.LitEdge else gold
     val (body, line, glow) = when (look) {
         LampLook.LIT -> Triple(gold, gold, gold)
         LampLook.JAMAAT -> Triple(RiseColors.Mint, RiseColors.Mint, RiseColors.Mint)
         LampLook.LATE -> Triple(RiseColors.Dawn, RiseColors.Dawn, null)
         LampLook.MISSED -> Triple(null, RiseColors.Rose, null)
         LampLook.EXCUSED -> Triple(RiseColors.Sky.copy(alpha = 0.45f), RiseColors.Sky, null)
-        LampLook.NEXT -> Triple(null, gold, null)
+        LampLook.NEXT -> Triple(null, edge, null)
         LampLook.WAITING -> Triple(null, RiseColors.Dim, null)
         LampLook.LATER -> Triple(null, RiseColors.Text.copy(alpha = 0.45f), null)
     }
@@ -230,6 +234,10 @@ fun DrawScope.drawLamp(cx: Float, top: Float, s: Float, look: LampLook, chainFro
     if (body != null) {
         drawPath(cap, body)
         drawPath(shape, body)
+        if (look == LampLook.LIT && RiseColors.light) {
+            drawPath(cap, edge, style = Stroke(0.9f * s))
+            drawPath(shape, edge, style = Stroke(0.9f * s))
+        }
     } else {
         val w = 1.4f * s
         drawPath(cap, line, style = Stroke(w))
@@ -262,63 +270,181 @@ fun DrawScope.drawLamp(cx: Float, top: Float, s: Float, look: LampLook, chainFro
 enum class ArchDay { LIT, EXCUSED, MISSED, TODAY, OPEN, LATER }
 
 /**
- * Thirty pointed arches, one per fast, lit as the fasts are kept. Right to left in Urdu.
- * Excused days stay lit in marble so the chain never breaks.
+ * Thirty marks, one per fast, lit as the fasts are kept: pointed arches in Sandstone, gilded stars in Mushaf,
+ * glazed tiles in Kashi. Right to left in Urdu. Excused days stay lit in a calm colour so the chain never breaks.
  */
 @Composable
 fun Arcade(days: List<ArchDay>, description: String, modifier: Modifier = Modifier, perRow: Int = 15) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val rows = (days.size + perRow - 1) / perRow
+    val theme = RiseColors.theme
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val cell = maxWidth / perRow
-        val archW = cell * 0.7f
-        val archH = archW * 1.5f
-        val gap = archW * 0.75f
+        val (mw, mh, mg) = markGeometry(theme, maxWidth.value / perRow)
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(archH * rows + gap * (rows - 1) + 2.dp)
+                .height((mh * rows + mg * (rows - 1) + 2).dp)
                 .semantics { contentDescription = description },
         ) {
             val c = size.width / perRow
-            val w = c * 0.7f
-            val h = w * 1.5f
-            val g = w * 0.75f
-            val line = 1.dp.toPx()
+            val (w, h, g) = markGeometry(theme, c)
             days.forEachIndexed { i, day ->
                 val row = i / perRow
                 val colRaw = i % perRow
                 val col = if (rtl) perRow - 1 - colRaw else colRaw
                 val x0 = col * c + (c - w) / 2f
                 val y0 = 1.dp.toPx() + row * (h + g)
-                val p = pointedArch(x0, x0 + w, y0 + w * 0.62f, y0, y0 + h)
-                when (day) {
-                    ArchDay.LIT -> drawPath(p, RiseColors.Gold)
-                    ArchDay.EXCUSED -> {
-                        drawPath(p, RiseColors.Text.copy(alpha = 0.82f))
-                    }
-                    ArchDay.MISSED -> {
-                        drawPath(p, RiseColors.Rose.copy(alpha = 0.16f))
-                        drawPath(p, RiseColors.Rose.copy(alpha = 0.85f), style = Stroke(line))
-                    }
-                    ArchDay.TODAY -> {
-                        drawPath(p, RiseColors.Gold, style = Stroke(line * 1.3f))
-                        drawCircle(RiseColors.Gold, w * 0.14f, Offset(x0 + w / 2f, y0 + h * 0.6f))
-                    }
-                    ArchDay.OPEN -> drawPath(p, RiseColors.Dim.copy(alpha = 0.7f), style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(line * 2.5f, line * 2f))))
-                    ArchDay.LATER -> drawPath(p, RiseColors.Text.copy(alpha = 0.28f), style = Stroke(line))
-                }
+                drawDayMark(theme, day, x0, y0, w, h, 1.dp.toPx())
             }
         }
+    }
+}
+
+/** Width, height and row gap of one day's mark in a cell [c] wide. */
+fun markGeometry(theme: ThemeId, c: Float): Triple<Float, Float, Float> = when (theme) {
+    ThemeId.SANDSTONE -> (c * 0.7f).let { w -> Triple(w, w * 1.5f, w * 0.75f) }
+    ThemeId.MUSHAF -> (c * 0.92f).let { w -> Triple(w, w, w * 0.3f) }
+    ThemeId.KASHI -> (c * 0.9f).let { w -> Triple(w, w, c * 0.1f) }
+}
+
+/** One day's mark in the look in use, inside the box at [x0], [y0] of [w] by [h]. */
+fun DrawScope.drawDayMark(theme: ThemeId, day: ArchDay, x0: Float, y0: Float, w: Float, h: Float, line: Float) {
+    val dashed = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(line * 2.5f, line * 2f)))
+    when (theme) {
+        ThemeId.SANDSTONE -> {
+            val p = pointedArch(x0, x0 + w, y0 + w * 0.62f, y0, y0 + h)
+            when (day) {
+                ArchDay.LIT -> drawPath(p, RiseColors.Gold)
+                ArchDay.EXCUSED -> drawPath(p, RiseColors.Text.copy(alpha = 0.82f))
+                ArchDay.MISSED -> {
+                    drawPath(p, RiseColors.Rose.copy(alpha = 0.16f))
+                    drawPath(p, RiseColors.Rose.copy(alpha = 0.85f), style = Stroke(line))
+                }
+                ArchDay.TODAY -> {
+                    drawPath(p, RiseColors.Gold, style = Stroke(line * 1.3f))
+                    drawCircle(RiseColors.Gold, w * 0.14f, Offset(x0 + w / 2f, y0 + h * 0.6f))
+                }
+                ArchDay.OPEN -> drawPath(p, RiseColors.Dim.copy(alpha = 0.7f), style = dashed)
+                ArchDay.LATER -> drawPath(p, RiseColors.Text.copy(alpha = 0.28f), style = Stroke(line))
+            }
+        }
+        ThemeId.MUSHAF -> {
+            val c = Offset(x0 + w / 2f, y0 + h / 2f)
+            val r = w / 2f
+            val p = starPath(c.x, c.y, r)
+            when (day) {
+                ArchDay.LIT -> {
+                    drawPath(p, RiseColors.Lit)
+                    drawPath(p, RiseColors.LitEdge, style = Stroke(line * 0.8f))
+                    drawPath(starPath(c.x, c.y, r * 0.48f), RiseColors.NightDeep.copy(alpha = 0.75f), style = Stroke(line * 0.8f))
+                }
+                ArchDay.EXCUSED -> drawPath(p, RiseColors.Sky.copy(alpha = 0.85f))
+                ArchDay.MISSED -> {
+                    drawPath(p, RiseColors.Rose.copy(alpha = 0.12f))
+                    drawPath(p, RiseColors.Rose.copy(alpha = 0.85f), style = Stroke(line))
+                }
+                ArchDay.TODAY -> {
+                    drawPath(p, RiseColors.Gold, style = Stroke(line * 1.4f))
+                    drawCircle(RiseColors.Gold, w * 0.12f, c)
+                }
+                ArchDay.OPEN -> drawPath(p, RiseColors.Dim.copy(alpha = 0.75f), style = dashed)
+                ArchDay.LATER -> drawPath(p, RiseColors.Text.copy(alpha = 0.25f), style = Stroke(line))
+            }
+        }
+        ThemeId.KASHI -> {
+            val tl = Offset(x0, y0)
+            val sz = Size(w, h)
+            when (day) {
+                ArchDay.LIT -> drawKashiTile(x0, y0, w)
+                ArchDay.EXCUSED -> drawKashiTile(x0, y0, w, star = RiseColors.Pattern, cross = RiseColors.Pattern.copy(alpha = 0.45f), dot = RiseColors.NightDeep)
+                ArchDay.MISSED -> {
+                    drawRect(RiseColors.Rose.copy(alpha = 0.1f), tl, sz)
+                    drawRect(RiseColors.Rose.copy(alpha = 0.85f), tl, sz, style = Stroke(line))
+                }
+                ArchDay.TODAY -> {
+                    drawRect(RiseColors.Gold, tl, sz, style = Stroke(line * 1.4f))
+                    drawCircle(RiseColors.Gold, w * 0.12f, Offset(x0 + w / 2f, y0 + h / 2f))
+                }
+                ArchDay.OPEN -> drawRect(RiseColors.Dim.copy(alpha = 0.75f), tl, sz, style = dashed)
+                ArchDay.LATER -> drawRect(RiseColors.Text.copy(alpha = 0.22f), tl, sz, style = Stroke(line))
+            }
+            if (day == ArchDay.LIT || day == ArchDay.EXCUSED) drawRect(RiseColors.Gold.copy(alpha = 0.35f), tl, sz, style = Stroke(line * 0.6f))
+        }
+    }
+}
+
+// ======================================================================= tiles
+
+/** The cross between four star tiles, centred on a tile corner, in tile units ([u] px each, 40 to a tile). */
+private fun crossPath(cx: Float, cy: Float, u: Float): Path {
+    val pts = floatArrayOf(0f, -10f, 3f, -6f, 3f, -3f, 6f, -3f, 10f, 0f, 6f, 3f, 3f, 3f, 3f, 6f, 0f, 10f, -3f, 6f, -3f, 3f, -6f, 3f, -10f, 0f, -6f, -3f, -3f, -3f, -3f, -6f)
+    return Path().apply {
+        moveTo(cx + pts[0] * u, cy + pts[1] * u)
+        var i = 2
+        while (i < pts.size) { lineTo(cx + pts[i] * u, cy + pts[i + 1] * u); i += 2 }
+        close()
+    }
+}
+
+/**
+ * One star-and-cross tile, as on the Wazir Khan Mosque: a cobalt star with a white heart and a saffron dot, and a
+ * quarter of a turquoise cross in each corner, so tiles laid side by side complete the pattern.
+ */
+fun DrawScope.drawKashiTile(
+    left: Float, top: Float, s: Float,
+    star: Color = Palettes.Kashi.gold, cross: Color = Palettes.Kashi.pattern,
+    ground: Color = Palettes.Kashi.nightDeep, dot: Color? = Palettes.Kashi.lit,
+    /** Radius of the white heart in tile units (40 to a tile); wider to hold a number. */
+    heart: Float = 7.5f,
+) {
+    val u = s / 40f
+    clipRect(left, top, left + s, top + s) {
+        drawRect(ground, Offset(left, top), Size(s, s))
+        for (cx in floatArrayOf(0f, 40f)) for (cy in floatArrayOf(0f, 40f)) drawPath(crossPath(left + cx * u, top + cy * u, u), cross)
+        val c = Offset(left + 20 * u, top + 20 * u)
+        drawPath(starPath(c.x, c.y, (if (heart > 10f) 17.5f else 15f) * u), star)
+        drawPath(starPath(c.x, c.y, heart * u), ground)
+        if (dot != null) drawCircle(dot, 2.6f * u, c)
+    }
+}
+
+/** A band of tiles [height] tall across [left]..[right], with cobalt rules above and below. */
+fun DrawScope.drawKashiFrieze(left: Float, top: Float, right: Float, height: Float, rule: Float) {
+    clipRect(left, top, right, top + height + 2 * rule) {
+        var x = left - ((right - left) % height) / 2f
+        while (x < right) {
+            drawKashiTile(x, top + rule, height)
+            x += height
+        }
+    }
+    drawRect(Palettes.Kashi.gold, Offset(left, top), Size(right - left, rule))
+    drawRect(Palettes.Kashi.gold, Offset(left, top + rule + height), Size(right - left, rule))
+}
+
+/** The sura-heading cartouche of a Mushaf: a long panel with pointed ends, [w] by [h] around [cx], [cy]. */
+fun cartouchePath(cx: Float, cy: Float, w: Float, h: Float): Path {
+    val sx = w / 52f
+    val sy = h / 18f
+    fun x(v: Float) = cx + (v - 29f) * sx
+    fun y(v: Float) = cy + (v - 24f) * sy
+    return Path().apply {
+        moveTo(x(3f), y(24f))
+        cubicTo(x(7f), y(24f), x(8f), y(15f), x(13f), y(15f))
+        lineTo(x(45f), y(15f))
+        cubicTo(x(50f), y(15f), x(51f), y(24f), x(55f), y(24f))
+        cubicTo(x(51f), y(24f), x(50f), y(33f), x(45f), y(33f))
+        lineTo(x(13f), y(33f))
+        cubicTo(x(8f), y(33f), x(7f), y(24f), x(3f), y(24f))
+        close()
     }
 }
 
 // ================================================================== the pishtaq
 
 /**
- * The hero frame: a sandstone panel with a marble and a gold border, a cusped arch with a jaali screen,
- * stars in the spandrels and, when [moonAge] is given, tonight's moon at the top of the niche.
- * The content sits inside the niche, centred.
+ * The hero frame of the look in use, with tonight's moon ([moonAge]) or a lamp at the top and the content centred
+ * below: a cusped arch with a jaali screen (Sandstone), an illuminated page with a sura cartouche (Mushaf), or a
+ * tile panel under a frieze (Kashi).
  */
 @Composable
 fun ArchHero(
@@ -327,45 +453,62 @@ fun ArchHero(
     lamp: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val theme = RiseColors.theme
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val k = maxWidth.value / 350f
+        val top = when (theme) {
+            ThemeId.SANDSTONE -> if (moonAge != null) 104 else if (lamp) 100 else 70
+            ThemeId.MUSHAF -> 84
+            ThemeId.KASHI -> if (moonAge != null) 98 else if (lamp) 100 else 56
+        }
+        val side = when (theme) {
+            ThemeId.SANDSTONE -> 52
+            ThemeId.MUSHAF -> 30
+            ThemeId.KASHI -> 30
+        }
         Box(
             Modifier
                 .fillMaxWidth()
                 .drawWithCache {
                     val u = size.width / 350f
                     val h = size.height
-                    val inner = cuspedArch(44 * u, 306 * u, 140 * u, 40 * u, h - 10.5f * u)
-                    val innerClosed = cuspedArch(44 * u, 306 * u, 140 * u, 40 * u, h - 10.5f * u, close = true)
-                    val outer = cuspedArch(36 * u, 314 * u, 140 * u, 30 * u, h - 10.5f * u)
-                    val stars = listOf(Offset(31 * u, 31 * u), Offset(319 * u, 31 * u))
-                    onDrawBehind {
-                        drawRect(RiseColors.Card)
-                        drawRect(RiseColors.Text, Offset(5.5f * u, 5.5f * u), Size(size.width - 11 * u, h - 11 * u), style = Stroke(1.5f * u))
-                        drawRect(RiseColors.Gold.copy(alpha = 0.8f), Offset(10.5f * u, 10.5f * u), Size(size.width - 21 * u, h - 21 * u), style = Stroke(0.8f * u))
-                        drawPath(outer, RiseColors.Gold.copy(alpha = 0.8f), style = Stroke(1f * u))
-                        drawPath(innerClosed, RiseColors.NightDeep)
-                        drawJaali(innerClosed, 20 * u, RiseColors.Text.copy(alpha = 0.085f), 0.8f * u)
-                        drawPath(inner, RiseColors.Text, style = Stroke(1.6f * u))
-                        stars.forEach {
-                            drawPath(starPath(it.x, it.y, 10 * u), RiseColors.Text, style = Stroke(1f * u))
-                            drawCircle(RiseColors.Gold, 2.4f * u, it)
+                    when (theme) {
+                        ThemeId.SANDSTONE -> {
+                            val inner = cuspedArch(44 * u, 306 * u, 140 * u, 40 * u, h - 10.5f * u)
+                            val innerClosed = cuspedArch(44 * u, 306 * u, 140 * u, 40 * u, h - 10.5f * u, close = true)
+                            val outer = cuspedArch(36 * u, 314 * u, 140 * u, 30 * u, h - 10.5f * u)
+                            val stars = listOf(Offset(31 * u, 31 * u), Offset(319 * u, 31 * u))
+                            onDrawBehind {
+                                drawRect(RiseColors.Card)
+                                drawRect(RiseColors.Text, Offset(5.5f * u, 5.5f * u), Size(size.width - 11 * u, h - 11 * u), style = Stroke(1.5f * u))
+                                drawRect(RiseColors.Gold.copy(alpha = 0.8f), Offset(10.5f * u, 10.5f * u), Size(size.width - 21 * u, h - 21 * u), style = Stroke(0.8f * u))
+                                drawPath(outer, RiseColors.Gold.copy(alpha = 0.8f), style = Stroke(1f * u))
+                                drawPath(innerClosed, RiseColors.NightDeep)
+                                drawJaali(innerClosed, 20 * u, RiseColors.Text.copy(alpha = 0.085f), 0.8f * u)
+                                drawPath(inner, RiseColors.Text, style = Stroke(1.6f * u))
+                                stars.forEach {
+                                    drawPath(starPath(it.x, it.y, 10 * u), RiseColors.Text, style = Stroke(1f * u))
+                                    drawCircle(RiseColors.Gold, 2.4f * u, it)
+                                }
+                                if (moonAge != null) {
+                                    drawMoon(Offset(175 * u, 78 * u), 14 * u, moonAge, RiseColors.MoonLit, RiseColors.MoonShade, RiseColors.Text.copy(alpha = 0.35f))
+                                } else if (lamp) {
+                                    drawLamp(175 * u, 50 * u, 0.95f * u, LampLook.LIT, chainFrom = 40 * u)
+                                }
+                            }
                         }
-                        if (moonAge != null) {
-                            drawMoon(Offset(175 * u, 78 * u), 14 * u, moonAge, RiseColors.Text, RiseColors.NightDeep, RiseColors.Text.copy(alpha = 0.35f))
-                        } else if (lamp) {
-                            drawLamp(175 * u, 50 * u, 0.95f * u, LampLook.LIT, chainFrom = 40 * u)
+                        ThemeId.MUSHAF -> {
+                            val cart = cartouchePath(175 * u, 44 * u, 210 * u, 38 * u)
+                            onDrawBehind { drawIlluminatedPage(u, h, cart, moonAge, lamp) }
                         }
+                        ThemeId.KASHI -> onDrawBehind { drawTilePanel(u, h, moonAge, lamp) }
                     }
                 },
         ) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(
-                        start = (52 * k).dp, end = (52 * k).dp,
-                        top = ((if (moonAge != null) 104 else if (lamp) 100 else 70) * k).dp, bottom = (28 * k).dp,
-                    ),
+                    .padding(start = (side * k).dp, end = (side * k).dp, top = (top * k).dp, bottom = (28 * k).dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 content = content,
             )
@@ -373,9 +516,67 @@ fun ArchHero(
     }
 }
 
+/** Mushaf: gold and lapis rulings round a vellum page, rosettes at the corners and a lapis cartouche at the head. */
+private fun DrawScope.drawIlluminatedPage(u: Float, h: Float, cart: Path, moonAge: Float?, lamp: Boolean) {
+    val w = size.width
+    val lapis = RiseColors.Gold
+    val gold = RiseColors.Ornament
+    drawRect(RiseColors.Card)
+    fun frame(inset: Float, color: Color, width: Float) =
+        drawRect(color, Offset(inset, inset), Size(w - 2 * inset, h - 2 * inset), style = Stroke(width))
+    drawRect(RiseColors.NightDeep, Offset(11 * u, 11 * u), Size(w - 22 * u, h - 22 * u))
+    frame(4 * u, lapis.copy(alpha = 0.85f), 0.8f * u)
+    frame(7.5f * u, gold, 3f * u)
+    frame(11 * u, lapis.copy(alpha = 0.85f), 0.8f * u)
+    // A fine diamond lattice in the margin band, as gold tooling on a binding.
+    listOf(Offset(7.5f * u, 7.5f * u), Offset(w - 7.5f * u, 7.5f * u), Offset(7.5f * u, h - 7.5f * u), Offset(w - 7.5f * u, h - 7.5f * u)).forEach {
+        drawPath(starPath(it.x, it.y, 7 * u), gold)
+        drawCircle(RiseColors.NightDeep, 2.2f * u, it)
+    }
+    // Side palmettes halfway down.
+    listOf(7.5f * u, w - 7.5f * u).forEach { x ->
+        drawPath(diamondPath(Offset(x, h / 2), 5 * u), gold)
+        drawCircle(lapis, 1.6f * u, Offset(x, h / 2))
+    }
+    drawPath(cart, lapis)
+    drawPath(cart, gold, style = Stroke(1.4f * u))
+    val c = Offset(175 * u, 44 * u)
+    drawCircle(RiseColors.NightDeep, 17 * u, c)
+    drawCircle(gold, 17 * u, c, style = Stroke(1.4f * u))
+    when {
+        moonAge != null -> drawMoon(c, 12.5f * u, moonAge, RiseColors.MoonLit, RiseColors.MoonShade, RiseColors.LitEdge.copy(alpha = 0.5f))
+        else -> {
+            drawPath(starPath(c.x, c.y, 10 * u), gold)
+            drawCircle(RiseColors.NightDeep, 3 * u, c)
+            if (lamp) drawCircle(lapis, 1.6f * u, c)
+        }
+    }
+    // Little gold buds on the cartouche's long sides.
+    listOf(-62f, 62f).forEach { dx -> drawPath(diamondPath(Offset(c.x + dx * u, c.y), 3.2f * u), gold) }
+}
+
+/** Kashi: a white glaze panel under a frieze of star tiles, framed in cobalt with a turquoise line. */
+private fun DrawScope.drawTilePanel(u: Float, h: Float, moonAge: Float?, lamp: Boolean) {
+    val w = size.width
+    val cobalt = RiseColors.Gold
+    drawRect(RiseColors.NightDeep)
+    drawRect(cobalt, Offset(1.5f * u, 1.5f * u), Size(w - 3 * u, h - 3 * u), style = Stroke(1.6f * u))
+    drawRect(RiseColors.Pattern, Offset(6 * u, 6 * u), Size(w - 12 * u, h - 12 * u), style = Stroke(0.8f * u))
+    drawKashiFrieze(6 * u, 6 * u, w - 6 * u, 28 * u, 1.6f * u)
+    // A slim frieze along the foot.
+    drawKashiFrieze(6 * u, h - 6 * u - 14 * u - 3.2f * u, w - 6 * u, 14 * u, 1.6f * u)
+    val c = Offset(175 * u, 68 * u)
+    when {
+        moonAge != null -> drawMoon(c, 14 * u, moonAge, RiseColors.MoonLit, RiseColors.MoonShade, cobalt.copy(alpha = 0.45f))
+        lamp -> drawLamp(175 * u, 52 * u, 0.95f * u, LampLook.LIT, chainFrom = 37 * u)
+    }
+}
+
 /** A card whose top is a flattened cusped arch, for duas and celebrations. */
 class ArchTopShape(private val rise: Dp = 44.dp, private val lobes: Int = 4) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        // Only Sandstone builds in arches; the paper and tile looks keep the panel square.
+        if (RiseColors.theme != ThemeId.SANDSTONE) return Outline.Rectangle(Rect(Offset.Zero, size))
         val w = size.width
         // The outer cusps bulge past the jambs, so the arch springs from small shoulders set in from the edges.
         val inset = w * 0.075f
@@ -405,7 +606,7 @@ fun Fleuron(modifier: Modifier = Modifier, width: Dp = 120.dp) {
         val line = RiseColors.Text.copy(alpha = 0.3f)
         drawLine(line, Offset(0f, c.y), Offset(c.x - r * 2, c.y), 1.dp.toPx())
         drawLine(line, Offset(c.x + r * 2, c.y), Offset(size.width, c.y), 1.dp.toPx())
-        drawPath(diamondPath(c, r), RiseColors.Gold)
+        drawPath(diamondPath(c, r), RiseColors.Ornament)
     }
 }
 
@@ -422,10 +623,13 @@ fun GoldRule(progress: Float, modifier: Modifier = Modifier, track: Color = Rise
         val m = 6.dp.toPx()
         fun x(f: Float) = if (rtl) size.width - m - (size.width - 2 * m) * f else m + (size.width - 2 * m) * f
         drawLine(track, Offset(x(0f), y), Offset(x(1f), y), 1.dp.toPx())
-        drawLine(RiseColors.Gold, Offset(x(0f), y), Offset(x(p), y), 2.5.dp.toPx())
-        drawPath(diamondPath(Offset(x(0f), y), 4.dp.toPx()), RiseColors.Gold)
+        val fill = RiseColors.Lit
+        val edge = RiseColors.LitEdge
+        drawLine(fill, Offset(x(0f), y), Offset(x(p), y), 2.5.dp.toPx())
+        drawPath(diamondPath(Offset(x(0f), y), 4.dp.toPx()), fill)
         drawPath(diamondPath(Offset(x(1f), y), 4.dp.toPx()), track.copy(alpha = 1f), style = Stroke(1.dp.toPx()))
-        drawPath(diamondPath(Offset(x(p), y), 5.5.dp.toPx()), RiseColors.Gold)
+        drawPath(diamondPath(Offset(x(p), y), 5.5.dp.toPx()), fill)
+        if (RiseColors.light) drawPath(diamondPath(Offset(x(p), y), 5.5.dp.toPx()), edge, style = Stroke(1.dp.toPx()))
     }
 }
 

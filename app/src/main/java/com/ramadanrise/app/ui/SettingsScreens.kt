@@ -1,5 +1,6 @@
 package com.ramadanrise.app.ui
 
+import com.ramadanrise.app.widget.RiseWidget
 import com.ramadanrise.app.core.AppClock
 import android.app.Activity
 import android.content.Intent
@@ -51,6 +52,7 @@ import com.ramadanrise.app.core.Fmt
 import com.ramadanrise.app.core.Lang
 import com.ramadanrise.app.core.RamadanCalendar
 import com.ramadanrise.app.core.TimesEngine
+import com.ramadanrise.app.data.Groups
 import com.ramadanrise.app.data.Repo
 import java.time.Instant
 import java.time.ZoneId
@@ -74,6 +76,19 @@ fun SettingsScreen() {
                 Text(L("Language", "زبان"), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Choices(listOf(Lang.EN, Lang.UR), s.lang, { if (it == Lang.EN) "English" else "اردو" }, { l -> Repo.updateSettings { it.copy(lang = l) } })
+            }
+        }
+        item {
+            RiseCard {
+                Text(L("Look", "انداز"), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
+                Text(
+                    L("Three styles from Pakistan's Islamic art. Everything else stays the same.", "پاکستان کے اسلامی فن کے تین انداز۔ باقی سب ویسا ہی رہتا ہے۔"),
+                    color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
+                )
+                ThemePicker(s.theme) { th ->
+                    Repo.updateSettings { it.copy(theme = th) }
+                    RiseWidget.updateAll(ctx)
+                }
             }
         }
         item {
@@ -362,18 +377,18 @@ fun PrivacyScreen() {
             RiseCard {
                 Text(
                     L(
-                        """Ramadan Rise keeps your data on your phone.
+                        """Ramadan Rise keeps your data on your phone, unless you choose to join a group.
 
-• Your city, settings, goals and fasting log are stored only on this device (and in your own Google backup if you have it on). We have no server and no account.
+• Your city, settings, goals and your prayer and fasting log are stored only on this device (and in your own Google backup if you have it on). There is no sign-up and no account.
 • Location: if you tap "Use my location", your approximate location is used on the phone to pick the nearest city. It is never sent to us.
 • Ads: the app shows ads from Google AdMob. AdMob may collect device identifiers (advertising ID), approximate location from your IP address and usage data to show and measure ads. In the UK/EEA you are asked for consent and can change it in Settings › Ad privacy choices. See Google's policy: policies.google.com/technologies/ads
 • Notifications and alarms are created on the phone; nothing is sent anywhere.
 • The app is not directed at children under 13.
 
 Contact: see the developer email on the Google Play listing.""",
-                        """رمضان رائز آپ کا ڈیٹا آپ کے فون پر ہی رکھتی ہے۔
+                        """رمضان رائز آپ کا ڈیٹا آپ کے فون پر ہی رکھتی ہے، سوائے اس کے کہ آپ خود کسی گروپ میں شامل ہوں۔
 
-• آپ کا شہر، سیٹنگز، اہداف اور روزوں کا ریکارڈ صرف اسی فون پر (اور اگر آن ہو تو آپ کے اپنے گوگل بیک اپ میں) محفوظ ہوتا ہے۔ ہمارا کوئی سرور یا اکاؤنٹ نہیں۔
+• آپ کا شہر، سیٹنگز، اہداف اور نماز و روزوں کا ریکارڈ صرف اسی فون پر (اور اگر آن ہو تو آپ کے اپنے گوگل بیک اپ میں) محفوظ ہوتا ہے۔ نہ سائن اپ ہے نہ اکاؤنٹ۔
 • لوکیشن: "میری لوکیشن استعمال کریں" دبانے پر آپ کی اندازاً لوکیشن فون پر ہی قریب ترین شہر چننے کے لیے استعمال ہوتی ہے۔ یہ کبھی ہمیں نہیں بھیجی جاتی۔
 • اشتہارات: ایپ میں گوگل ایڈموب کے اشتہار ہیں۔ ایڈموب اشتہار دکھانے اور ناپنے کے لیے ڈیوائس شناخت (ایڈورٹائزنگ آئی ڈی)، آئی پی سے اندازاً لوکیشن اور استعمال کا ڈیٹا جمع کر سکتا ہے۔ برطانیہ/یورپ میں آپ سے اجازت لی جاتی ہے۔
 • نوٹیفکیشن اور الارم فون پر ہی بنتے ہیں؛ کچھ کہیں نہیں بھیجا جاتا۔
@@ -385,14 +400,39 @@ Contact: see the developer email on the Google Play listing.""",
                 )
             }
         }
+        if (Groups.available) item {
+            RiseCard {
+                Eyebrow(L("Groups (optional)", "گروپس (اختیاری)"))
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    L(
+                        """Only if you start or join a group, the app signs in anonymously with Google Firebase (no email, phone number or password) and stores, in each group you're in: the name you chose, your points, your prayer streak, the number of fasts kept and a random user ID. Only members of that group can see it.
+
+It never includes which days you missed or were excused, your prayer times, your city or your location.
+
+If you report a member, their name, the reason you picked and your random user ID are kept so the report can be reviewed. Firebase may also see your IP address when the app connects, which Google uses for security. Group data is kept until you leave, the group is deleted, or you delete your group data. Firebase is run by Google: firebase.google.com/support/privacy
+
+Deleting your group data: open Groups › Delete my group data. This removes you from every group, deletes the groups you started, and deletes your anonymous ID (if Firebase refuses, the app signs out of it, and nothing about you stays linked to it). You can also ask by email (the developer email on the Google Play listing) with your group code and the name you used; we delete it within 30 days.""",
+                        """صرف اگر آپ کوئی گروپ بنائیں یا اس میں شامل ہوں، تو ایپ گوگل فائربیس کے ذریعے گمنام سائن ان کرتی ہے (نہ ای میل، نہ فون نمبر، نہ پاس ورڈ) اور آپ کے ہر گروپ میں یہ محفوظ کرتی ہے: آپ کا چنا ہوا نام، پوائنٹس، نماز کا تسلسل، رکھے گئے روزوں کی تعداد اور ایک بے ترتیب یوزر آئی ڈی۔ اسے صرف اسی گروپ کے ممبران دیکھ سکتے ہیں۔
+
+اس میں کبھی یہ شامل نہیں ہوتا کہ کون سے دن چھوٹے یا عذر کے تھے، نہ نماز کے اوقات، نہ آپ کا شہر یا لوکیشن۔
+
+اگر آپ کسی ممبر کو رپورٹ کریں تو ان کا نام، آپ کی چنی ہوئی وجہ اور آپ کی بے ترتیب یوزر آئی ڈی جائزے کے لیے رکھی جاتی ہے۔ کنیکٹ ہوتے وقت فائربیس آپ کا آئی پی ایڈریس بھی دیکھ سکتا ہے، جسے گوگل حفاظت کے لیے استعمال کرتا ہے۔ گروپ کا ڈیٹا تب تک رہتا ہے جب تک آپ گروپ نہ چھوڑیں، گروپ حذف نہ ہو، یا آپ اپنا گروپ ڈیٹا حذف نہ کریں۔ فائربیس گوگل چلاتا ہے: firebase.google.com/support/privacy
+
+گروپ ڈیٹا حذف کرنا: گروپس › میرا گروپ ڈیٹا حذف کریں کھولیں۔ اس سے آپ ہر گروپ سے نکل جائیں گے، آپ کے بنائے گروپ حذف ہو جائیں گے، اور آپ کی گمنام آئی ڈی حذف ہو جائے گی (اگر فائربیس اجازت نہ دے تو ایپ اس سے سائن آؤٹ ہو جاتی ہے، اور آپ کی کوئی معلومات اس سے منسلک نہیں رہتی)۔ آپ گوگل پلے صفحے پر دی گئی ڈویلپر ای میل پر اپنے گروپ کوڈ اور نام کے ساتھ بھی کہہ سکتے ہیں؛ ہم 30 دن میں حذف کر دیتے ہیں۔""",
+                    ),
+                    color = RiseColors.Text, style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
         item {
             RiseCard {
                 Eyebrow(L("Fonts", "فونٹس"))
                 Spacer(Modifier.height(6.dp))
                 Text(
                     L(
-                        "Marcellus (Astigmatic), Alegreya Sans, Amiri and Gulzar (by their project authors) are used unmodified under the SIL Open Font License 1.1. The licence texts are included in the app.",
-                        "Marcellus، Alegreya Sans، Amiri اور Gulzar فونٹس بغیر تبدیلی کے SIL Open Font License 1.1 کے تحت استعمال کیے گئے ہیں۔ لائسنس کی عبارت ایپ میں شامل ہے۔",
+                        "Marcellus (Astigmatic), Alegreya Sans, Amiri and Gulzar (by their project authors) are used unmodified under the SIL Open Font License 1.1. Markazi Text, Reem Kufi and Readex Pro (by their project authors) are used under the same licence in modified form: cut down to the letters and weights the app needs. The licence texts are included in the app.",
+                        "Marcellus، Alegreya Sans، Amiri اور Gulzar فونٹس بغیر تبدیلی کے SIL Open Font License 1.1 کے تحت استعمال کیے گئے ہیں۔ Markazi Text، Reem Kufi اور Readex Pro اسی لائسنس کے تحت ترمیم شدہ صورت میں ہیں: صرف وہ حروف اور وزن رکھے گئے جو ایپ کو چاہییں۔ لائسنس کی عبارت ایپ میں شامل ہے۔",
                     ),
                     color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall,
                 )

@@ -137,6 +137,7 @@ object Repo {
         val gd = Goals()
         return AppSettings(
             onboardingDone = p.getBoolean("onboarded", false),
+            theme = enumOr(p.getString("theme", null), d.theme),
             lang = enumOr(p.getString("lang", null), if (deviceUrdu) Lang.UR else Lang.EN),
             cityId = p.getString("city", null) ?: d.cityId,
             customLat = p.getString("lat", null)?.toDoubleOrNull(),
@@ -183,6 +184,7 @@ object Repo {
 
     private fun saveSettings(s: AppSettings) = prefs.edit {
         putBoolean("onboarded", s.onboardingDone)
+        putString("theme", s.theme.name)
         putString("lang", s.lang.name)
         putString("city", s.cityId)
         putString("lat", s.customLat?.toString())
