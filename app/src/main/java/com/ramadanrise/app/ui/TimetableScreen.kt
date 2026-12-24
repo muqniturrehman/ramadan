@@ -1,5 +1,6 @@
 package com.ramadanrise.app.ui
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -113,7 +114,7 @@ fun TimetableScreen() {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(3.dp))
                         .background(
                             when {
                                 isToday -> RiseColors.CardHigh
@@ -121,12 +122,18 @@ fun TimetableScreen() {
                                 else -> RiseColors.Card
                             },
                         )
-                        .then(if (isToday) Modifier.border(1.5.dp, RiseColors.Gold, RoundedCornerShape(12.dp)) else Modifier)
+                        .then(if (isToday) Modifier.border(1.5.dp, RiseColors.Gold, RoundedCornerShape(3.dp)) else Modifier)
                         .padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val c = if (date.isBefore(today)) RiseColors.Muted else RiseColors.Text
-                    Text(if (period.isOddLastTenNight(d)) "$d ✨" else "$d", color = c, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.7f), textAlign = TextAlign.Center)
+                    Row(Modifier.weight(0.7f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Text("$d", color = c, style = MaterialTheme.typography.titleMedium.copy(fontFamily = Marcellus))
+                        if (period.isOddLastTenNight(d)) {
+                            Spacer(Modifier.width(4.dp))
+                            androidx.compose.foundation.Canvas(Modifier.size(9.dp)) { drawPath(starPath(size.width / 2, size.height / 2, size.width / 2), RiseColors.Gold) }
+                        }
+                    }
                     Text(Fmt.date(date, lang), color = c, modifier = Modifier.weight(1.6f), textAlign = TextAlign.Center)
                     Text(Fmt.time(t.sehriEnd, is24), color = c, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.2f), textAlign = TextAlign.Center)
                     Text(Fmt.time(t.iftar, is24), color = if (date.isBefore(today)) RiseColors.Muted else RiseColors.Gold, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.2f), textAlign = TextAlign.Center)
@@ -136,8 +143,8 @@ fun TimetableScreen() {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     L(
-                        "✨ = odd nights of the last ten (seek Laylatul Qadr on the night before that fast). Times are calculated offline with the ${s.method().label.en} method.",
-                        "✨ = آخری عشرے کی طاق راتیں (اس روزے سے پہلے والی رات شبِ قدر تلاش کریں)۔ اوقات ${s.method().label.ur} طریقے سے آف لائن نکالے گئے ہیں۔",
+                        "A gold star marks the odd nights of the last ten (seek Laylatul Qadr on the night before that fast). Times are calculated offline with the ${s.method().label.en} method.",
+                        "سنہری ستارہ آخری عشرے کی طاق راتوں کی نشانی ہے (اس روزے سے پہلے والی رات شبِ قدر تلاش کریں)۔ اوقات ${s.method().label.ur} طریقے سے آف لائن نکالے گئے ہیں۔",
                     ),
                     color = RiseColors.Muted, style = MaterialTheme.typography.labelSmall,
                 )
@@ -157,4 +164,4 @@ private fun androidx.compose.foundation.layout.RowScope.HeaderCell(text: String,
 fun HSpace(w: Int) = Spacer(Modifier.width(w.dp))
 
 @Composable
-fun Dot(color: Color) = Spacer(Modifier.width(10.dp).height(10.dp).clip(RoundedCornerShape(50)).background(color))
+fun Dot(color: Color) = Spacer(Modifier.width(10.dp).height(10.dp).clip(RoundedCornerShape(2.dp)).background(color))

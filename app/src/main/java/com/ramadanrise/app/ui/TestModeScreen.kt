@@ -1,6 +1,8 @@
 package com.ramadanrise.app.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,7 +74,7 @@ fun TestModeScreen() {
 
     PageFrame(L("Test mode", "ٹیسٹ موڈ")) {
         item {
-            RiseCard(brush = if (offset != 0L) RiseColors.sunsetSky else RiseColors.nightHero) {
+            RiseCard(tone = if (offset != 0L) Tone.Lit else Tone.Niche) {
                 Text(
                     if (offset == 0L) L("The app is using the real date and time", "ایپ اصل تاریخ اور وقت استعمال کر رہی ہے")
                     else L("The app thinks it is", "ایپ کے مطابق ابھی"),
@@ -182,14 +184,14 @@ fun TestModeBanner() {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(3.dp))
             .background(RiseColors.Dawn.copy(alpha = 0.18f))
-            .border(1.dp, RiseColors.Dawn.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+            .border(1.dp, RiseColors.Dawn.copy(alpha = 0.6f), RoundedCornerShape(3.dp))
             .clickable { nav.push(Page.TEST_MODE) }
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("🧪", modifier = Modifier.padding(end = 8.dp))
+        Icon(RiseIcons.Flask, contentDescription = null, tint = RiseColors.Dawn, modifier = Modifier.padding(end = 10.dp).size(20.dp))
         Column(Modifier.weight(1f)) {
             Text(L("Test mode is on", "ٹیسٹ موڈ آن ہے"), color = RiseColors.Text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
             Text(
@@ -197,7 +199,8 @@ fun TestModeBanner() {
                 color = RiseColors.Dim, style = MaterialTheme.typography.labelMedium, maxLines = 1,
             )
         }
-        Text(L("Change ›", "بدلیں ›"), color = RiseColors.Gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        Text(L("Change", "بدلیں"), color = RiseColors.Gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        Icon(RiseIcons.Forward, contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -210,11 +213,12 @@ fun TestModeEntry() {
     val lang = LocalLang.current
     val nav = LocalNav.current
     val now = zonedNow(clock.value, ZoneId.of(s.timeConfig().city.zone))
-    RiseCard(brush = RiseColors.prepHero, border = RiseColors.Dawn.copy(alpha = 0.7f), onClick = { nav.push(Page.TEST_MODE) }) {
+    RiseCard(tone = Tone.Niche, border = RiseColors.Dawn.copy(alpha = 0.7f), onClick = { nav.push(Page.TEST_MODE) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("🧪", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(end = 12.dp))
+            IconTile(RiseIcons.Flask, tint = RiseColors.Dawn, size = 44.dp)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(L("Test mode", "ٹیسٹ موڈ"), color = RiseColors.Text, fontWeight = FontWeight.Bold)
+                Text(L("Test mode", "ٹیسٹ موڈ"), color = RiseColors.Text, style = MaterialTheme.typography.titleMedium)
                 Text(
                     if (offset == 0L) L("Pretend it's Ramadan and get any notification in a minute", "فرض کریں رمضان ہے اور کوئی بھی نوٹیفکیشن ایک منٹ میں پائیں")
                     else L("On · ", "آن · ") + Hijri.format(now.toLocalDate(), s),

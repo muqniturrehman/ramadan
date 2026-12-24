@@ -13,6 +13,11 @@ is no account and no server, and everything you log stays on the phone.
   "Ramadan Rise (test)", so it installs next to the store version.
 - Kotlin and Jetpack Compose (Material 3). Times come from the Adhan library. Ads use Google
   AdMob with Google's consent form (UMP).
+- Design: **Sandstone**, after the red sandstone and marble inlay of the Badshahi Mosque at night.
+  Cusped Mughal arches, jaali screens, eight-point stars and hanging qandeel lamps are drawn in code;
+  there are no gradients, no emoji in the interface, and the icons are the app's own line drawings.
+  Headings and numbers use Marcellus, text uses Alegreya Sans, Arabic uses Amiri and Urdu uses the
+  Nastaliq font Gulzar. Share images, stories, certificates, the widget and the app icon use the same look.
 
 ---
 
@@ -22,7 +27,7 @@ Five tabs: **Today · Prayers · Duas · Journey · More**.
 
 | Area | What it does |
 |---|---|
-| **Today** | A greeting with the Hijri date, the next prayer on a sky that changes through the day, and in Ramadan the Iftar/Sehri countdown. Today's five prayers (tap = prayed, hold = jamaat, late, missed or excused), daily good habits (Quran, morning and evening adhkar, dua of the day), the **dua of the day** with its virtue, the **Daily Spark** and a mini challenge. On odd nights 21–29 a Laylatul Qadr reminder. Chand Raat and Eid week have their own modes. |
+| **Today** | A greeting with the Hijri date and, inside a Mughal arch with tonight's moon (drawn for the Hijri date), the next prayer and the sun's path, or in Ramadan the Iftar/Sehri countdown with the fast as a gold line. In Ramadan the 30 fasts are an arcade of 30 arches that light up as you log them. Today's five prayers are hanging lamps (tap = prayed, hold = jamaat, late, missed or excused), daily good habits (Quran, morning and evening adhkar, dua of the day), the **dua of the day** with its virtue, the **Daily Spark** and a mini challenge. On odd nights 21–29 a Laylatul Qadr reminder. Chand Raat and Eid week have their own modes. |
 | **Prayers** | Year-round salah log with a day picker, a week view, streaks (best streak, perfect days, Fajr count, jamaat share), a **qaza tracker** (logged misses plus your own estimate, with a "made up +1" button), and shortcuts to Qibla, Tasbeeh and the timetable. |
 | **Duas** | 39 duas in categories (Ramadan, after salah, morning and evening, Quran duas, daily life, forgiveness, Friday). Each has the Arabic, transliteration, English and Urdu meaning, its **virtue (fazilat)** with a reference (Quran, Bukhari, Muslim, Tirmidhi, Abu Dawud…), when to read it, a tap counter for dhikr, favourites, and "I recited it". Weak or disputed reports are marked as such. |
 | **Journey** | 15 badges, each with **Bronze, Silver, Gold and Diamond** tiers (60 in all), 5 **certificates** (Ramadan completed, Khatm al-Quran, Taraweeh every night, Laylatul Qadr seeker, 40 days of salah) with your name, the fasting tracker and goals. |
@@ -56,8 +61,9 @@ onboarding.
   notification buttons (Yes, In jamaat, Not yet, I recited it) the way Android would and check what
   gets logged and which reminder gets booked. Four more check the test mode: after a jump, alarms
   still ring at the right real moment.
-- 51 screen and share images were rendered (English and Urdu, including the widget, stories and
-  certificates) and checked by eye. The store screenshots are made from them.
+- 53 screen and share images were rendered (English and Urdu, including the widget, stories and
+  certificates) and checked by eye after the Sandstone redesign, including the Urdu Nastaliq line
+  height. The store screenshots are made from them.
 
 **NOT tested yet. These need your phone:**
 - Alarms ringing with the screen locked, after the app is swiped away, and after a restart.
@@ -68,6 +74,8 @@ onboarding.
 - Real ads and the consent form. Only Google's test ads were used.
 - "Use my location" (GPS) and the Qibla compass on a real sensor.
 - Speed on a 4 GB phone.
+- How the Sandstone look, its four fonts and the Urdu Nastaliq text look on a real screen (so far
+  only checked in rendered images).
 
 Use the checklist below before you send the app to testers.
 
@@ -262,6 +270,13 @@ The images in `store/` are already finished. You only need this after you change
    only join correctly if your Pillow has Raqm text layout, so check the Urdu images.
 
 ---
+
+## Fonts and licences
+
+The four fonts in `app/src/main/res/font` are used unmodified under the SIL Open Font License 1.1:
+Marcellus (Astigmatic; "Marcellus" is a Reserved Font Name), Alegreya Sans (The Alegreya Sans Project
+Authors), Amiri (The Amiri Project Authors) and Gulzar (The Gulzar Project Authors). The full licence
+texts are in `app/src/main/assets/licenses/fonts-OFL.txt`, and the app credits them on its Privacy page.
 
 ## Project map
 

@@ -127,7 +127,7 @@ object Notifier {
     internal fun base(ctx: Context, channel: String, title: String, text: String): NotificationCompat.Builder =
         NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(R.drawable.ic_stat_rise)
-            .setColor(0xFFF5C451.toInt())
+            .setColor(0xFFE0B15A.toInt())
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -221,7 +221,7 @@ object Notifier {
                 if (left <= 0) return
                 val n = NotificationCompat.Builder(ctx, CH_LIVE)
                     .setSmallIcon(R.drawable.ic_stat_rise)
-                    .setColor(0xFFE58E3A.toInt())
+                    .setColor(0xFFE0915E.toInt())
                     .setContentTitle(t("Iftar at ${Fmt.time(times.iftar, is24)} 🌙", "افطار ${Fmt.time(times.iftar, is24)} پر 🌙"))
                     .setContentText(
                         if (day > 0) t("Fast $day is almost complete. Get your dates and dua ready!", "$day رمضان کا روزہ تقریباً مکمل۔ کھجور اور دعا تیار رکھیں!")

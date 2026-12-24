@@ -1,6 +1,8 @@
 package com.ramadanrise.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicText
@@ -94,7 +96,7 @@ fun JourneyScreen() {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                RiseCard(brush = RiseColors.prepHero, padding = 18.dp) {
+                RiseCard(tone = Tone.Niche, padding = 18.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Ring(earned / Badges.maxTiers.toFloat(), RiseColors.Gold, size = 92.dp, stroke = 9.dp) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -116,9 +118,9 @@ fun JourneyScreen() {
                             Column(
                                 Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(3.dp))
                                     .background(tint.copy(alpha = 0.12f))
-                                    .border(1.dp, tint.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                                    .border(1.dp, tint.copy(alpha = 0.35f), RoundedCornerShape(3.dp))
                                     .padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
@@ -159,7 +161,12 @@ fun JourneyScreen() {
             item { QazaCard(period, log) }
             item {
                 RiseCard(onClick = { nav.push(Page.GOALS) }) {
-                    Text(L("🎯 My goals", "🎯 میرے اہداف"), color = RiseColors.Text, fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(RiseIcons.Target, contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(L("My goals", "میرے اہداف"), color = RiseColors.Text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Icon(RiseIcons.Forward, contentDescription = null, tint = RiseColors.Muted, modifier = Modifier.size(18.dp))
+                    }
                     Text(
                         L(
                             "${s.goals.fasts} fasts · ${s.goals.quranJuzTarget} juz · ${s.goals.taraweeh} Taraweeh · ${s.goals.dhikrDaily} dhikr a day · ${s.goals.charityDays} charity days",
@@ -189,18 +196,19 @@ private fun CertificateTile(c: Certificate, stats: BadgeStats, monthLength: Int,
     Column(
         Modifier
             .width(150.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (unlocked) RiseColors.eidHero else RiseColors.prepHero)
-            .border(1.dp, if (unlocked) RiseColors.Gold else RiseColors.Stroke, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(3.dp))
+            .background(RiseColors.NightDeep)
+            .border(1.dp, if (unlocked) RiseColors.Gold else RiseColors.Text.copy(alpha = 0.3f), RoundedCornerShape(3.dp))
+            .inlay(if (unlocked) RiseColors.Gold.copy(alpha = 0.45f) else RiseColors.Text.copy(alpha = 0.12f))
             .clickable(onClick = onClick)
-            .padding(14.dp),
+            .padding(16.dp),
     ) {
-        Text(if (unlocked) c.emoji else "🔒", fontSize = 26.sp)
-        Spacer(Modifier.height(6.dp))
-        Text(c.title.str(), color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+        Medallion(glyph(c.emoji), if (unlocked) RiseColors.Gold else null, size = 44.dp)
         Spacer(Modifier.height(8.dp))
-        ProgressBar(done / need.toFloat(), if (unlocked) Color.White else RiseColors.Gold, height = 6.dp)
-        Text(if (unlocked) L("Ready to share", "شیئر کے لیے تیار") else "$done / $need", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
+        Text(c.title.str(), color = RiseColors.Text, style = MaterialTheme.typography.titleSmall, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(8.dp))
+        ProgressBar(done / need.toFloat(), RiseColors.Gold, height = 4.dp)
+        Text(if (unlocked) L("Ready to share", "شیئر کے لیے تیار") else "$done / $need", color = if (unlocked) RiseColors.Gold else RiseColors.Dim, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -210,9 +218,9 @@ private fun BadgeTile(b: Badge, stats: BadgeStats, modifier: Modifier, onClick: 
     val next = b.nextTier(stats)
     Column(
         modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(3.dp))
             .background(RiseColors.Card)
-            .border(1.dp, tier?.let { Color(it.argb).copy(alpha = 0.6f) } ?: RiseColors.Stroke, RoundedCornerShape(18.dp))
+            .border(1.dp, tier?.let { Color(it.argb).copy(alpha = 0.6f) } ?: RiseColors.Stroke, RoundedCornerShape(3.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -247,10 +255,16 @@ private fun BadgeDialog(b: Badge, stats: BadgeStats, onDismiss: () -> Unit) {
                 Tier.entries.forEachIndexed { i, t ->
                     val got = level > i
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(14.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (got) Color(t.argb) else Color(t.argb).copy(alpha = 0.25f)))
+                        androidx.compose.foundation.Canvas(Modifier.size(14.dp)) {
+                            drawPath(starPath(size.width / 2, size.height / 2, size.width / 2), if (got) Color(t.argb) else Color(t.argb).copy(alpha = 0.25f))
+                        }
                         Spacer(Modifier.width(10.dp))
-                        Text(t.label.str(), color = if (got) RiseColors.Text else RiseColors.Dim, modifier = Modifier.weight(1f))
-                        Text(if (got) "✓" else Fmt.num(b.tiers[i].toLong()), color = if (got) Color(t.argb) else RiseColors.Dim, fontWeight = FontWeight.Bold)
+                        Text(t.label.str(), color = if (got) RiseColors.Text else RiseColors.Dim, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        if (got) {
+                            Icon(RiseIcons.Check, contentDescription = L("earned", "حاصل"), tint = Color(t.argb), modifier = Modifier.size(18.dp))
+                        } else {
+                            Text(Fmt.num(b.tiers[i].toLong()), color = RiseColors.Dim, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -285,9 +299,14 @@ private fun FastGrid(period: RamadanPeriod, log: RamadanLog, lastEditable: Int, 
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Legend(RiseColors.Mint, L("Fasted", "رکھا"))
-            Legend(RiseColors.Sky, L("Excused", "عذر"))
+            Legend(RiseColors.Gold, L("Fasted", "رکھا"))
+            Legend(RiseColors.Text.copy(alpha = 0.82f), L("Excused", "عذر"))
             Legend(RiseColors.Rose, L("Missed", "چھوٹا"))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.Canvas(Modifier.size(10.dp)) { drawPath(starPath(size.width / 2, size.height / 2, size.width / 2), RiseColors.Gold) }
+                Spacer(Modifier.width(6.dp))
+                Text(L("Odd night", "طاق رات"), color = RiseColors.Dim, style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }
@@ -301,31 +320,65 @@ private fun Legend(color: Color, label: String) {
     }
 }
 
+/** One fast as a small arch: gold when kept, marble when excused, carnelian outline when missed. */
 @Composable
 private fun DayCell(day: Int, mark: FastMark, editable: Boolean, isToday: Boolean, oddNight: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val bg = when (mark) {
-        FastMark.FASTED -> RiseColors.Mint
-        FastMark.EXCUSED -> RiseColors.Sky
-        FastMark.MISSED -> RiseColors.Rose
-        FastMark.NONE -> RiseColors.CardHigh
+    val fill = when (mark) {
+        FastMark.FASTED -> RiseColors.Gold
+        FastMark.EXCUSED -> RiseColors.Text.copy(alpha = 0.82f)
+        else -> null
     }
+    val line = when {
+        fill != null -> fill
+        mark == FastMark.MISSED -> RiseColors.Rose
+        isToday -> RiseColors.Gold
+        else -> RiseColors.Text.copy(alpha = if (editable) 0.45f else 0.18f)
+    }
+    val state = when (mark) {
+        FastMark.FASTED -> L("fasted", "رکھا")
+        FastMark.EXCUSED -> L("excused", "عذر")
+        FastMark.MISSED -> L("missed", "چھوٹ گیا")
+        FastMark.NONE -> L("not logged", "درج نہیں")
+    }
+    val label = L("Day $day, $state", "$day رمضان، $state") + if (oddNight) L(", odd night", "، طاق رات") else ""
     Box(
         modifier
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp))
-            .background(bg)
-            .border(if (isToday) 2.dp else 1.dp, if (isToday) RiseColors.Gold else RiseColors.Stroke, RoundedCornerShape(12.dp))
-            .alpha(if (editable || mark != FastMark.NONE) 1f else 0.45f)
-            .clickable(enabled = editable, onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .aspectRatio(0.8f)
+            .clip(RoundedCornerShape(2.dp))
+            .clickable(enabled = editable, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = label },
+        contentAlignment = Alignment.BottomCenter,
     ) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val x0 = w * 0.1f
+            val x1 = w * 0.9f
+            val apex = h * 0.03f
+            val spring = apex + (x1 - x0) * 0.62f
+            val arch = pointedArch(x0, x1, spring, apex, h * 0.97f)
+            drawPath(arch, fill ?: RiseColors.NightDeep)
+            val width = (if (isToday) 2f else 1f) * density
+            drawPath(
+                arch, line,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width,
+                    pathEffect = if (mark == FastMark.NONE && !isToday) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4 * density, 3 * density)) else null,
+                ),
+            )
+            if (oddNight) drawPath(starPath(w / 2, apex + (spring - apex) * 0.62f, w * 0.085f), if (fill != null) RiseColors.NightDeep else RiseColors.Gold)
+        }
         Text(
-            if (mark == FastMark.FASTED) "✓" else "$day",
-            color = if (mark == FastMark.NONE) RiseColors.Text else RiseColors.Night,
-            fontWeight = FontWeight.Bold,
-            fontSize = 15.sp,
+            "$day",
+            color = when {
+                fill != null -> RiseColors.NightDeep
+                mark == FastMark.MISSED -> RiseColors.Rose
+                editable -> RiseColors.Text
+                else -> RiseColors.Muted
+            },
+            style = MaterialTheme.typography.titleMedium.copy(fontFamily = Marcellus, fontSize = 15.sp),
+            modifier = Modifier.padding(bottom = 6.dp),
         )
-        if (oddNight) Text("✨", fontSize = 9.sp, modifier = Modifier.align(Alignment.TopEnd).padding(2.dp))
     }
 }
 
@@ -334,13 +387,14 @@ private fun DayDialog(period: RamadanPeriod, day: Int, current: FastMark, onDism
     val lang = LocalLang.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = RiseColors.CardHigh,
-        title = { Text(L("Day $day · ${Fmt.date(period.dateOf(day), lang)}", "$day رمضان · ${Fmt.date(period.dateOf(day), lang)}"), color = RiseColors.Text) },
+        containerColor = RiseColors.Card,
+        shape = RoundedCornerShape(4.dp),
+        title = { Text(L("Day $day · ${Fmt.date(period.dateOf(day), lang)}", "$day رمضان · ${Fmt.date(period.dateOf(day), lang)}"), color = RiseColors.Text, style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
-                    FastMark.FASTED to L("✓ I fasted", "✓ روزہ رکھا"),
-                    FastMark.EXCUSED to L("🤍 Excused (illness, travel, periods)", "🤍 عذر (بیماری، سفر، ایام)"),
+                    FastMark.FASTED to L("I fasted", "روزہ رکھا"),
+                    FastMark.EXCUSED to L("Excused (illness, travel, periods)", "عذر (بیماری، سفر، ایام)"),
                     FastMark.MISSED to L("Missed", "چھوٹ گیا"),
                     FastMark.NONE to L("Clear", "صاف کریں"),
                 ).forEach { (mark, label) ->
@@ -350,8 +404,9 @@ private fun DayDialog(period: RamadanPeriod, day: Int, current: FastMark, onDism
                         fontWeight = if (mark == current) FontWeight.Bold else FontWeight.Normal,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(RiseColors.Card)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(RiseColors.NightDeep)
+                            .border(1.dp, if (mark == current) RiseColors.Gold else RiseColors.Stroke, RoundedCornerShape(2.dp))
                             .clickable { onPick(mark) }
                             .padding(14.dp),
                     )
@@ -369,10 +424,14 @@ private fun QazaCard(period: RamadanPeriod, log: RamadanLog) {
     val missedOrExcused = log.excusedCount + log.missedCount
     if (missedOrExcused == 0) return
     RiseCard {
-        Text(L("🌱 Qaza (make-up) fasts", "🌱 قضا روزے"), style = MaterialTheme.typography.titleMedium, color = RiseColors.Text)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(RiseIcons.Sprout, contentDescription = null, tint = RiseColors.Mint, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(L("Qaza (make-up) fasts", "قضا روزے"), style = MaterialTheme.typography.titleMedium, color = RiseColors.Text)
+        }
         Text(
             if (owed > 0) L("$owed left to make up. ${log.qazaMadeUp} done. Each one counts — keep going.", "$owed باقی ہیں۔ ${log.qazaMadeUp} مکمل۔ ہر روزہ قیمتی ہے — جاری رکھیں۔")
-            else L("All make-up fasts done. MashaAllah! 🌟", "تمام قضا روزے مکمل۔ ماشاءاللہ! 🌟"),
+            else L("All make-up fasts done. MashaAllah!", "تمام قضا روزے مکمل۔ ماشاءاللہ!"),
             color = RiseColors.Dim,
         )
         Spacer(Modifier.height(10.dp))

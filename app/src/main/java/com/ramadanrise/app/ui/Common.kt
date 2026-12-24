@@ -5,6 +5,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,8 +30,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -58,6 +62,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import com.ramadanrise.app.core.Lang
 import com.ramadanrise.app.core.Tx
@@ -98,6 +104,24 @@ fun zonedNow(epochSec: Long, zone: ZoneId): ZonedDateTime = Instant.ofEpochSecon
 
 // -------------------------------------------------------------- components
 
+/** How a panel stands out: plain sandstone, a dark niche for what matters today, or lit with gold for achievements. */
+enum class Tone { Panel, Niche, Lit }
+
+/** Small capitals in gold above a block, like the band of an inscription. Urdu has no capitals. */
+@Composable
+fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = RiseColors.Gold, align: TextAlign? = null) {
+    val lang = LocalLang.current
+    Text(
+        if (lang == Lang.UR) text else text.uppercase(),
+        color = color,
+        style = eyebrowStyle(lang),
+        textAlign = align,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
 @Composable
 fun TopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
@@ -110,7 +134,7 @@ fun TopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable Row
     ) {
         if (onBack != null) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = L("Back", "واپس"), tint = RiseColors.Text)
+                Icon(RiseIcons.Back, contentDescription = L("Back", "واپس"), tint = RiseColors.Text, modifier = Modifier.size(24.dp))
             }
         } else {
             Spacer(Modifier.width(14.dp))
@@ -127,65 +151,106 @@ fun TopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable Row
     }
 }
 
+/** Draws a rectangle inset into the element: the marble or gold inlay line of a carved panel. */
+fun Modifier.inlay(color: Color, inset: Dp = 4.dp, width: Dp = 1.dp): Modifier = drawWithCache {
+    val i = inset.toPx()
+    val w = width.toPx()
+    onDrawWithContent {
+        drawContent()
+        drawRect(color, Offset(i + w / 2, i + w / 2), Size(size.width - 2 * i - w, size.height - 2 * i - w), style = Stroke(w))
+    }
+}
+
+/**
+ * A carved sandstone panel: square corners and a fine inlay line inside the edge. No shadows, no gradients.
+ * [border] overrides the inlay colour.
+ */
 @Composable
 fun RiseCard(
     modifier: Modifier = Modifier,
-    brush: Brush? = null,
+    tone: Tone = Tone.Panel,
     onClick: (() -> Unit)? = null,
     padding: Dp = 16.dp,
-    border: Color = RiseColors.Stroke,
+    border: Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(3.dp)
+    val fill = if (tone == Tone.Niche) RiseColors.NightDeep else RiseColors.Card
+    val line = border ?: when (tone) {
+        Tone.Panel -> RiseColors.Text.copy(alpha = 0.16f)
+        Tone.Niche -> RiseColors.Text.copy(alpha = 0.5f)
+        Tone.Lit -> RiseColors.Gold.copy(alpha = 0.75f)
+    }
     Column(
         modifier
             .fillMaxWidth()
             .clip(shape)
-            .then(if (brush != null) Modifier.background(brush) else Modifier.background(RiseColors.Card))
-            .border(if (border == RiseColors.Stroke) 1.dp else 1.5.dp, border, shape)
+            .background(fill)
+            .then(if (tone == Tone.Niche) Modifier.border(1.dp, RiseColors.Text.copy(alpha = 0.14f), shape) else Modifier)
+            .inlay(line)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(padding),
+            .padding(padding + 3.dp),
         content = content,
     )
 }
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.titleMedium, color = RiseColors.Text, modifier = Modifier.weight(1f))
         if (action != null && onAction != null) {
             Text(
                 action,
                 color = RiseColors.Gold,
                 style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(6.dp),
+                modifier = Modifier.clip(RoundedCornerShape(2.dp)).clickable(onClick = onAction).padding(6.dp),
             )
         }
     }
 }
 
 @Composable
-fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null) {
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.height(50.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = RiseColors.Gold, contentColor = RiseColors.Night),
-    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+        shape = RoundedCornerShape(2.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = RiseColors.Gold,
+            contentColor = RiseColors.NightDeep,
+            disabledContainerColor = RiseColors.CardHigh,
+            disabledContentColor = RiseColors.Muted,
+        ),
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, fontSize = MaterialTheme.typography.bodyLarge.fontSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable
-fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = RiseColors.Text) {
+fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = RiseColors.Text, icon: ImageVector? = null) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(46.dp),
-        shape = RoundedCornerShape(14.dp),
+        modifier = modifier.height(48.dp),
+        shape = RoundedCornerShape(2.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        border = BorderStroke(1.dp, if (color == RiseColors.Text) RiseColors.Dim.copy(alpha = 0.8f) else color.copy(alpha = 0.7f)),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
-    ) { Text(text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
-/** A circular progress ring with content in the middle. */
+/** A thin ring that fills with [color]; the number sits inside in Marcellus. */
 @Composable
 fun Ring(
     progress: Float,
@@ -197,14 +262,11 @@ fun Ring(
 ) {
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
-            val w = stroke.toPx()
+            val w = (stroke * 0.5f).coerceAtLeast(2.5.dp).toPx()
             val arcSize = Size(this.size.width - w, this.size.height - w)
             val topLeft = Offset(w / 2, w / 2)
-            drawArc(Color.White.copy(alpha = 0.10f), 0f, 360f, false, topLeft, arcSize, style = Stroke(w))
-            drawArc(
-                color, -90f, 360f * progress.coerceIn(0f, 1f), false, topLeft, arcSize,
-                style = Stroke(w, cap = StrokeCap.Round),
-            )
+            drawArc(RiseColors.Text.copy(alpha = 0.14f), 0f, 360f, false, topLeft, arcSize, style = Stroke(1.dp.toPx()))
+            drawArc(color, -90f, 360f * progress.coerceIn(0f, 1f), false, topLeft, arcSize, style = Stroke(w, cap = StrokeCap.Butt))
         }
         content()
     }
@@ -212,16 +274,21 @@ fun Ring(
 
 @Composable
 fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    val (icon, label) = splitEmoji(title)
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(2.dp))
             .clickable(enabled = enabled) { onChange(!checked) }
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = if (enabled) RiseColors.Gold else RiseColors.Muted, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+        }
         Column(Modifier.weight(1f)) {
-            Text(title, color = if (enabled) RiseColors.Text else RiseColors.Muted, style = MaterialTheme.typography.bodyLarge)
+            Text(label, color = if (enabled) RiseColors.Text else RiseColors.Muted, style = MaterialTheme.typography.bodyLarge)
             if (subtitle != null) Text(subtitle, color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.width(10.dp))
@@ -231,9 +298,11 @@ fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boo
             enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedTrackColor = RiseColors.Gold,
-                checkedThumbColor = RiseColors.Night,
-                uncheckedTrackColor = RiseColors.CardHigh,
+                checkedThumbColor = RiseColors.NightDeep,
+                checkedBorderColor = RiseColors.Gold,
+                uncheckedTrackColor = RiseColors.NightDeep,
                 uncheckedThumbColor = RiseColors.Dim,
+                uncheckedBorderColor = RiseColors.Dim.copy(alpha = 0.6f),
             ),
         )
     }
@@ -241,35 +310,55 @@ fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boo
 
 @Composable
 fun Stepper(label: String, value: Int, onChange: (Int) -> Unit, range: IntRange, step: Int = 1, display: (Int) -> String = { it.toString() }) {
+    val (icon, text) = splitEmoji(label)
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+        }
+        Text(text, color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         RoundIconText("−", enabled = value - step >= range.first) { onChange((value - step).coerceIn(range)) }
         Text(
             display(value),
             color = RiseColors.Gold,
-            fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
+            style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
+            maxLines = 1,
             modifier = Modifier.width(64.dp),
         )
         RoundIconText("+", enabled = value + step <= range.last) { onChange((value + step).coerceIn(range)) }
     }
 }
 
+/** A small square stone button for − and +. */
 @Composable
 fun RoundIconText(symbol: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val icon = when (symbol) {
+        "−", "-" -> RiseIcons.Minus
+        "+" -> RiseIcons.Plus
+        "‹" -> RiseIcons.Back
+        "›" -> RiseIcons.Forward
+        else -> null
+    }
     Box(
         Modifier
-            .size(38.dp)
-            .clip(CircleShape)
-            .background(if (enabled) RiseColors.CardHigh else RiseColors.Card)
-            .border(1.dp, RiseColors.Stroke, CircleShape)
-            .clickable(enabled = enabled, onClick = onClick),
+            .size(40.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(RiseColors.NightDeep)
+            .border(1.dp, if (enabled) RiseColors.Dim.copy(alpha = 0.6f) else RiseColors.Stroke, RoundedCornerShape(2.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .semantics { if (icon != null) contentDescription = symbol },
         contentAlignment = Alignment.Center,
-    ) { Text(symbol, color = if (enabled) RiseColors.Text else RiseColors.Muted, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = if (enabled) RiseColors.Text else RiseColors.Muted, modifier = Modifier.size(18.dp))
+        } else {
+            Text(symbol, color = if (enabled) RiseColors.Text else RiseColors.Muted, fontSize = 20.sp)
+        }
+    }
 }
 
-/** Pill-shaped single choice. */
+/** Single choice as a row of stone tabs; the chosen one is lit. */
 @Composable
 fun <T> Choices(options: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -278,16 +367,17 @@ fun <T> Choices(options: List<T>, selected: T, label: @Composable (T) -> String,
             Box(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (on) RiseColors.Gold else RiseColors.CardHigh)
-                    .border(1.dp, if (on) RiseColors.Gold else RiseColors.Stroke, RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(if (on) RiseColors.Gold else RiseColors.NightDeep)
+                    .border(1.dp, if (on) RiseColors.Gold else RiseColors.Dim.copy(alpha = 0.45f), RoundedCornerShape(2.dp))
                     .clickable { onSelect(o) }
                     .padding(vertical = 12.dp, horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label(o),
-                    color = if (on) RiseColors.Night else RiseColors.Text,
+                    color = if (on) RiseColors.NightDeep else RiseColors.Text,
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
@@ -297,45 +387,43 @@ fun <T> Choices(options: List<T>, selected: T, label: @Composable (T) -> String,
     }
 }
 
+/** A flat gold line on a faint marble track. */
 @Composable
-fun ProgressBar(progress: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 8.dp) {
+fun ProgressBar(progress: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 4.dp) {
     Box(
         modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(50))
-            .background(Color.White.copy(alpha = 0.12f)),
+            .background(RiseColors.Text.copy(alpha = 0.14f)),
     ) {
         Box(
             Modifier
                 .fillMaxWidth(progress.coerceIn(0f, 1f))
                 .height(height)
-                .clip(RoundedCornerShape(50))
                 .background(color),
         )
     }
 }
 
-/** Twinkling stars for night cards. Positions are fixed so they don't jump on recomposition. */
+/** A few small marble stars, fixed in place, for night panels. */
 @Composable
-fun Stars(modifier: Modifier = Modifier, count: Int = 14) {
-    // Upper right only: clear of the pills on top, the big countdown on the left and the text lines below.
-    val stars = remember { val r = Random(7); List(count) { Triple(0.64f + r.nextFloat() * 0.34f, 0.12f + r.nextFloat() * 0.5f, 0.6f + r.nextFloat() * 1.6f) } }
+fun Stars(modifier: Modifier = Modifier, count: Int = 9) {
+    val stars = remember { val r = Random(7); List(count) { Triple(0.66f + r.nextFloat() * 0.3f, 0.1f + r.nextFloat() * 0.5f, 1.6f + r.nextFloat() * 1.8f) } }
     Canvas(modifier) {
         stars.forEach { (x, y, s) ->
-            drawCircle(Color.White.copy(alpha = 0.45f), radius = s.dp.toPx(), center = Offset(x * size.width, y * size.height))
+            drawPath(starPath(x * size.width, y * size.height, s.dp.toPx(), s.dp.toPx() * 0.45f, points = 4), RiseColors.Text.copy(alpha = 0.5f))
         }
     }
 }
 
-/** A short burst of falling confetti for celebrations. */
+/** A short shower of gold stars and marble diamonds for celebrations. */
 @Composable
 fun Confetti(modifier: Modifier = Modifier) {
-    val colors = listOf(RiseColors.Gold, RiseColors.Dawn, RiseColors.Mint, RiseColors.Sky, RiseColors.Rose, Color.White)
+    val colors = listOf(RiseColors.Gold, RiseColors.Gold, RiseColors.Text, RiseColors.Mint)
     val parts = remember {
         val r = Random(System.nanoTime())
-        List(70) {
-            floatArrayOf(r.nextFloat(), -r.nextFloat() * 0.5f, 0.6f + r.nextFloat() * 0.9f, r.nextFloat() * 6f, r.nextFloat() * 360f, r.nextInt(colors.size).toFloat())
+        List(56) {
+            floatArrayOf(r.nextFloat(), -r.nextFloat() * 0.5f, 0.6f + r.nextFloat() * 0.9f, r.nextFloat() * 6f, r.nextFloat() * 360f, r.nextInt(colors.size).toFloat(), r.nextFloat())
         }
     }
     val t = remember { Animatable(0f) }
@@ -344,56 +432,59 @@ fun Confetti(modifier: Modifier = Modifier) {
         val time = t.value
         if (time >= 1f) return@Canvas
         parts.forEach { p ->
-            val x = p[0] * size.width + sin(time * 10f + p[3]) * 18.dp.toPx()
+            val x = p[0] * size.width + sin(time * 8f + p[3]) * 14.dp.toPx()
             val y = (p[1] + time * p[2] * 1.4f) * size.height
             val c = colors[p[5].toInt()].copy(alpha = (1f - time).coerceIn(0f, 1f))
-            rotate(p[4] + time * 360f, Offset(x, y)) {
-                drawRect(c, topLeft = Offset(x - 5.dp.toPx(), y - 3.dp.toPx()), size = Size(10.dp.toPx(), 6.dp.toPx()))
+            val s = (3f + p[6] * 3f).dp.toPx()
+            rotate(p[4] + time * 120f, Offset(x, y)) {
+                if (p[6] > 0.45f) drawPath(starPath(x, y, s, s * 0.766f), c) else drawPath(diamondPath(Offset(x, y), s * 0.8f), c)
             }
         }
     }
 }
 
+/** The line icon for an emoji, in a small framed tile. */
 @Composable
 fun EmojiBadge(emoji: String, size: Dp = 44.dp, bg: Color = RiseColors.CardHigh) {
-    Box(Modifier.size(size).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
-        Text(emoji, fontSize = (size.value * 0.48f).sp)
-    }
+    IconTile(glyph(emoji), size = size, tint = RiseColors.Gold)
 }
 
+/** A small framed label, like a cartouche. */
 @Composable
-fun Pill(text: String, color: Color = RiseColors.Gold, bg: Color = color.copy(alpha = 0.16f)) {
+fun Pill(text: String, color: Color = RiseColors.Gold, bg: Color = color.copy(alpha = 0.1f)) {
     Text(
         text,
         color = color,
         style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 10.dp, vertical = 4.dp),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .clip(RoundedCornerShape(2.dp))
+            .background(bg)
+            .border(1.dp, color.copy(alpha = 0.5f), RoundedCornerShape(2.dp))
+            .padding(horizontal = 9.dp, vertical = 3.dp),
     )
 }
 
 // ------------------------------------------------------------- v2 components
 
-/** Large title at the top of each tab, with an optional line under it and actions on the right. */
+/** The top of each tab: the date as a gold inscription band, then the title cut in Marcellus. */
 @Composable
 fun TabHeader(title: String, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
         Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 6.dp),
+            .padding(start = 20.dp, end = 6.dp, top = 10.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            if (subtitle != null) {
-                Text(subtitle, color = RiseColors.Dim, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            if (subtitle != null) Eyebrow(subtitle)
             // A greeting with a long name steps down a size and may wrap, instead of being cut off.
             Text(
                 title,
                 color = RiseColors.Text,
-                style = if (title.length > 20) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                style = if (title.length > 22) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -402,87 +493,85 @@ fun TabHeader(title: String, subtitle: String? = null, actions: @Composable RowS
     }
 }
 
-/** A round icon button with a soft background. */
+/** A plain line icon with a full-size touch target. */
 @Composable
-fun IconAction(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, tint: Color = RiseColors.Text, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .padding(horizontal = 4.dp)
-            .size(42.dp)
-            .clip(CircleShape)
-            .background(RiseColors.CardHigh)
-            .border(1.dp, RiseColors.Stroke, CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(20.dp)) }
+fun IconAction(icon: ImageVector, description: String, tint: Color = RiseColors.Dim, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(46.dp)) {
+        Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(23.dp))
+    }
 }
 
-/** A selectable pill for filters and categories. */
+/** A selectable tab for filters and categories. */
 @Composable
 fun TagChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Text(
         text,
-        color = if (selected) RiseColors.Night else RiseColors.Text,
+        color = if (selected) RiseColors.NightDeep else RiseColors.Text,
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
         style = MaterialTheme.typography.labelLarge,
         maxLines = 1,
         modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) RiseColors.Gold else RiseColors.CardHigh)
-            .border(1.dp, if (selected) RiseColors.Gold else RiseColors.Stroke, RoundedCornerShape(50))
+            .clip(RoundedCornerShape(2.dp))
+            .background(if (selected) RiseColors.Gold else RiseColors.NightDeep)
+            .border(1.dp, if (selected) RiseColors.Gold else RiseColors.Dim.copy(alpha = 0.45f), RoundedCornerShape(2.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     )
 }
 
-/** A small number tile: emoji, big value, label. */
+/** A small number tile: line icon, the value in Marcellus, a label. */
 @Composable
 fun StatTile(emoji: String, value: String, label: String, modifier: Modifier = Modifier, accent: Color = RiseColors.Text) {
     Column(
         modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(RiseColors.CardHigh)
-            .border(1.dp, RiseColors.Stroke, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(2.dp))
+            .background(RiseColors.NightDeep)
+            .border(1.dp, RiseColors.Stroke, RoundedCornerShape(2.dp))
             .padding(vertical = 12.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(emoji, fontSize = 20.sp)
-        Text(value, color = accent, fontWeight = FontWeight.Bold, fontSize = 20.sp, maxLines = 1)
+        Icon(glyph(emoji), contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(value, color = accent, style = MaterialTheme.typography.titleLarge, fontFamily = Marcellus, maxLines = 1)
         Text(label, color = RiseColors.Dim, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 
-/** A badge medal: a scalloped rim in the tier's colour around the badge emoji. Grey and dimmed when locked. */
+/** A badge medal: an eight-point star in the tier's colour. Faint and dark when locked. */
 @Composable
 fun Medal(emoji: String, tierColor: Color?, modifier: Modifier = Modifier, size: Dp = 64.dp) {
-    val rim = tierColor ?: Color(0xFF3B4170)
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(size)) {
-            val r = this.size.minDimension / 2f
-            val c = Offset(this.size.width / 2f, this.size.height / 2f)
-            val points = 20
-            val path = androidx.compose.ui.graphics.Path()
-            for (i in 0 until points * 2) {
-                val a = Math.PI * i / points
-                val rr = if (i % 2 == 0) r else r * 0.9f
-                val x = c.x + (rr * kotlin.math.cos(a)).toFloat()
-                val y = c.y + (rr * kotlin.math.sin(a)).toFloat()
-                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
-            path.close()
-            drawPath(path, rim)
-            drawCircle(
-                Brush.radialGradient(listOf(Color(0xFF3A2E7A), Color(0xFF120E33)), center = Offset(c.x - r * 0.3f, c.y - r * 0.3f), radius = r * 1.2f),
-                radius = r * 0.78f, center = c,
-            )
-            drawCircle(rim, radius = r * 0.78f, center = c, style = Stroke(r * 0.05f))
-        }
-        Text(emoji, fontSize = (size.value * 0.36f).sp, color = if (tierColor == null) Color.White.copy(alpha = 0.35f) else Color.White)
-    }
+    Medallion(glyph(emoji), tierColor, modifier, size)
 }
 
 /** A short line of supporting text under a card title. */
 @Composable
 fun Hint(text: String, modifier: Modifier = Modifier, color: Color = RiseColors.Dim) {
     Text(text, color = color, style = MaterialTheme.typography.bodySmall, modifier = modifier)
+}
+
+/** A fine marble rule across the page. */
+@Composable
+fun PageRule(modifier: Modifier = Modifier, color: Color = RiseColors.Text.copy(alpha = 0.18f)) {
+    Box(modifier.fillMaxWidth().height(1.dp).background(color))
+}
+
+/** One line of text that steps its size down until it fits the width (countdowns in narrow arches). */
+@Composable
+fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, minSize: TextUnit = 24.sp) {
+    androidx.compose.foundation.text.BasicText(
+        text,
+        modifier,
+        style = style.copy(color = color),
+        maxLines = 1,
+        softWrap = false,
+        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = minSize, maxFontSize = style.fontSize, stepSize = 1.sp),
+    )
+}
+
+private val leadingEmoji = Regex("^[\\x{2190}-\\x{21FF}\\x{2300}-\\x{23FF}\\x{2460}-\\x{27BF}\\x{2B00}-\\x{2BFF}\\x{1F000}-\\x{1FAFF}\\x{FE0F}\\x{200D}]+\\s*")
+
+/** Splits a leading emoji off a label (the data and strings keep them for notifications); the UI draws it as a line icon. */
+fun splitEmoji(label: String): Pair<ImageVector?, String> {
+    val m = leadingEmoji.find(label) ?: return null to label
+    return glyph(m.value) to label.substring(m.range.last + 1)
 }

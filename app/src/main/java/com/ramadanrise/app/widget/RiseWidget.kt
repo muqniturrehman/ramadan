@@ -103,23 +103,23 @@ class RiseWidget : AppWidgetProvider() {
                     val streak = log.streak(lastDay)
                     v.setTextViewText(
                         R.id.w_footer,
-                        if (streak > 0) t("🔥 $streak-day streak · ${log.fastedCount} fasts", "🔥 $streak دن کا تسلسل · ${log.fastedCount} روزے")
-                        else t("✨ Every fast counts. Keep rising!", "✨ ہر روزہ قیمتی ہے۔ بلند ہوتے رہیں!"),
+                        if (streak > 0) t("$streak-day streak · ${log.fastedCount} fasts", "$streak دن کا تسلسل · ${log.fastedCount} روزے")
+                        else t("Every fast counts. Keep rising!", "ہر روزہ قیمتی ہے۔ بلند ہوتے رہیں!"),
                     )
                 }
                 PhaseKind.CHAND_RAAT -> {
-                    v.setTextViewText(R.id.w_title, t("Chand Raat 🌙", "چاند رات 🌙"))
+                    v.setTextViewText(R.id.w_title, t("Chand Raat", "چاند رات"))
                     bigText(t("Eid Mubarak", "عید مبارک"))
                     v.setTextViewText(R.id.w_label, t("Eid ul-Fitr is expected tomorrow", "عید الفطر متوقع طور پر کل"))
-                    v.setTextViewText(R.id.w_footer, t("🏆 ${log.fastedCount} fasts kept", "🏆 ${log.fastedCount} روزے مکمل"))
+                    v.setTextViewText(R.id.w_footer, t("${log.fastedCount} fasts kept", "${log.fastedCount} روزے مکمل"))
                 }
                 PhaseKind.AFTER_RAMADAN -> {
                     val next = RamadanCalendar.next(period, s)
                     val days = next.daysUntilStart(now.toLocalDate())
-                    v.setTextViewText(R.id.w_title, t("Eid Mubarak 🎉", "عید مبارک 🎉"))
+                    v.setTextViewText(R.id.w_title, t("Eid Mubarak", "عید مبارک"))
                     bigText(t("$days days", "$days دن"))
                     v.setTextViewText(R.id.w_label, t("until Ramadan ${next.hijriYear}", "رمضان ${next.hijriYear} تک"))
-                    v.setTextViewText(R.id.w_footer, t("🏆 ${log.fastedCount} fasts this Ramadan", "🏆 اس رمضان ${log.fastedCount} روزے"))
+                    v.setTextViewText(R.id.w_footer, t("${log.fastedCount} fasts this Ramadan", "اس رمضان ${log.fastedCount} روزے"))
                 }
             }
             return v

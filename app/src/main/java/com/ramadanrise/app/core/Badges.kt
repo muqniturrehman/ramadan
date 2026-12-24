@@ -2,10 +2,10 @@ package com.ramadanrise.app.core
 
 /** Badge levels. Every badge has four thresholds, one per tier. */
 enum class Tier(val label: Tx, val argb: Long) {
-    BRONZE(Tx("Bronze", "کانسی"), 0xFFE0A070),
-    SILVER(Tx("Silver", "چاندی"), 0xFFC9D3EA),
-    GOLD(Tx("Gold", "سونا"), 0xFFF5C451),
-    DIAMOND(Tx("Diamond", "ہیرا"), 0xFF8BE3FF),
+    BRONZE(Tx("Bronze", "کانسی"), 0xFFC98A5E),
+    SILVER(Tx("Silver", "چاندی"), 0xFFD4D7DD),
+    GOLD(Tx("Gold", "سونا"), 0xFFE0B15A),
+    DIAMOND(Tx("Diamond", "ہیرا"), 0xFF9FD3CC),
 }
 
 /** What badges and certificates are measured on: this Ramadan's log plus lifetime prayers and duas. */

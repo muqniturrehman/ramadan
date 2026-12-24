@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -96,9 +97,8 @@ fun OnboardingScreen() {
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(5.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(if (i <= step) RiseColors.Gold else RiseColors.CardHigh),
+                        .height(3.dp)
+                        .background(if (i <= step) RiseColors.Gold else RiseColors.Text.copy(alpha = 0.18f)),
                 )
             }
         }
@@ -143,13 +143,14 @@ private fun WelcomeStep(lang: Lang) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.size(150.dp).clip(RoundedCornerShape(40.dp)).background(RiseColors.dayHero), contentAlignment = Alignment.Center) {
-            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(150.dp))
+        ArchHero(Modifier.widthIn(max = 340.dp), moonAge = 3f) {
+            Text(L("Ramadan Rise", "رمضان رائز"), style = MaterialTheme.typography.headlineMedium, color = RiseColors.Text, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(6.dp))
+            Fleuron(width = 96.dp)
+            Spacer(Modifier.height(8.dp))
+            Text(L("Rise for Sehri. Rise in Iman.", "سحری کے لیے اٹھیں، ایمان میں بلند ہوں۔"), color = RiseColors.Gold, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.height(24.dp))
-        Text(L("Ramadan Rise", "رمضان رائز"), style = MaterialTheme.typography.displaySmall, color = RiseColors.Text, fontWeight = FontWeight.Bold)
-        Text(L("Rise for Sehri. Rise in Iman.", "سحری کے لیے اٹھیں، ایمان میں بلند ہوں۔"), color = RiseColors.Gold, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(20.dp))
         Text(
             L(
                 "Accurate Sehri & Iftar times, a Sehri alarm that really wakes you, daily motivation, streaks and badges — so this becomes your best Ramadan yet.",
@@ -158,7 +159,7 @@ private fun WelcomeStep(lang: Lang) {
             color = RiseColors.Dim, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(28.dp))
-        Text(L("Choose your language", "اپنی زبان منتخب کریں"), color = RiseColors.Text, fontWeight = FontWeight.SemiBold)
+        Eyebrow(L("Choose your language", "اپنی زبان منتخب کریں"), color = RiseColors.Dim)
         Spacer(Modifier.height(10.dp))
         Choices(listOf(Lang.EN, Lang.UR), lang, { if (it == Lang.EN) "English" else "اردو" }, { l -> Repo.updateSettings { it.copy(lang = l) } })
     }
@@ -204,9 +205,9 @@ fun CityList(modifier: Modifier = Modifier, onPicked: () -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(3.dp))
                 .background(RiseColors.Gold.copy(alpha = 0.14f))
-                .border(1.dp, RiseColors.Gold.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                .border(1.dp, RiseColors.Gold.copy(alpha = 0.5f), RoundedCornerShape(3.dp))
                 .clickable { if (Locator.hasPermission(ctx)) locate() else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -236,7 +237,7 @@ fun CityList(modifier: Modifier = Modifier, onPicked: () -> Unit) {
             singleLine = true,
             leadingIcon = { Icon(Icons.Filled.Search, null, tint = RiseColors.Dim) },
             placeholder = { Text(L("Search city (Lahore, Karachi, London…)", "شہر تلاش کریں (لاہور، کراچی…)")) },
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(3.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = RiseColors.Gold,
                 unfocusedBorderColor = RiseColors.Stroke,
@@ -262,7 +263,7 @@ private fun CityRow(city: City, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(3.dp))
             .background(if (selected) RiseColors.Gold.copy(alpha = 0.14f) else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
@@ -284,12 +285,13 @@ private fun FiqhStep(fiqh: Fiqh) {
             Fiqh.entries.forEach { f ->
                 val on = f == fiqh
                 RiseCard(
-                    brush = if (on) RiseColors.prepHero else null,
+                    tone = if (on) Tone.Lit else Tone.Panel,
+                    border = if (on) RiseColors.Gold else null,
                     onClick = { Repo.updateSettings { it.copy(fiqh = f) } },
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(f.label.str(), style = MaterialTheme.typography.titleLarge, color = RiseColors.Text, modifier = Modifier.weight(1f))
-                        if (on) Icon(Icons.Filled.Check, null, tint = RiseColors.Gold)
+                        if (on) Icon(RiseIcons.Check, null, tint = RiseColors.Gold)
                     }
                     Text(f.note.str(), color = RiseColors.Dim)
                 }
@@ -324,7 +326,11 @@ fun GoalsEditor(modifier: Modifier = Modifier) {
             display = { if (it == 0) tenJuz else "$it" },
         )
         Stepper("🌙 " + L("Taraweeh nights", "تراویح کی راتیں"), g.taraweeh, { v -> set { it.copy(taraweeh = v) } }, 0..30)
-        Text("📿 " + L("Daily dhikr", "روزانہ ذکر"), color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
+        Row(Modifier.padding(top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(RiseIcons.Beads, contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(L("Daily dhikr", "روزانہ ذکر"), color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge)
+        }
         Choices(listOf(33, 100, 300, 1000), g.dhikrDaily, { "$it" }, { v -> set { it.copy(dhikrDaily = v) } })
         Spacer(Modifier.height(6.dp))
         Stepper("🤲 " + L("Charity days", "صدقے کے دن"), g.charityDays, { v -> set { it.copy(charityDays = v) } }, 0..30)
@@ -417,10 +423,15 @@ fun PermissionsPanel(modifier: Modifier = Modifier) {
 @Composable
 fun PermissionRow(title: String, why: String, ok: Boolean, onFix: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(if (ok) "✅" else "⚠️", fontSize = 20.sp)
-        Spacer(Modifier.width(10.dp))
+        Icon(
+            if (ok) RiseIcons.Check else RiseIcons.Warning,
+            contentDescription = if (ok) L("Allowed", "اجازت ہے") else L("Needs permission", "اجازت درکار"),
+            tint = if (ok) RiseColors.Mint else RiseColors.Dawn,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = RiseColors.Text, fontWeight = FontWeight.SemiBold)
+            Text(title, color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             Text(why, color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
         }
         if (!ok) {
@@ -428,7 +439,7 @@ fun PermissionRow(title: String, why: String, ok: Boolean, onFix: () -> Unit) {
                 L("Allow", "اجازت دیں"),
                 color = RiseColors.Night,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(RiseColors.Gold).clickable(onClick = onFix).padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.clip(RoundedCornerShape(3.dp)).background(RiseColors.Gold).clickable(onClick = onFix).padding(horizontal = 14.dp, vertical = 8.dp),
             )
         }
     }

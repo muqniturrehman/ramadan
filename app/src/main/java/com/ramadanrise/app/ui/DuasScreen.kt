@@ -7,6 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import com.ramadanrise.app.core.Lang
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.em
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -87,14 +93,14 @@ fun DuasScreen() {
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { TagChip(L("All", "سب"), filter == -1, { filter = -1 }) }
-                    item { TagChip(L("❤️ Saved", "❤️ محفوظ"), filter == -2, { filter = -2 }) }
-                    items(DuaCat.entries) { c -> TagChip(c.emoji + " " + c.label.str(), filter == c.ordinal, { filter = c.ordinal }) }
+                    item { TagChip(L("Saved", "محفوظ"), filter == -2, { filter = -2 }) }
+                    items(DuaCat.entries) { c -> TagChip(c.label.str(), filter == c.ordinal, { filter = c.ordinal }) }
                 }
             }
             if (list.isEmpty()) {
                 item {
                     Hint(
-                        L("Tap ♡ on any dua to keep it here.", "کسی بھی دعا پر ♡ دبائیں تاکہ وہ یہاں محفوظ ہو جائے۔"),
+                        L("Tap the heart on any dua to keep it here.", "کسی بھی دعا پر دل کا نشان دبائیں تاکہ وہ یہاں محفوظ ہو جائے۔"),
                         Modifier.fillMaxWidth().padding(24.dp),
                     )
                 }
@@ -110,30 +116,30 @@ fun DuasScreen() {
 
 @Composable
 private fun DuaRow(d: Dua, fav: Boolean, count: Int, onClick: () -> Unit) {
-    RiseCard(onClick = onClick, padding = 14.dp) {
+    RiseCard(onClick = onClick, padding = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            EmojiBadge(d.cat.emoji, size = 40.dp)
+            IconTile(d.cat.icon, size = 40.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(d.title.str(), color = RiseColors.Text, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(d.title.str(), color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(d.cat.label.str() + if (count > 0) L(" · recited $count×", " · $count بار پڑھی") else "", color = RiseColors.Dim, style = MaterialTheme.typography.labelMedium)
             }
             IconButton(onClick = { Repo.toggleFavDua(d.id) }) {
                 Icon(
-                    if (fav) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription = L("Save", "محفوظ کریں"),
+                    if (fav) RiseIcons.HeartFilled else RiseIcons.Heart,
+                    contentDescription = if (fav) L("Saved", "محفوظ") else L("Save", "محفوظ کریں"),
                     tint = if (fav) RiseColors.Rose else RiseColors.Muted,
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
         d.virtue?.let {
             Spacer(Modifier.height(6.dp))
-            Text("✨ " + it.str(), color = RiseColors.Gold.copy(alpha = 0.95f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(it.str(), color = RiseColors.Gold.copy(alpha = 0.95f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
-
-/** One dua: Arabic, transliteration, meaning, virtue with its reference, when to read, and a counter. */
+/** One dua in a mihrab under a hanging lamp: Arabic, transliteration, meaning in both languages, its virtue and source. */
 @Composable
 fun DuaDetailScreen(id: String) {
     val d = Duas.byId(id) ?: Duas.all.first()
@@ -152,12 +158,19 @@ fun DuaDetailScreen(id: String) {
     val lang = LocalLang.current
 
     Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-        TopBar(d.cat.label.str(), onBack = { nav.pop() }) {
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().height(58.dp).padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { nav.pop() }) {
+                Icon(RiseIcons.Back, contentDescription = L("Back", "واپس"), tint = RiseColors.Text, modifier = Modifier.size(24.dp))
+            }
+            Eyebrow(if (isToday) L("Dua of the day", "آج کی دعا") else d.cat.label.str(), Modifier.weight(1f), align = TextAlign.Center)
             IconButton(onClick = { Repo.toggleFavDua(d.id) }) {
-                Icon(if (fav) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, L("Save", "محفوظ کریں"), tint = if (fav) RiseColors.Rose else RiseColors.Text)
+                Icon(if (fav) RiseIcons.HeartFilled else RiseIcons.Heart, if (fav) L("Saved", "محفوظ") else L("Save", "محفوظ کریں"), tint = if (fav) RiseColors.Rose else RiseColors.Text, modifier = Modifier.size(22.dp))
             }
             IconButton(onClick = { nav.open(Page.SHARE, "dua:${d.id}") }) {
-                Icon(Icons.Filled.Share, L("Share", "شیئر"), tint = RiseColors.Text)
+                Icon(RiseIcons.Share, L("Share", "شیئر"), tint = RiseColors.Text, modifier = Modifier.size(22.dp))
             }
         }
         LazyColumn(
@@ -166,45 +179,71 @@ fun DuaDetailScreen(id: String) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                RiseCard(brush = RiseColors.prepHero, padding = 20.dp) {
-                    if (isToday) Pill(L("🤲 Dua of the day", "🤲 آج کی دعا"))
-                    if (isToday) Spacer(Modifier.height(8.dp))
-                    Text(d.title.str(), color = RiseColors.Text, style = MaterialTheme.typography.titleLarge)
-                    Spacer(Modifier.height(14.dp))
-                    ArabicText(d.arabic, size = if (d.arabic.length > 220) 22 else 26)
-                    Spacer(Modifier.height(14.dp))
-                    Text(d.transliteration, color = RiseColors.Dim, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text(d.title.str(), color = RiseColors.Text, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
+            item {
+                ArchHero(lamp = true) {
+                    ArabicText(d.arabic, size = if (d.arabic.length > 220) 21 else if (d.arabic.length > 120) 23 else 26)
                     Spacer(Modifier.height(10.dp))
-                    Text(d.meaning.str(), color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Eyebrow(d.source.str(), align = TextAlign.Center)
+                }
+            }
+            item {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                    Text(d.transliteration, color = RiseColors.Dim, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AlegreyaSans, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, lineHeight = 1.35.em), textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(10.dp))
+                    Text(d.meaning.str(), color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                    // The other language too: Urdu readers often want the English, and English readers the Urdu.
+                    val other = if (lang == Lang.UR) d.meaning.en else d.meaning.ur
+                    if (other.isNotBlank() && other != d.meaning.str()) {
+                        Spacer(Modifier.height(6.dp))
+                        CompositionLocalProvider(LocalLayoutDirection provides if (lang == Lang.UR) LayoutDirection.Ltr else LayoutDirection.Rtl) {
+                            Text(
+                                other,
+                                color = RiseColors.Dim,
+                                style = if (lang == Lang.UR) MaterialTheme.typography.bodyMedium.copy(fontFamily = AlegreyaSans, lineHeight = 1.35.em)
+                                else MaterialTheme.typography.bodyMedium.copy(fontFamily = Gulzar, fontSize = 15.sp, lineHeight = 1.95.em),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
                 }
             }
             d.virtue?.let { v ->
                 item {
-                    InfoCard("✨", L("Virtue (fazilat)", "فضیلت"), v.str(), RiseColors.Gold)
+                    RiseCard(padding = 14.dp) {
+                        Eyebrow(L("Its virtue", "فضیلت"), Modifier.fillMaxWidth(), align = TextAlign.Center)
+                        Spacer(Modifier.height(4.dp))
+                        Text(v.str(), color = RiseColors.Text, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    }
                 }
             }
-            d.whenTo?.let { w -> item { InfoCard("🕐", L("When to read", "کب پڑھیں"), w.str(), RiseColors.Sky) } }
+            d.whenTo?.let { w -> item { InfoCard(RiseIcons.Alarm, L("When to read", "کب پڑھیں"), w.str(), RiseColors.Sky) } }
             item {
                 RiseCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("📖", fontSize = 20.sp)
-                        Spacer(Modifier.width(10.dp))
+                        Icon(RiseIcons.Book, contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(L("Source", "حوالہ"), color = RiseColors.Dim, style = MaterialTheme.typography.labelLarge)
-                            Text(d.source.str(), color = RiseColors.Text)
+                            Text(d.source.str(), color = RiseColors.Text, style = MaterialTheme.typography.bodyMedium)
                         }
                         d.link?.let { url ->
-                            Text(
-                                L("Read ›", "پڑھیں ›"), color = RiseColors.Gold, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                            Row(
+                                Modifier.clip(RoundedCornerShape(2.dp)).clickable {
                                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                                 }.padding(8.dp),
-                            )
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(L("Read", "پڑھیں"), color = RiseColors.Gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                Icon(RiseIcons.Forward, contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(16.dp))
+                            }
                         }
                     }
                     d.note?.let {
                         Spacer(Modifier.height(8.dp))
-                        Text("ℹ️ " + it.str(), color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
+                        Text(it.str(), color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -216,7 +255,7 @@ fun DuaDetailScreen(id: String) {
                 val doneToday = isToday && book.has(today, Habit.DUA)
                 Text(
                     when {
-                        doneToday -> L("✓ Recited today · $total× in total", "✓ آج پڑھ لی · کل $total بار")
+                        doneToday -> L("Recited today · $total× in total", "آج پڑھ لی · کل $total بار")
                         total > 0 -> L("Recited $total× in total", "کل $total بار پڑھی")
                         else -> L("Recite it now and log it — it counts towards your dua badges.", "ابھی پڑھیں اور درج کریں — یہ آپ کے دعا بیجز میں شمار ہوگی۔")
                     },
@@ -231,26 +270,26 @@ fun DuaDetailScreen(id: String) {
                     ctx,
                     buildString {
                         append(d.title.get(lang)).append("\n\n").append(d.arabic).append("\n\n").append(d.transliteration).append("\n\n").append(d.meaning.get(lang))
-                        d.virtue?.let { append("\n\n✨ ").append(it.get(lang)) }
+                        d.virtue?.let { append("\n\n").append(it.get(lang)) }
                         append("\n— ").append(d.source.get(lang))
                     },
                 )
-            }, Modifier.weight(1f))
-            GoldButton(L("I recited it ✓", "میں نے پڑھ لی ✓"), {
+            }, Modifier.weight(1f), icon = RiseIcons.Share)
+            GoldButton(L("I recited it", "میں نے پڑھ لی"), {
                 view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 nav.celebrate(Repo.reciteDua(d.id, today))
                 tally = 0
-            }, Modifier.weight(1.6f))
+            }, Modifier.weight(1.6f), icon = RiseIcons.Check)
         }
     }
 }
 
 @Composable
-private fun InfoCard(emoji: String, title: String, body: String, accent: Color) {
+private fun InfoCard(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, body: String, accent: Color) {
     RiseCard {
         Row {
-            Text(emoji, fontSize = 20.sp)
-            Spacer(Modifier.width(10.dp))
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
             Column {
                 Text(title, color = accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(2.dp))
@@ -259,27 +298,25 @@ private fun InfoCard(emoji: String, title: String, body: String, accent: Color) 
         }
     }
 }
-
-/** Tap-to-count for adhkar said several times (33, 100...). */
 @Composable
 private fun Counter(target: Int, value: Int, onTap: () -> Unit, onReset: () -> Unit) {
     val progress by animateFloatAsState((value % (target + 1)) / target.toFloat(), label = "count")
     RiseCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(L("Count as you recite", "پڑھتے ہوئے گنیں"), color = RiseColors.Text, fontWeight = FontWeight.SemiBold)
+                Text(L("Count as you recite", "پڑھتے ہوئے گنیں"), color = RiseColors.Text, style = MaterialTheme.typography.titleMedium)
                 Hint(L("Recite $target times. Tap the circle each time.", "$target بار پڑھیں۔ ہر بار دائرہ دبائیں۔"))
                 if (value > 0) {
-                    Text(L("Reset", "دوبارہ"), color = RiseColors.Gold, modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onReset).padding(4.dp))
+                    Text(L("Reset", "دوبارہ"), color = RiseColors.Gold, modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(3.dp)).clickable(onClick = onReset).padding(4.dp))
                 }
             }
             Box(
-                Modifier.size(96.dp).clip(CircleShape).background(RiseColors.CardHigh).border(1.dp, RiseColors.Stroke, CircleShape).clickable(onClick = onTap),
+                Modifier.size(96.dp).clip(CircleShape).background(RiseColors.NightDeep).clickable(onClick = onTap),
                 contentAlignment = Alignment.Center,
             ) {
                 Ring(if (value >= target) 1f else progress, if (value >= target) RiseColors.Mint else RiseColors.Gold, size = 96.dp, stroke = 7.dp) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("$value", color = RiseColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Text("$value", color = RiseColors.Text, style = CountdownStyle.copy(fontSize = 28.sp))
                         Text("/ $target", color = RiseColors.Dim, style = MaterialTheme.typography.labelSmall)
                     }
                 }

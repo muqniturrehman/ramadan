@@ -6,6 +6,14 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -138,6 +143,7 @@ fun RiseRoot(
         DeepLink.pending.value = null
     }
 
+    RiseTheme(settings.lang) {
     CompositionLocalProvider(
         LocalLang provides settings.lang,
         LocalIs24 provides is24,
@@ -145,7 +151,7 @@ fun RiseRoot(
         LocalNav provides nav,
         LocalLayoutDirection provides if (settings.lang == Lang.UR) LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) {
-        Box(Modifier.fillMaxSize().background(RiseColors.background)) {
+        Box(Modifier.fillMaxSize().background(RiseColors.Night)) {
             if (!settings.onboardingDone) {
                 OnboardingScreen()
                 return@Box
@@ -193,72 +199,101 @@ fun RiseRoot(
             celebration?.let { c -> CelebrationDialog(c) { celebration = null } }
         }
     }
+    }
 }
 
+/** The tab bar: a dark stone band under a marble and a gold rule; the open tab is lit gold with a small diamond. */
 @Composable
 private fun RiseNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    NavigationBar(containerColor = RiseColors.NightDeep, tonalElevation = 0.dp) {
-        val items = listOf(
-            Triple(Tab.TODAY, RiseIcons.Crescent, L("Today", "آج")),
-            Triple(Tab.PRAYERS, RiseIcons.Mosque, L("Prayers", "نماز")),
-            Triple(Tab.DUAS, RiseIcons.Book, L("Duas", "دعائیں")),
-            Triple(Tab.JOURNEY, RiseIcons.Medal, L("Journey", "سفر")),
-            Triple(Tab.MORE, RiseIcons.Grid, L("More", "مزید")),
-        )
-        items.forEach { (t, icon, label) ->
-            NavigationBarItem(
-                selected = selected == t,
-                onClick = { onSelect(t) },
-                icon = { Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp)) },
-                label = { Text(label, maxLines = 1, fontWeight = if (selected == t) FontWeight.Bold else FontWeight.Medium) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = RiseColors.Night,
-                    selectedTextColor = RiseColors.Gold,
-                    indicatorColor = RiseColors.Gold,
-                    unselectedIconColor = RiseColors.Dim,
-                    unselectedTextColor = RiseColors.Dim,
-                ),
-            )
+    val items = listOf(
+        Triple(Tab.TODAY, RiseIcons.Crescent, L("Today", "آج")),
+        Triple(Tab.PRAYERS, RiseIcons.Dome, L("Prayers", "نماز")),
+        Triple(Tab.DUAS, RiseIcons.Book, L("Duas", "دعائیں")),
+        Triple(Tab.JOURNEY, RiseIcons.Lamp, L("Journey", "سفر")),
+        Triple(Tab.MORE, RiseIcons.Dots, L("More", "مزید")),
+    )
+    Column(Modifier.fillMaxWidth().background(RiseColors.NightDeep)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(RiseColors.Text.copy(alpha = 0.32f)))
+        Spacer(Modifier.height(2.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(RiseColors.Gold.copy(alpha = 0.4f)))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .height(62.dp)
+                .selectableGroup(),
+        ) {
+            items.forEach { (t, icon, label) ->
+                val on = selected == t
+                val tint = if (on) RiseColors.Gold else RiseColors.Dim
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .selectable(selected = on, onClick = { onSelect(t) }, role = Role.Tab),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Canvas(Modifier.size(width = 10.dp, height = 7.dp)) {
+                        if (on) drawPath(diamondPath(Offset(size.width / 2, 0f), 3.5.dp.toPx()), RiseColors.Gold)
+                    }
+                    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(23.dp))
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        label,
+                        color = tint,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
 
+/** A celebration as a lit niche: an arched panel with the deed's icon in a medal, then the badges it unlocked. */
 @Composable
 fun CelebrationDialog(c: Celebration, onDismiss: () -> Unit) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    val scale by animateFloatAsState(if (shown) 1f else 0.4f, spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "pop")
+    val scale by animateFloatAsState(if (shown) 1f else 0.6f, spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "pop")
+    val arch = remember { ArchTopShape(rise = 46.dp) }
     Dialog(onDismissRequest = onDismiss) {
         Box(contentAlignment = Alignment.Center) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(if (c.big) RiseColors.eidHero else RiseColors.prepHero)
-                    .padding(24.dp),
+                    .clip(arch)
+                    .background(RiseColors.NightDeep)
+                    .border(1.5.dp, RiseColors.Gold.copy(alpha = if (c.big) 0.95f else 0.7f), arch)
+                    .padding(start = 22.dp, end = 22.dp, top = 30.dp, bottom = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(c.emoji, fontSize = 64.sp, modifier = Modifier.scale(scale))
-                Spacer(Modifier.height(8.dp))
-                Text(c.title.str(), style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                Text(c.message.str(), style = MaterialTheme.typography.bodyLarge, color = Color.White, textAlign = TextAlign.Center)
+                Medallion(glyph(c.emoji), RiseColors.Gold, Modifier.scale(scale), size = 76.dp)
+                Spacer(Modifier.height(10.dp))
+                Text(c.title.str(), style = MaterialTheme.typography.headlineSmall, color = RiseColors.Text, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(6.dp))
+                Text(c.message.str(), style = MaterialTheme.typography.bodyLarge, color = RiseColors.Dim, textAlign = TextAlign.Center)
                 if (c.streak > 1) {
                     Spacer(Modifier.height(12.dp))
-                    Pill(L("🔥 ${c.streak}-day streak", "🔥 ${c.streak} دن کا تسلسل"), color = Color.White, bg = Color.Black.copy(alpha = 0.25f))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(RiseIcons.Flame, contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(L("${c.streak}-day streak", "${c.streak} دن کا تسلسل"), color = RiseColors.Gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    }
                 }
                 c.badges.forEach { u ->
                     Spacer(Modifier.height(12.dp))
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.25f)).padding(12.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(2.dp)).background(RiseColors.Card).inlay(Color(u.tier.argb).copy(alpha = 0.55f), inset = 3.dp).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Medal(u.badge.emoji, Color(u.tier.argb), size = 52.dp)
+                        Medallion(u.badge.icon, Color(u.tier.argb), size = 50.dp)
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text(L("Badge unlocked · ", "بیج حاصل · ") + u.tier.label.str(), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
-                            Text(u.badge.title.str(), color = Color.White, fontWeight = FontWeight.SemiBold)
-                            Text(u.badge.measure.str(), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                            Text(L("Badge unlocked · ", "بیج حاصل · ") + u.tier.label.str(), color = Color(u.tier.argb), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                            Text(u.badge.title.str(), color = RiseColors.Text, style = MaterialTheme.typography.titleMedium)
+                            Text(u.badge.measure.str(), color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -269,7 +304,7 @@ fun CelebrationDialog(c: Celebration, onDismiss: () -> Unit) {
                         GhostButton(L("Share", "شیئر"), {
                             onDismiss()
                             nav.open(Page.SHARE, "badge:${u.badge.id}:${u.tier.ordinal}")
-                        }, color = Color.White)
+                        }, icon = RiseIcons.Share)
                     }
                     GoldButton(L("Keep rising", "آگے بڑھیں"), onDismiss)
                 }

@@ -13,19 +13,21 @@ import os
 import shutil
 import sys
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont  # noqa: F401
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, "app", "build", "screenshots")
 BUILT = os.path.join(ROOT, "app", "build", "store")
 OUT = os.path.join(ROOT, "store")
 
-NIGHT = (11, 16, 48)
-INDIGO = (43, 33, 96)
-DAWN = (229, 142, 58)
-GOLD = (245, 196, 81)
-WHITE = (240, 240, 255)
-DIM = (190, 192, 230)
+# The app's Sandstone palette (app/src/main/java/com/ramadanrise/app/ui/Theme.kt).
+NIGHT = (51, 22, 16)
+DEEP = (38, 16, 11)
+PANEL = (74, 33, 22)
+GOLD = (224, 177, 90)
+WHITE = (239, 230, 214)
+DIM = (205, 180, 160)
+FONTS = os.path.join(ROOT, "app", "src", "main", "res", "font")
 
 
 def font(names, size):
@@ -35,10 +37,10 @@ def font(names, size):
     sys.exit("Font not found: %s" % names)
 
 
-INTER_BOLD = ["/usr/share/fonts/opentype/inter/Inter-Bold.otf", "C:/Windows/Fonts/segoeuib.ttf"]
-INTER_MED = ["/usr/share/fonts/opentype/inter/Inter-Medium.otf", "C:/Windows/Fonts/segoeui.ttf"]
-NASKH_BOLD = ["/tmp/robolectric-nativeruntime-assets/fonts-*/fonts/NotoNaskhArabic-Bold.ttf", "C:/Windows/Fonts/arialbd.ttf"]
-NASKH = ["/tmp/robolectric-nativeruntime-assets/fonts-*/fonts/NotoNaskhArabic-Regular.ttf", "C:/Windows/Fonts/arial.ttf"]
+# The fonts bundled with the app (all SIL Open Font License).
+TITLE = [os.path.join(FONTS, "marcellus_regular.ttf")]
+BODY = [os.path.join(FONTS, "alegreya_sans_medium.ttf")]
+URDU = [os.path.join(FONTS, "gulzar_regular.ttf")]
 
 
 def gradient(w, h, stops):
@@ -58,10 +60,28 @@ def gradient(w, h, stops):
     return img
 
 
-def stars(img, pts, r=3):
+def star_points(cx, cy, outer, inner=None, n=8):
+    import math
+    inner = inner or outer * 0.7654
+    pts = []
+    for k in range(2 * n):
+        a = math.radians(-90 + k * 180 / n)
+        r = outer if k % 2 == 0 else inner
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
+
+
+def page(w, h, inset=30):
+    """Sandstone with a marble rule and a gold rule inset from the edge, and gold stars at the corners."""
+    img = Image.new("RGBA", (w, h), NIGHT + (255,))
     d = ImageDraw.Draw(img)
-    for x, y in pts:
-        d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, 150))
+    d.rectangle((inset, inset, w - inset, h - inset), outline=WHITE + (140,), width=3)
+    g = inset + 16
+    d.rectangle((g, g, w - g, h - g), outline=GOLD + (205,), width=2)
+    for x, y in ((g, g), (w - g, g), (g, h - g), (w - g, h - g)):
+        d.polygon(star_points(x, y, 15), fill=GOLD)
+        d.ellipse((x - 5, y - 5, x + 5, y + 5), fill=NIGHT)
+    return img
 
 
 def wrap(draw, text, fnt, max_w, rtl=False):
@@ -104,21 +124,20 @@ def phone(shot_path, width, show_h):
     shot = shot.crop((0, 0, width, min(shot.height, show_h)))
     bezel = 14
     frame = Image.new("RGBA", (width + 2 * bezel, shot.height + 2 * bezel), (0, 0, 0, 0))
-    ImageDraw.Draw(frame).rounded_rectangle((0, 0, frame.width - 1, frame.height + 80), 70, fill=(6, 8, 24, 255), outline=(90, 96, 150, 255), width=3)
+    ImageDraw.Draw(frame).rounded_rectangle((0, 0, frame.width - 1, frame.height + 80), 70, fill=DEEP + (255,), outline=WHITE + (150,), width=3)
     frame.alpha_composite(rounded(shot.convert("RGBA"), 56), (bezel, bezel))
     return frame
 
 
 def screenshot(name, shot, title, sub, rtl=False, card=False):
     W, H = 1080, 1920
-    bg = gradient(W, H, [(0, NIGHT), (0.55, INDIGO), (1, DAWN)]).convert("RGBA")
-    stars(bg, [(60, 60), (1020, 90), (40, 420), (1040, 380), (560, 40), (250, 70), (840, 55)])
+    bg = page(W, H)
     d = ImageDraw.Draw(bg)
-    tf = font(NASKH_BOLD if rtl else INTER_BOLD, 70 if rtl else 74)
-    sf = font(NASKH if rtl else INTER_MED, 38)
-    y = 110
-    y = centred_lines(d, wrap(d, title, tf, W - 140, rtl), tf, y, WHITE, W, 18 if rtl else 10, rtl)
-    y = centred_lines(d, wrap(d, sub, sf, W - 180, rtl), sf, y + 18, GOLD, W, 12, rtl)
+    tf = font(URDU if rtl else TITLE, 66 if rtl else 72)
+    sf = font(URDU if rtl else BODY, 36 if rtl else 40)
+    y = 120
+    y = centred_lines(d, wrap(d, title, tf, W - 160, rtl), tf, y, WHITE, W, 40 if rtl else 12, rtl)
+    y = centred_lines(d, wrap(d, sub, sf, W - 200, rtl), sf, y + 22, GOLD, W, 26 if rtl else 12, rtl)
     top = y + 70
     if card:
         img = Image.open(os.path.join(SHOTS, shot)).convert("RGB")
@@ -136,20 +155,15 @@ def screenshot(name, shot, title, sub, rtl=False, card=False):
 
 def feature_graphic(path):
     W, H = 1024, 500
-    bg = gradient(W, H, [(0, NIGHT), (0.6, INDIGO), (1, (122, 74, 82))]).convert("RGBA")
-    stars(bg, [(60, 50), (200, 420), (980, 60), (900, 430), (520, 40), (700, 460), (40, 300)], r=3)
-    # Warm glow behind the logo.
-    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse((60, 60, 440, 440), fill=(229, 142, 58, 70))
-    bg.alpha_composite(glow.filter(ImageFilter.GaussianBlur(60)))
-    logo = Image.open(os.path.join(BUILT, "logo-1024.png")).convert("RGBA").resize((560, 560), Image.LANCZOS)
-    bg.alpha_composite(logo, (-30, -30))
+    bg = page(W, H, inset=18)
+    logo = Image.open(os.path.join(BUILT, "logo-1024.png")).convert("RGBA").resize((520, 520), Image.LANCZOS)
+    bg.alpha_composite(logo, (-20, -10))
     d = ImageDraw.Draw(bg)
-    d.text((430, 124), "Ramadan Rise", font=font(INTER_BOLD, 78), fill=WHITE)
-    d.text((434, 230), "Rise for Sehri. Rise in Iman.", font=font(INTER_MED, 40), fill=GOLD)
-    small = font(INTER_MED, 28)
+    d.text((440, 120), "Ramadan Rise", font=font(TITLE, 76), fill=WHITE)
+    d.text((444, 226), "Rise for Sehri. Rise in Iman.", font=font(BODY, 40), fill=GOLD)
+    small = font(BODY, 28)
     for i, line in enumerate(["Prayer check-ins  ·  Sehri alarm", "Duas with virtues  ·  badges & stories"]):
-        d.text((436, 310 + i * 42), line, font=small, fill=DIM)
+        d.text((446, 306 + i * 42), line, font=small, fill=DIM)
     bg.convert("RGB").save(path, optimize=True)
 
 

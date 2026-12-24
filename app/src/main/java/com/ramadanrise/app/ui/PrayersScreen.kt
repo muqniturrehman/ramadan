@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -90,8 +91,8 @@ fun PrayersScreen() {
 
     Column(Modifier.fillMaxSize()) {
         TabHeader(L("Prayers", "نماز"), subtitle = "${cfg.city.name.str()} · ${cfg.method.label.str()}") {
-            IconAction(Icons.Filled.DateRange, L("Timetable", "نظام الاوقات")) { nav.push(Page.TIMETABLE) }
-            IconAction(Icons.Filled.Notifications, L("Prayer reminders", "نماز کی یاد دہانی")) { nav.push(Page.NOTIFICATIONS) }
+            IconAction(RiseIcons.Calendar, L("Timetable", "نظام الاوقات")) { nav.push(Page.TIMETABLE) }
+            IconAction(RiseIcons.Bell, L("Prayer reminders", "نماز کی یاد دہانی")) { nav.push(Page.NOTIFICATIONS) }
         }
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
@@ -113,8 +114,8 @@ fun PrayersScreen() {
             }
             item {
                 val (text, ref) = salahVirtues[(today.toEpochDay() % salahVirtues.size).toInt()]
-                RiseCard(brush = RiseColors.prepHero) {
-                    Text(L("✨ Why it matters", "✨ نماز کی اہمیت"), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
+                RiseCard(tone = Tone.Niche) {
+                    Eyebrow(L("Why it matters", "نماز کی اہمیت"))
                     Spacer(Modifier.height(6.dp))
                     Text(text.str(), color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge)
                     Text("— " + ref.str(), color = RiseColors.Dim, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
@@ -128,16 +129,16 @@ fun PrayersScreen() {
 fun ToolTile(emoji: String, label: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(3.dp))
             .background(RiseColors.Card)
-            .border(1.dp, RiseColors.Stroke, RoundedCornerShape(18.dp))
+            .inlay(RiseColors.Text.copy(alpha = 0.16f))
             .clickable(onClick = onClick)
             .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(emoji, fontSize = 24.sp)
-        Spacer(Modifier.height(4.dp))
-        Text(label, color = RiseColors.Text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Icon(glyph(emoji), contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(26.dp))
+        Spacer(Modifier.height(6.dp))
+        Text(label, color = RiseColors.Text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 
@@ -165,7 +166,7 @@ private fun DayLog(date: LocalDate, today: LocalDate, book: DayBook, onDate: (Lo
                         today.minusDays(1) -> L("Yesterday", "کل")
                         else -> Fmt.date(date, lang, "EEEE")
                     },
-                    color = RiseColors.Text, fontWeight = FontWeight.Bold,
+                    color = RiseColors.Text, style = MaterialTheme.typography.titleMedium,
                 )
                 Text(Fmt.date(date, lang, "d MMMM yyyy"), color = RiseColors.Dim, style = MaterialTheme.typography.labelMedium)
             }
@@ -176,7 +177,9 @@ private fun DayLog(date: LocalDate, today: LocalDate, book: DayBook, onDate: (Lo
             val salah = Salah.of(slot.key)
             if (salah == null) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("☀️  " + slot.key.label.str() + L(" · Fajr ends", " · فجر کا وقت ختم"), color = RiseColors.Muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                    Icon(RiseIcons.Sun, contentDescription = null, tint = RiseColors.Muted, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(slot.key.label.str() + L(" · Fajr ends", " · فجر کا وقت ختم"), color = RiseColors.Muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
                     Text(Fmt.time(slot.time, is24), color = RiseColors.Muted, style = MaterialTheme.typography.labelMedium)
                 }
                 return@forEach
@@ -188,8 +191,8 @@ private fun DayLog(date: LocalDate, today: LocalDate, book: DayBook, onDate: (Lo
                 Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(if (mark != PrayerMark.NONE) c.copy(alpha = 0.12f) else RiseColors.CardHigh)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(if (mark != PrayerMark.NONE) c.copy(alpha = 0.12f) else RiseColors.NightDeep)
                     .combinedClickable(
                         enabled = started || mark != PrayerMark.NONE,
                         onClick = {
@@ -203,26 +206,23 @@ private fun DayLog(date: LocalDate, today: LocalDate, book: DayBook, onDate: (Lo
                         },
                         onLongClick = { picker = salah },
                     )
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    Modifier.size(34.dp).clip(CircleShape)
-                        .background(if (mark != PrayerMark.NONE) c else Color.Transparent)
-                        .border(1.5.dp, if (mark != PrayerMark.NONE) c else if (started) RiseColors.Dim else RiseColors.Muted.copy(alpha = 0.5f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { Text(markSymbol(mark), color = RiseColors.Night, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
-                Spacer(Modifier.width(12.dp))
+                androidx.compose.foundation.Canvas(Modifier.size(width = 30.dp, height = 40.dp)) {
+                    drawLamp(size.width / 2, 2.dp.toPx(), 0.86.dp.toPx(), lampLook(mark, started, false))
+                }
+                Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(salah.label.str(), color = if (started) RiseColors.Text else RiseColors.Muted, fontWeight = FontWeight.SemiBold)
+                    Text(salah.label.str(), color = if (started) RiseColors.Text else RiseColors.Muted, style = MaterialTheme.typography.titleMedium)
                     Text(Fmt.time(slot.time, is24), color = RiseColors.Dim, style = MaterialTheme.typography.labelMedium)
                 }
                 if (mark != PrayerMark.NONE) {
                     Pill(markLabel(mark), color = c)
                 } else if (started) {
                     Text(
-                        L("Mark prayed", "پڑھ لی"), color = RiseColors.Night, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(RiseColors.Gold).padding(horizontal = 12.dp, vertical = 6.dp),
+                        L("Mark prayed", "پڑھ لی"), color = RiseColors.NightDeep, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.clip(RoundedCornerShape(2.dp)).background(RiseColors.Gold).padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                 } else {
                     Text(L("Upcoming", "باقی"), color = RiseColors.Muted, style = MaterialTheme.typography.labelMedium)
@@ -255,20 +255,24 @@ private fun WeekCard(today: LocalDate, book: DayBook, onPick: (LocalDate) -> Uni
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             days.forEach { d ->
                 Column(
-                    Modifier.clip(RoundedCornerShape(12.dp)).clickable { onPick(d) }.padding(horizontal = 4.dp, vertical = 4.dp),
+                    Modifier.clip(RoundedCornerShape(3.dp)).clickable { onPick(d) }.padding(horizontal = 4.dp, vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(Fmt.date(d, lang, "EEE"), color = if (d == today) RiseColors.Gold else RiseColors.Dim, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                     Spacer(Modifier.height(6.dp))
                     Salah.entries.forEach { s ->
                         val m = book.mark(d, s)
-                        Box(
-                            Modifier.padding(vertical = 2.dp).size(14.dp).clip(CircleShape)
-                                .background(if (m == PrayerMark.NONE) Color.White.copy(alpha = 0.08f) else markColor(m)),
-                        )
+                        val col = if (m == PrayerMark.NONE) RiseColors.Text.copy(alpha = 0.12f) else markColor(m)
+                        androidx.compose.foundation.Canvas(Modifier.padding(vertical = 2.dp).size(14.dp)) {
+                            drawPath(diamondPath(center, size.minDimension / 2), col)
+                        }
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text(if (book.complete(d) && book.prayedOn(d) > 0) "💯" else "${book.prayedOn(d)}", color = RiseColors.Text, fontSize = 11.sp)
+                    if (book.complete(d) && book.prayedOn(d) > 0) {
+                        Icon(RiseIcons.Star, contentDescription = L("All five", "پانچوں"), tint = RiseColors.Gold, modifier = Modifier.size(14.dp))
+                    } else {
+                        Text("${book.prayedOn(d)}", color = RiseColors.Text, style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
         }
@@ -285,7 +289,7 @@ private fun WeekCard(today: LocalDate, book: DayBook, onPick: (LocalDate) -> Uni
 @Composable
 fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(9.dp).clip(CircleShape).background(color))
+        androidx.compose.foundation.Canvas(Modifier.size(10.dp)) { drawPath(diamondPath(center, size.minDimension / 2), color) }
         Spacer(Modifier.width(4.dp))
         Text(label, color = RiseColors.Dim, style = MaterialTheme.typography.labelSmall)
     }
@@ -334,7 +338,7 @@ private fun QazaSummary(qaza: Qaza, totals: com.ramadanrise.app.core.PrayerTotal
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Salah.entries.forEach { s ->
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(RiseColors.CardHigh).padding(vertical = 8.dp),
+                        Modifier.weight(1f).clip(RoundedCornerShape(3.dp)).background(RiseColors.CardHigh).padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text("${qaza.owed(s, totals)}", color = RiseColors.Text, fontWeight = FontWeight.Bold)
@@ -355,7 +359,7 @@ fun QazaScreen() {
     val view = LocalView.current
     PageFrame(L("Qaza prayers", "قضا نمازیں")) {
         item {
-            RiseCard(brush = RiseColors.prepHero) {
+            RiseCard(tone = Tone.Niche) {
                 Text(L("Owed in total", "کل باقی"), color = RiseColors.Dim)
                 Text("${qaza.owedTotal(totals)}", color = RiseColors.Text, style = CountdownStyle)
                 Hint(

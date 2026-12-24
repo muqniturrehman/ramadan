@@ -7,6 +7,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.view.HapticFeedbackConstants
+import androidx.compose.material3.Icon
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -142,8 +143,8 @@ fun TasbeehScreen() {
                     Modifier
                         .size((250 * pulse).dp)
                         .clip(CircleShape)
-                        .background(RiseColors.prepHero)
-                        .border(3.dp, RiseColors.Gold, CircleShape)
+                        .background(RiseColors.NightDeep)
+                        .border(1.dp, RiseColors.Text.copy(alpha = 0.4f), CircleShape)
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                             round++
                             val c = Repo.addDhikr(period.hijriYear, dayKey, 1, goal, ramadanDay)
@@ -157,7 +158,7 @@ fun TasbeehScreen() {
                 ) {
                     Ring(today / goal.toFloat(), RiseColors.Gold, size = 230.dp, stroke = 10.dp) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("$today", color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Bold)
+                            Text("$today", color = RiseColors.Text, style = CountdownStyle.copy(fontSize = 64.sp))
                             Text(L("of $goal today", "آج $goal میں سے"), color = RiseColors.Dim)
                             Text(L("Tap anywhere in the circle", "دائرے میں کہیں بھی ٹیپ کریں"), color = RiseColors.Muted, style = MaterialTheme.typography.labelSmall)
                         }
@@ -194,7 +195,7 @@ private fun PhraseChip(label: String, selected: Boolean, modifier: Modifier, onC
         maxLines = 1,
         style = MaterialTheme.typography.labelMedium,
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(3.dp))
             .background(if (selected) RiseColors.Gold else RiseColors.CardHigh)
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
@@ -261,7 +262,7 @@ fun QiblaScreen() {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     when {
-                        aligned -> L("You're facing the Qibla 🕋", "آپ کا رخ قبلہ کی طرف ہے 🕋")
+                        aligned -> L("You're facing the Qibla", "آپ کا رخ قبلہ کی طرف ہے")
                         hasSensor -> L("Turn until the arrow points up", "گھومیں یہاں تک کہ تیر اوپر کی طرف ہو")
                         else -> L("Qibla direction, with north at the top", "قبلہ کی سمت، شمال اوپر کی طرف")
                     },
@@ -270,27 +271,32 @@ fun QiblaScreen() {
                 Spacer(Modifier.height(16.dp))
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Box(Modifier.size(290.dp), contentAlignment = Alignment.Center) {
-                        // The dial turns with the phone so "N" always points north and 🕋 to Makkah.
+                        // The dial turns with the phone so "N" always points north and the Kaaba to Makkah.
                         Box(Modifier.size(290.dp).rotate(if (hasSensor) -heading else 0f)) {
                             Canvas(Modifier.matchParentSize()) {
                                 val r = size.minDimension / 2
-                                drawCircle(RiseColors.Card, r)
-                                drawCircle(RiseColors.Gold.copy(alpha = 0.6f), r, style = Stroke(3.dp.toPx()))
+                                drawCircle(RiseColors.NightDeep, r)
+                                drawCircle(RiseColors.Text.copy(alpha = 0.55f), r - 0.5.dp.toPx(), style = Stroke(1.dp.toPx()))
+                                drawCircle(RiseColors.Gold.copy(alpha = 0.7f), r - 5.dp.toPx(), style = Stroke(1.dp.toPx()))
                                 for (deg in 0 until 360 step 15) {
                                     rotate(deg.toFloat()) {
                                         val long = deg % 90 == 0
-                                        drawLine(
-                                            if (long) RiseColors.Gold else RiseColors.Muted,
-                                            Offset(center.x, center.y - r + 6.dp.toPx()),
-                                            Offset(center.x, center.y - r + (if (long) 22 else 14).dp.toPx()),
-                                            strokeWidth = (if (long) 3 else 2).dp.toPx(),
-                                        )
+                                        if (long) {
+                                            drawPath(diamondPath(Offset(center.x, center.y - r + 16.dp.toPx()), 5.dp.toPx()), RiseColors.Gold)
+                                        } else {
+                                            drawLine(
+                                                RiseColors.Text.copy(alpha = 0.4f),
+                                                Offset(center.x, center.y - r + 10.dp.toPx()),
+                                                Offset(center.x, center.y - r + 18.dp.toPx()),
+                                                strokeWidth = 1.dp.toPx(),
+                                            )
+                                        }
                                     }
                                 }
                             }
-                            Text("N", color = RiseColors.Gold, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp))
+                            Text("N", color = RiseColors.Gold, style = MaterialTheme.typography.titleMedium.copy(fontFamily = Marcellus), modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp))
                             Box(Modifier.matchParentSize().rotate(qibla.toFloat())) {
-                                Text("🕋", fontSize = 26.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 24.dp))
+                                Icon(RiseIcons.Kaaba, contentDescription = L("Kaaba", "کعبہ"), tint = RiseColors.Text, modifier = Modifier.align(Alignment.TopCenter).padding(top = 24.dp).size(30.dp))
                             }
                         }
                         // The arrow shows where to face, relative to the top of the phone.
@@ -303,7 +309,7 @@ fun QiblaScreen() {
                                 close()
                             }
                             drawPath(path, if (aligned) RiseColors.Mint else RiseColors.Gold)
-                            drawCircle(Color.White, 6.dp.toPx())
+                            drawCircle(RiseColors.Text, 6.dp.toPx())
                         }
                     }
                 }
@@ -402,19 +408,19 @@ fun ZakatScreen() {
             }
         }
         item {
-            RiseCard(brush = if (r.isDue) RiseColors.eidHero else RiseColors.prepHero) {
-                Text(L("Net zakatable wealth", "قابلِ زکوٰۃ خالص مال"), color = Color.White.copy(alpha = 0.85f))
-                Text(Fmt.money(r.netWealth), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            RiseCard(tone = if (r.isDue) Tone.Lit else Tone.Niche) {
+                Text(L("Net zakatable wealth", "قابلِ زکوٰۃ خالص مال"), color = RiseColors.Text.copy(alpha = 0.85f))
+                Text(Fmt.money(r.netWealth), color = RiseColors.Text, style = CountdownStyle.copy(fontSize = 28.sp))
                 Text(
                     if (needRate) L("Enter the ${if (basis == NisabBasis.SILVER) "silver" else "gold"} rate to check nisab.", "نصاب جانچنے کے لیے ${if (basis == NisabBasis.SILVER) "چاندی" else "سونے"} کا نرخ درج کریں۔")
                     else L("Nisab: ${Fmt.money(r.nisab)}", "نصاب: ${Fmt.money(r.nisab)}"),
-                    color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall,
+                    color = RiseColors.Text.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(10.dp))
-                Text(L("Zakat due (2.5%)", "واجب زکوٰۃ (2.5%)"), color = Color.White)
-                Text(Fmt.money(r.zakat), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                Text(L("Zakat due (2.5%)", "واجب زکوٰۃ (2.5%)"), color = RiseColors.Text)
+                Text(Fmt.money(r.zakat), color = RiseColors.Text, style = CountdownStyle.copy(fontSize = 36.sp))
                 if (!r.isDue && !needRate) {
-                    Text(L("Below nisab — no zakat due. You can still give sadaqah. 🤲", "نصاب سے کم — زکوٰۃ واجب نہیں۔ صدقہ پھر بھی دے سکتے ہیں۔ 🤲"), color = Color.White)
+                    Text(L("Below nisab — no zakat due. You can still give sadaqah.", "نصاب سے کم — زکوٰۃ واجب نہیں۔ صدقہ پھر بھی دے سکتے ہیں۔"), color = RiseColors.Text)
                 }
             }
         }
@@ -438,7 +444,7 @@ fun MoneyField(label: String, value: String, onChange: (String) -> Unit, modifie
         label = { Text(label, maxLines = 1) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(3.dp),
         modifier = modifier.fillMaxWidth().padding(top = 6.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = RiseColors.Gold,
@@ -478,7 +484,7 @@ fun FitranaScreen() {
                             Column(
                                 Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(3.dp))
                                     .background(if (on) RiseColors.Gold else RiseColors.CardHigh)
                                     .clickable { rateId = fr.id; custom = "" }
                                     .padding(8.dp),

@@ -5,6 +5,9 @@ import android.app.Activity
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -189,26 +192,38 @@ private fun signedMin(v: Int): String = when {
 
 @Composable
 private fun MethodRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Text(
-        (if (selected) "✓ " else "") + label,
-        color = if (selected) RiseColors.Gold else RiseColors.Text,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(12.dp),
-    )
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(2.dp)).clickable(onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            color = if (selected) RiseColors.Gold else RiseColors.Text,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            modifier = Modifier.weight(1f),
+        )
+        if (selected) Icon(RiseIcons.Check, contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(18.dp))
+    }
 }
 
 @Composable
 fun SettingRow(title: String, value: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(vertical = 12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(3.dp)).clickable(onClick = onClick).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val (icon, label) = splitEmoji(title)
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = RiseColors.Gold, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+        }
         // Title above, value below (Android settings style), so long values never squeeze the title.
         Column(Modifier.weight(1f)) {
-            Text(title, color = RiseColors.Text)
+            Text(label, color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge)
             if (value.isNotEmpty()) Text(value, color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
         }
-        Text("  ›", color = RiseColors.Muted)
+        Icon(RiseIcons.Forward, contentDescription = null, tint = RiseColors.Muted, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -251,7 +266,7 @@ fun AlarmCheckScreen() {
 
     PageFrame(L("Alarm check", "الارم چیک")) {
         item {
-            RiseCard(brush = RiseColors.nightHero) {
+            RiseCard(tone = Tone.Niche) {
                 Text(L("Next Sehri alarm", "اگلا سحری الارم"), color = RiseColors.Dim)
                 Text(
                     when {
@@ -367,6 +382,19 @@ Contact: see the developer email on the Google Play listing.""",
 رابطہ: گوگل پلے صفحے پر دی گئی ڈویلپر ای میل۔""",
                     ),
                     color = RiseColors.Text, style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+        item {
+            RiseCard {
+                Eyebrow(L("Fonts", "فونٹس"))
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    L(
+                        "Marcellus (Astigmatic), Alegreya Sans, Amiri and Gulzar (by their project authors) are used unmodified under the SIL Open Font License 1.1. The licence texts are included in the app.",
+                        "Marcellus، Alegreya Sans، Amiri اور Gulzar فونٹس بغیر تبدیلی کے SIL Open Font License 1.1 کے تحت استعمال کیے گئے ہیں۔ لائسنس کی عبارت ایپ میں شامل ہے۔",
+                    ),
+                    color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall,
                 )
             }
         }

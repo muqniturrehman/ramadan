@@ -28,6 +28,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -123,7 +125,7 @@ fun MoreScreen() {
                 }
             }
             item {
-                RiseCard(brush = RiseColors.eidHero, onClick = {
+                RiseCard(tone = Tone.Lit, onClick = {
                     ShareCards.shareText(
                         ctx,
                         if (lang == Lang.UR) "رمضان رائز: نماز کی یاد دہانی جس کا جواب نوٹیفکیشن سے دیں، سحری الارم، روزہ و نماز ٹریکر، فضیلت کے ساتھ دعائیں اور بیجز۔ میرے ساتھ شامل ہوں! 🌙"
@@ -131,11 +133,11 @@ fun MoreScreen() {
                     )
                 }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("💌", fontSize = 30.sp)
+                        IconTile(RiseIcons.Mail, size = 44.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(L("Invite family & friends", "گھر والوں اور دوستوں کو دعوت دیں"), color = Color.White, fontWeight = FontWeight.Bold)
-                            Text(L("Every prayer they pray because of you is reward for you too.", "آپ کی وجہ سے پڑھی گئی ہر نماز کا اجر آپ کو بھی ملے گا۔"), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
+                            Text(L("Invite family & friends", "گھر والوں اور دوستوں کو دعوت دیں"), color = RiseColors.Text, style = MaterialTheme.typography.titleMedium)
+                            Text(L("Every prayer they pray because of you is reward for you too.", "آپ کی وجہ سے پڑھی گئی ہر نماز کا اجر آپ کو بھی ملے گا۔"), color = RiseColors.Text.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -157,7 +159,7 @@ fun MenuRow(emoji: String, title: String, subtitle: String?, onClick: () -> Unit
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(3.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -165,10 +167,10 @@ fun MenuRow(emoji: String, title: String, subtitle: String?, onClick: () -> Unit
         EmojiBadge(emoji, size = 40.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = RiseColors.Text, fontWeight = FontWeight.SemiBold)
+            Text(title, color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             if (subtitle != null) Text(subtitle, color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
         }
-        Text("›", color = RiseColors.Muted, fontSize = 22.sp)
+        Icon(RiseIcons.Forward, contentDescription = null, tint = RiseColors.Muted, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -220,7 +222,7 @@ fun NotificationSettingsScreen() {
 
     PageFrame(L("Notifications", "نوٹیفکیشنز")) {
         item {
-            RiseCard(brush = RiseColors.prepHero) {
+            RiseCard(tone = Tone.Niche) {
                 Text(L("Helpful, never overwhelming", "مفید، مگر بوجھ نہیں"), color = RiseColors.Text, style = MaterialTheme.typography.titleMedium)
                 Hint(
                     L(
@@ -240,7 +242,7 @@ fun NotificationSettingsScreen() {
                 Text(
                     if (showDay) L("Hide today's schedule ▲", "آج کا شیڈول چھپائیں ▲") else L("See today's schedule ▼", "آج کا شیڈول دیکھیں ▼"),
                     color = RiseColors.Gold, style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { showDay = !showDay }.padding(6.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(3.dp)).clickable { showDay = !showDay }.padding(6.dp),
                 )
                 if (showDay) DaySchedule(plan)
             }
@@ -277,9 +279,9 @@ fun NotificationSettingsScreen() {
                             Box(
                                 Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(50))
+                                    .clip(RoundedCornerShape(2.dp))
                                     .background(if (on) RiseColors.Gold else RiseColors.CardHigh)
-                                    .border(1.dp, if (on) RiseColors.Gold else RiseColors.Stroke, RoundedCornerShape(50))
+                                    .border(1.dp, if (on) RiseColors.Gold else RiseColors.Stroke, RoundedCornerShape(2.dp))
                                     .clickable { set { it.withCheckIn(p, !it.checkIn(p)) } }
                                     .semantics { stateDescription = if (on) "on" else "off" }
                                     .padding(vertical = 9.dp),
@@ -384,7 +386,7 @@ fun CertificatesScreen() {
         items(Certificate.entries) { c ->
             val (done, need) = c.progress(stats, period.length)
             val unlocked = done >= need
-            RiseCard(brush = if (unlocked) RiseColors.prepHero else null, border = if (unlocked) RiseColors.Gold.copy(alpha = 0.7f) else RiseColors.Stroke) {
+            RiseCard(tone = if (unlocked) Tone.Lit else Tone.Panel, border = if (unlocked) RiseColors.Gold.copy(alpha = 0.7f) else RiseColors.Stroke) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Medal(if (unlocked) c.emoji else "🔒", if (unlocked) Color(Tier.GOLD.argb) else null, size = 52.dp)
                     Spacer(Modifier.width(12.dp))
@@ -397,8 +399,12 @@ fun CertificatesScreen() {
                 ProgressBar(done / need.toFloat(), if (unlocked) RiseColors.Mint else RiseColors.Gold)
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (unlocked) {
+                        Icon(RiseIcons.Check, contentDescription = null, tint = RiseColors.Mint, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                    }
                     Text(
-                        if (unlocked) L("✓ Earned · $done / $need", "✓ حاصل · $done / $need") else "$done / $need",
+                        if (unlocked) L("Earned · $done / $need", "حاصل · $done / $need") else "$done / $need",
                         color = if (unlocked) RiseColors.Mint else RiseColors.Dim,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (unlocked) FontWeight.Bold else FontWeight.Normal,
@@ -502,24 +508,25 @@ fun SharePreviewScreen(arg: String) {
                     img.bitmap.asImageBitmap(),
                     contentDescription = L("Preview of the image to share", "شیئر کی جانے والی تصویر"),
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, RiseColors.Stroke, RoundedCornerShape(20.dp)),
+                    modifier = Modifier.clip(RoundedCornerShape(3.dp)).border(1.dp, RiseColors.Stroke, RoundedCornerShape(3.dp)),
                 )
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             targets.forEach { t ->
-                val (emoji, label) = when (t) {
-                    ShareTarget.INSTAGRAM -> "📸" to L("Story", "اسٹوری")
-                    ShareTarget.WHATSAPP -> "💬" to "WhatsApp"
-                    ShareTarget.SAVE -> "⬇️" to L("Save", "محفوظ")
-                    ShareTarget.MORE -> "↗️" to L("More", "مزید")
+                val (icon, label) = when (t) {
+                    ShareTarget.INSTAGRAM -> RiseIcons.Camera to L("Story", "اسٹوری")
+                    ShareTarget.WHATSAPP -> RiseIcons.Chat to "WhatsApp"
+                    ShareTarget.SAVE -> RiseIcons.Download to L("Save", "محفوظ")
+                    ShareTarget.MORE -> RiseIcons.Share to L("More", "مزید")
                 }
+                val lead = t == ShareTarget.INSTAGRAM
                 Column(
                     Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(if (t == ShareTarget.INSTAGRAM) RiseColors.sunsetSky else androidx.compose.ui.graphics.SolidColor(RiseColors.CardHigh))
-                        .border(1.dp, RiseColors.Stroke, RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(if (lead) RiseColors.Gold else RiseColors.Card)
+                        .border(1.dp, if (lead) RiseColors.Gold else RiseColors.Text.copy(alpha = 0.25f), RoundedCornerShape(3.dp))
                         .clickable(enabled = image != null) {
                             val img = image ?: return@clickable
                             val ok = ShareOut.send(ctx, t, img.bitmap, img.name, img.message.get(s.lang))
@@ -529,8 +536,9 @@ fun SharePreviewScreen(arg: String) {
                         .padding(vertical = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(emoji, fontSize = 22.sp)
-                    Text(label, color = RiseColors.Text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Icon(icon, contentDescription = null, tint = if (lead) RiseColors.NightDeep else RiseColors.Gold, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.height(4.dp))
+                    Text(label, color = if (lead) RiseColors.NightDeep else RiseColors.Text, style = MaterialTheme.typography.labelLarge, fontWeight = if (lead) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                 }
             }
         }
