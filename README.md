@@ -236,10 +236,15 @@ the store build hides Groups completely and the test build shows a made-up demo 
 2. In the project, **add an Android app** with the package name `com.ramadanrise.app`. Skip the SHA-1.
    Download **`google-services.json`** and put it in the `app/` folder, next to `app/build.gradle.kts`.
    Skip Firebase's "add the SDK" steps: the project already has it, and the build reads the file itself.
-   The file is in `.gitignore`. Keep it out of the public repository.
+   The file is in `.gitignore`. Firebase says the key in it isn't a secret (it ships inside every copy
+   of the app; the rules protect the data), but keep it out of the public repository anyway.
 3. **Build › Authentication › Get started › Sign-in method › Anonymous › Enable**, then Save.
-4. **Build › Firestore Database › Create database.** Pick a location close to your users (for
-   Pakistan, `asia-south1` Mumbai is the nearest; it can't be changed later) and **production mode**.
+   Don't upgrade Authentication to "Identity Platform" if Firebase offers it: the app doesn't need it,
+   and on the free plan that upgrade caps most sign-in methods at 3,000 daily users.
+4. **Build › Firestore Database › Create database.** If it asks for an edition, choose **Standard**.
+   Keep the database ID as **(default)**: the app uses the default database, and only a project's
+   first database gets the free quota. Pick a location close to your users (for Pakistan,
+   `asia-south1` Mumbai is the nearest; it can't be changed later) and **production mode**.
 5. In Firestore, open the **Rules** tab, replace everything with the contents of
    `firebase/firestore.rules`, and press **Publish**. These rules are what keep groups private.
 6. Build the app again (test APK or release bundle). Groups now use your project, in the test build too.
@@ -254,8 +259,11 @@ the store build hides Groups completely and the test build shows a made-up demo 
 **Free limits** (Spark plan, per day): 50,000 document reads, 20,000 writes and 20,000 deletes, 1 GiB
 stored; anonymous Auth costs nothing. A board is one document, a phone writes only when its numbers
 change and at most every 15 minutes, so a few thousand daily users should fit. That's an estimate:
-watch Firestore › Usage during Ramadan. If you hit a limit, groups pause until the next day; the
-rest of the app keeps working.
+watch Firestore › Usage during Ramadan. If you hit a limit, groups pause until the next day (the
+quota resets at midnight Pacific time, 1 pm in Pakistan); the rest of the app keeps working.
+Because the config ships inside the app, someone could script junk groups to use up the free writes.
+The rules limit what can be written; if Usage ever shows that kind of abuse, turn on Firebase App
+Check with Play Integrity.
 
 **Tested so far:** the rules pass 43 checks in Google's Firestore emulator (strangers can't read or
 list groups, members can only change their own entry, removed members can't rejoin, 50 members at most,

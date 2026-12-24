@@ -14,6 +14,7 @@ this week is to get the closed test running with real testers.**
 |---|---|---|
 | Mon 21 – Wed 23 Dec | Test on your Vivo. Choose the final package name. Create and back up the upload key. | 1, 2 |
 | Tue 22 – Thu 24 Dec | Host the privacy policy. Set up the app in Play Console. Collect 15–20 testers' Gmail addresses. | 3, 4 |
+| **24 – 26 Dec** | **Set up Firebase for groups** (about 15 minutes) so the closed-test bundle has groups and testers try them. | 3b |
 | **By Thu 24 Dec** | Upload the signed bundle to **Closed testing** and send it for review. Share the opt-in link as soon as it is approved. | 5 |
 | ~25 Dec – ~8 Jan | 14-day closed test. Fix what testers report and upload updates. Create your AdMob account and ad units. | 5, 7 |
 | ~8 – 11 Jan | 14 days done: **Apply for production**. | 6 |
@@ -47,7 +48,7 @@ I'll fix it before testers see it.
 
 ## Step 3: Host the privacy policy (free, GitHub Pages)
 
-1. Open `docs/privacy-policy.html` in Notepad and replace `YOUR_NAME` and `YOUR_EMAIL` (4 places).
+1. Open `docs/privacy-policy.html` in Notepad and replace every `YOUR_NAME` and `YOUR_EMAIL`.
    Use a support email you check, not a private one.
 2. Create a free GitHub account. Make a new **public** repository named exactly
    `<your-username>.github.io`.
@@ -61,10 +62,19 @@ I'll fix it before testers see it.
 
 Keep this page online for as long as the app is on Play.
 
-## Step 3b (optional): Turn on groups
+## Step 3b: Turn on groups
 
-Groups need a free Firebase project. Follow README section 4c before you build the bundle you upload.
-If you'd rather launch without them, skip this: the store build hides groups until the file is added.
+The first release includes groups (decided 24 Dec 2026). They need a free Firebase project: follow
+README section 4c, then build the bundle with `app/google-services.json` in place. A bundle built
+without that file hides groups, so check that Groups shows in Journey before you upload.
+
+- Put groups in the closed test, so testers try them during the 14 days: ask a few testers to start
+  a group, join each other's with the code, and try leave, report and delete my group data.
+- If a closed-test build without groups is already out, upload the groups build to the same track.
+  Google's testing page doesn't say a new build restarts the 14 days; what it requires is 12 testers
+  staying opted in the whole time, so keep an eye on that count.
+- In Play Console, use the groups answers in `docs/PLAY-CONSOLE-ANSWERS.md` (sections 4, 11 and 14).
+- While the test runs, check Firestore › Data › `reports` and Firestore › Usage once a day.
 
 ## Step 4: Set up the app in Play Console
 
