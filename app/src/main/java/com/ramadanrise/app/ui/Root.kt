@@ -15,13 +15,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -61,17 +57,25 @@ import com.ramadanrise.app.core.Lang
 import com.ramadanrise.app.data.Celebration
 import com.ramadanrise.app.data.Repo
 
-enum class Tab { TODAY, TIMETABLE, JOURNEY, TOOLS }
+enum class Tab { TODAY, PRAYERS, DUAS, JOURNEY, MORE }
 
-enum class Page { DUAS, TASBEEH, QIBLA, ZAKAT, FITRANA, ALARMS, SETTINGS, CITY, GOALS, PRIVACY }
+enum class Page {
+    DUAS, TASBEEH, QIBLA, ZAKAT, FITRANA, ALARMS, SETTINGS, CITY, GOALS, PRIVACY,
+    DUA, TIMETABLE, NOTIFICATIONS, CERTIFICATES, SHARE, QAZA,
+}
+
+/** A page plus its argument (the dua id, what to share...). */
+data class Route(val page: Page, val arg: String = "")
 
 /** Navigation and celebration hooks available to every screen. */
 class Nav(
-    val push: (Page) -> Unit,
+    val open: (Page, String) -> Unit,
     val pop: () -> Unit,
     val goTab: (Tab) -> Unit,
     val celebrate: (Celebration?) -> Unit,
-)
+) {
+    fun push(p: Page) = open(p, "")
+}
 
 val LocalNav = staticCompositionLocalOf<Nav> { error("Nav not provided") }
 
@@ -83,29 +87,55 @@ fun RiseRoot(
     is24: Boolean,
     clockOverride: State<Long>? = null,
     startTab: Tab = Tab.TODAY,
-    startPages: List<Page> = emptyList(),
+    startPages: List<Route> = emptyList(),
 ) {
     val settings by Repo.settings.collectAsStateWithLifecycle()
     val clock = clockOverride ?: rememberClock()
     val ctx = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(startTab) }
-    val stack: SnapshotStateList<Page> = rememberSaveable(
-        saver = listSaver(save = { it.map { p -> p.name } }, restore = { names -> mutableStateListOf(*names.map { Page.valueOf(it) }.toTypedArray()) }),
+    val stack: SnapshotStateList<Route> = rememberSaveable(
+        saver = listSaver(
+            save = { it.map { r -> r.page.name + "|" + r.arg } },
+            restore = { saved ->
+                mutableStateListOf(*saved.mapNotNull { e -> Page.entries.firstOrNull { it.name == e.substringBefore('|') }?.let { Route(it, e.substringAfter('|', "")) } }.toTypedArray())
+            },
+        ),
     ) { mutableStateListOf(*startPages.toTypedArray()) }
     var celebration by remember { mutableStateOf<Celebration?>(null) }
 
     val nav = remember {
         Nav(
-            push = { p -> if (stack.lastOrNull() != p) stack.add(p) },
+            open = { p, arg ->
+                if (p == Page.DUAS) {
+                    stack.clear()
+                    tab = Tab.DUAS
+                } else if (stack.lastOrNull() != Route(p, arg)) {
+                    stack.add(Route(p, arg))
+                }
+            },
             pop = {
                 if (stack.isNotEmpty()) {
                     val left = stack.removeAt(stack.lastIndex)
-                    if (left in pagesWithInterstitial) (ctx as? Activity)?.let { Ads.maybeShowInterstitial(it) }
+                    if (left.page in pagesWithInterstitial) (ctx as? Activity)?.let { Ads.maybeShowInterstitial(it) }
                 }
             },
             goTab = { t -> stack.clear(); tab = t },
             celebrate = { c -> celebration = c },
         )
+    }
+
+    // Screens that notifications ask for.
+    val link by DeepLink.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(link, settings.onboardingDone) {
+        val l = link ?: return@LaunchedEffect
+        if (!settings.onboardingDone) return@LaunchedEffect
+        when {
+            l == "PRAYERS" -> nav.goTab(Tab.PRAYERS)
+            l == "TASBEEH" -> { stack.clear(); stack.add(Route(Page.TASBEEH)) }
+            l.startsWith("DUA:") -> { stack.clear(); tab = Tab.DUAS; stack.add(Route(Page.DUA, l.removePrefix("DUA:"))) }
+            l == "NOTIFICATIONS" -> { stack.clear(); stack.add(Route(Page.NOTIFICATIONS)) }
+        }
+        DeepLink.pending.value = null
     }
 
     CompositionLocalProvider(
@@ -123,10 +153,11 @@ fun RiseRoot(
             BackHandler(enabled = stack.isNotEmpty() || tab != Tab.TODAY) {
                 if (stack.isNotEmpty()) nav.pop() else tab = Tab.TODAY
             }
-            val page = stack.lastOrNull()
-            if (page != null) {
-                when (page) {
-                    Page.DUAS -> DuasScreen()
+            val route = stack.lastOrNull()
+            if (route != null) {
+                when (route.page) {
+                    Page.DUAS -> Unit
+                    Page.DUA -> DuaDetailScreen(route.arg)
                     Page.TASBEEH -> TasbeehScreen()
                     Page.QIBLA -> QiblaScreen()
                     Page.ZAKAT -> ZakatScreen()
@@ -136,6 +167,11 @@ fun RiseRoot(
                     Page.CITY -> CityPickerScreen(onDone = { nav.pop() })
                     Page.GOALS -> GoalsScreen()
                     Page.PRIVACY -> PrivacyScreen()
+                    Page.TIMETABLE -> TimetableScreen()
+                    Page.NOTIFICATIONS -> NotificationSettingsScreen()
+                    Page.CERTIFICATES -> CertificatesScreen()
+                    Page.SHARE -> SharePreviewScreen(route.arg)
+                    Page.QAZA -> QazaScreen()
                 }
             } else {
                 Scaffold(
@@ -145,9 +181,10 @@ fun RiseRoot(
                     Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
                         when (tab) {
                             Tab.TODAY -> TodayScreen()
-                            Tab.TIMETABLE -> TimetableScreen()
+                            Tab.PRAYERS -> PrayersScreen()
+                            Tab.DUAS -> DuasScreen()
                             Tab.JOURNEY -> JourneyScreen()
-                            Tab.TOOLS -> ToolsScreen()
+                            Tab.MORE -> MoreScreen()
                         }
                     }
                 }
@@ -161,17 +198,18 @@ fun RiseRoot(
 private fun RiseNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
     NavigationBar(containerColor = RiseColors.NightDeep, tonalElevation = 0.dp) {
         val items = listOf(
-            Triple(Tab.TODAY, Icons.Filled.Home, L("Today", "آج")),
-            Triple(Tab.TIMETABLE, Icons.Filled.DateRange, L("Timetable", "اوقات")),
-            Triple(Tab.JOURNEY, Icons.Filled.Star, L("Journey", "سفر")),
-            Triple(Tab.TOOLS, Icons.Filled.Build, L("Tools", "ٹولز")),
+            Triple(Tab.TODAY, RiseIcons.Crescent, L("Today", "آج")),
+            Triple(Tab.PRAYERS, RiseIcons.Mosque, L("Prayers", "نماز")),
+            Triple(Tab.DUAS, RiseIcons.Book, L("Duas", "دعائیں")),
+            Triple(Tab.JOURNEY, RiseIcons.Medal, L("Journey", "سفر")),
+            Triple(Tab.MORE, RiseIcons.Grid, L("More", "مزید")),
         )
         items.forEach { (t, icon, label) ->
             NavigationBarItem(
                 selected = selected == t,
                 onClick = { onSelect(t) },
-                icon = { Icon(icon, contentDescription = label) },
-                label = { Text(label) },
+                icon = { Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp)) },
+                label = { Text(label, maxLines = 1, fontWeight = if (selected == t) FontWeight.Bold else FontWeight.Medium) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = RiseColors.Night,
                     selectedTextColor = RiseColors.Gold,
@@ -208,23 +246,30 @@ fun CelebrationDialog(c: Celebration, onDismiss: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     Pill(L("🔥 ${c.streak}-day streak", "🔥 ${c.streak} دن کا تسلسل"), color = Color.White, bg = Color.Black.copy(alpha = 0.25f))
                 }
-                c.badges.forEach { b ->
+                c.badges.forEach { u ->
                     Spacer(Modifier.height(12.dp))
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.25f)).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(b.emoji, fontSize = 32.sp)
+                        Medal(u.badge.emoji, Color(u.tier.argb), size = 52.dp)
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text(L("Badge unlocked!", "بیج حاصل!"), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
-                            Text(b.title.str(), color = Color.White, fontWeight = FontWeight.SemiBold)
-                            Text(b.desc.str(), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                            Text(L("Badge unlocked · ", "بیج حاصل · ") + u.tier.label.str(), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
+                            Text(u.badge.title.str(), color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(u.badge.measure.str(), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
                 Spacer(Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.Center) {
+                val nav = LocalNav.current
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    c.badges.lastOrNull()?.let { u ->
+                        GhostButton(L("Share", "شیئر"), {
+                            onDismiss()
+                            nav.open(Page.SHARE, "badge:${u.badge.id}:${u.tier.ordinal}")
+                        }, color = Color.White)
+                    }
                     GoldButton(L("Keep rising", "آگے بڑھیں"), onDismiss)
                 }
             }

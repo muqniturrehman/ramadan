@@ -33,7 +33,7 @@ object Scheduler {
         Repo.init(ctx)
         val s = Repo.settings.value
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
-        val plan = if (s.onboardingDone) AlarmPlanner.plan(ZonedDateTime.now().plusSeconds(5), s) else emptyList()
+        val plan = if (s.onboardingDone) AlarmPlanner.plan(ZonedDateTime.now().plusSeconds(5), s, Repo.planState) else emptyList()
         val byEvent = plan.associateBy { it.event }
         for (e in AlarmEvent.entries.filter { it.planned }) {
             val p = byEvent[e]
@@ -49,10 +49,10 @@ object Scheduler {
     /** Epoch millis of the next Sehri wake-up alarm, or 0 when none is set. */
     fun nextSehriAlarm(): Long = Repo.getLong(KEY_NEXT_SEHRI)
 
-    /** One-off alarms the user starts: snooze and the reliability test. */
-    fun scheduleOneOff(ctx: Context, event: AlarmEvent, atMillis: Long, year: Int = 0, day: Int = 0) {
+    /** One-off alarms the user starts: snooze, "not yet", "later" and the reliability test. */
+    fun scheduleOneOff(ctx: Context, event: AlarmEvent, atMillis: Long, year: Int = 0, day: Int = 0, extra: String = "") {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
-        set(ctx, am, event, atMillis, year, day, "")
+        set(ctx, am, event, atMillis, year, day, extra)
     }
 
     private fun pending(ctx: Context, e: AlarmEvent, flags: Int, fill: (Intent) -> Unit = {}): PendingIntent? {

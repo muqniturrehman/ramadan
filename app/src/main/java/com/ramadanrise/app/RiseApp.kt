@@ -12,10 +12,9 @@ class RiseApp : Application() {
         Repo.init(this)
         Notifier.createChannels(this, Repo.settings.value.lang)
         Repo.onChange = { settingsChanged ->
-            if (settingsChanged) {
-                Notifier.createChannels(this, Repo.settings.value.lang)
-                Scheduler.rescheduleAll(this)
-            }
+            if (settingsChanged) Notifier.createChannels(this, Repo.settings.value.lang)
+            // Logging a prayer or deed also re-plans, so nothing already done gets a reminder.
+            Scheduler.rescheduleAll(this)
             RiseWidget.updateAll(this)
         }
     }

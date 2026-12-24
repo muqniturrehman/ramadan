@@ -3,15 +3,6 @@ package com.ramadanrise.app.core
 /** A daily motivational message. [ref] cites the Quran or hadith when quoted. */
 data class Spark(val text: Tx, val ref: Tx? = null)
 
-data class Dua(
-    val id: String,
-    val title: Tx,
-    val arabic: String,
-    val transliteration: String,
-    val meaning: Tx,
-    val source: Tx,
-)
-
 /**
  * All motivational and religious text in the app. Quotations were checked against the
  * cited collections (sunnah.com numbering). Have a local scholar review before release.
@@ -342,132 +333,9 @@ object Content {
 
     // ------------------------------------------------------------------ Duas
 
-    val duas: List<Dua> = listOf(
-        Dua(
-            "sehri_niyyah",
-            r("Intention for the fast (Sehri)", "روزے کی نیت (سحری)"),
-            "وَبِصَوْمِ غَدٍ نَّوَيْتُ مِنْ شَهْرِ رَمَضَانَ",
-            "Wa bi-sawmi ghadin nawaitu min shahri Ramadan",
-            r(
-                "I intend to keep tomorrow's fast of the month of Ramadan.",
-                "میں نے ماہِ رمضان کے کل کے روزے کی نیت کی۔",
-            ),
-            r(
-                "The intention is in the heart; these words are a common practice in South Asia.",
-                "نیت دل کا ارادہ ہے؛ یہ الفاظ برصغیر میں عام طور پر پڑھے جاتے ہیں۔",
-            ),
-        ),
-        Dua(
-            "iftar_sunnah",
-            r("Dua after breaking the fast", "افطار کے بعد کی دعا"),
-            "ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ",
-            "Dhahaba az-zama'u wabtallatil-'urooqu wa thabatal-ajru in sha' Allah",
-            r(
-                "The thirst is gone, the veins are moistened, and the reward is confirmed, if Allah wills.",
-                "پیاس بجھ گئی، رگیں تر ہو گئیں، اور ان شاء اللہ اجر ثابت ہو گیا۔",
-            ),
-            r("Sunan Abi Dawud 2357", "سنن ابی داؤد 2357"),
-        ),
-        Dua(
-            "iftar_popular",
-            r("Iftar dua (widely recited)", "افطار کی دعا (عام طور پر پڑھی جانے والی)"),
-            "اللَّهُمَّ إِنِّي لَكَ صُمْتُ وَبِكَ آمَنْتُ وَعَلَيْكَ تَوَكَّلْتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ",
-            "Allahumma inni laka sumtu wa bika amantu wa 'alayka tawakkaltu wa 'ala rizqika aftartu",
-            r(
-                "O Allah, I fasted for You, I believe in You, I put my trust in You, and I break my fast with Your provision.",
-                "اے اللہ! میں نے تیرے لیے روزہ رکھا، تجھ پر ایمان لایا، تجھ پر بھروسہ کیا، اور تیرے رزق سے افطار کیا۔",
-            ),
-            r(
-                "The shorter wording “Allahumma laka sumtu wa 'ala rizqika aftartu” is in Sunan Abi Dawud 2358.",
-                "مختصر الفاظ ”اللہم لک صمت وعلی رزقک افطرت“ سنن ابی داؤد 2358 میں ہیں۔",
-            ),
-        ),
-        Dua(
-            "laylatul_qadr",
-            r("Laylatul Qadr dua", "شبِ قدر کی دعا"),
-            "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي",
-            "Allahumma innaka 'afuwwun tuhibbul-'afwa fa'fu 'anni",
-            r(
-                "O Allah, You are Pardoning and You love to pardon, so pardon me.",
-                "اے اللہ! تو بہت معاف کرنے والا ہے، معاف کرنے کو پسند کرتا ہے، پس مجھے معاف فرما دے۔",
-            ),
-            r("Jami at-Tirmidhi 3513", "جامع ترمذی 3513"),
-        ),
-        Dua(
-            "ashra1",
-            r("First Ashra (Mercy)", "پہلا عشرہ (رحمت)"),
-            "رَبِّ اغْفِرْ وَارْحَمْ وَأَنْتَ خَيْرُ الرَّاحِمِينَ",
-            "Rabbighfir warham wa anta khayrur-rahimeen",
-            r(
-                "My Lord, forgive and have mercy, for You are the best of those who show mercy.",
-                "اے میرے رب! بخش دے اور رحم فرما، اور تو سب سے بہتر رحم کرنے والا ہے۔",
-            ),
-            r(
-                "Quran 23:118. Recited for the first ten days by custom in South Asia.",
-                "القرآن 23:118۔ برصغیر میں روایتاً پہلے عشرے میں پڑھی جاتی ہے۔",
-            ),
-        ),
-        Dua(
-            "ashra2",
-            r("Second Ashra (Forgiveness)", "دوسرا عشرہ (مغفرت)"),
-            "أَسْتَغْفِرُ اللَّهَ رَبِّي مِنْ كُلِّ ذَنْبٍ وَأَتُوبُ إِلَيْهِ",
-            "Astaghfirullaha rabbi min kulli dhambin wa atubu ilayh",
-            r(
-                "I seek forgiveness from Allah, my Lord, for every sin, and I turn to Him in repentance.",
-                "میں اللہ سے، جو میرا رب ہے، ہر گناہ کی معافی مانگتا ہوں اور اسی کی طرف رجوع کرتا ہوں۔",
-            ),
-            r(
-                "Recited for the middle ten days by custom in South Asia.",
-                "برصغیر میں روایتاً دوسرے عشرے میں پڑھی جاتی ہے۔",
-            ),
-        ),
-        Dua(
-            "ashra3",
-            r("Third Ashra (Freedom from the Fire)", "تیسرا عشرہ (جہنم سے نجات)"),
-            "اللَّهُمَّ أَجِرْنِي مِنَ النَّارِ",
-            "Allahumma ajirni minan-nar",
-            r("O Allah, save me from the Fire.", "اے اللہ! مجھے آگ سے بچا لے۔"),
-            r(
-                "Sunan Abi Dawud 5079. Recited for the last ten days by custom in South Asia.",
-                "سنن ابی داؤد 5079۔ برصغیر میں روایتاً آخری عشرے میں پڑھی جاتی ہے۔",
-            ),
-        ),
-        Dua(
-            "iftar_host",
-            r("When someone gives you iftar", "جب کوئی افطار کرائے"),
-            "أَفْطَرَ عِنْدَكُمُ الصَّائِمُونَ وَأَكَلَ طَعَامَكُمُ الْأَبْرَارُ وَصَلَّتْ عَلَيْكُمُ الْمَلَائِكَةُ",
-            "Aftara 'indakumus-sa'imun, wa akala ta'amakumul-abrar, wa sallat 'alaykumul-mala'ikah",
-            r(
-                "May fasting people break their fast with you, may the righteous eat your food, and may the angels pray for you.",
-                "روزہ دار تمہارے ہاں افطار کریں، نیک لوگ تمہارا کھانا کھائیں، اور فرشتے تمہارے لیے رحمت کی دعا کریں۔",
-            ),
-            r("Sunan Abi Dawud 3854", "سنن ابی داؤد 3854"),
-        ),
-        Dua(
-            "new_moon",
-            r("On seeing the new moon", "نیا چاند دیکھنے کی دعا"),
-            "اللَّهُمَّ أَهْلِلْهُ عَلَيْنَا بِالْيُمْنِ وَالْإِيمَانِ وَالسَّلَامَةِ وَالْإِسْلَامِ رَبِّي وَرَبُّكَ اللَّهُ",
-            "Allahumma ahlilhu 'alayna bil-yumni wal-iman, was-salamati wal-islam. Rabbi wa rabbuk-Allah",
-            r(
-                "O Allah, let this moon rise over us with blessing and faith, safety and Islam. My Lord and your Lord is Allah.",
-                "اے اللہ! اس چاند کو ہم پر برکت، ایمان، سلامتی اور اسلام کے ساتھ طلوع فرما۔ (اے چاند) میرا اور تیرا رب اللہ ہے۔",
-            ),
-            r("Jami at-Tirmidhi 3451", "جامع ترمذی 3451"),
-        ),
-        Dua(
-            "rabbana_atina",
-            r("Good in this world and the next", "دنیا اور آخرت کی بھلائی"),
-            "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
-            "Rabbana atina fid-dunya hasanatan wa fil-akhirati hasanatan wa qina 'adhaban-nar",
-            r(
-                "Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.",
-                "اے ہمارے رب! ہمیں دنیا میں بھی بھلائی دے اور آخرت میں بھی بھلائی دے، اور ہمیں آگ کے عذاب سے بچا۔",
-            ),
-            r("Quran 2:201", "القرآن 2:201"),
-        ),
-    )
+    val duas: List<Dua> get() = Duas.all
 
-    fun dua(id: String): Dua = duas.first { it.id == id }
+    fun dua(id: String): Dua = Duas.get(id)
 
     // ------------------------------------------------------------ Celebrations
 

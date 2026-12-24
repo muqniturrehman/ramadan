@@ -20,63 +20,64 @@ Ramadan Rise: Sehri & Iftar
 **Short description** (74/80)
 
 ```
-Sehri alarm, Iftar countdown and streaks to keep you motivated all Ramadan
+Prayer check-ins, Sehri alarm, duas with virtues, badges and story sharing
 ```
 
 **Full description**
 
 ```
-Make this Ramadan your best yet. Ramadan Rise wakes you for Sehri, counts down to Iftar and keeps you motivated with a daily Spark, fasting streaks and badges, in English and Urdu.
+Make this Ramadan, and every day after it, count. Ramadan Rise wakes you for Sehri, counts down to Iftar, gently checks in after each prayer and keeps you motivated with streaks, badges and duas, in English and Urdu.
+
+DID YOU PRAY? ANSWER FROM THE NOTIFICATION
+• After each prayer: "Did you pray Dhuhr?" Tap Yes, In jamaat or Not yet, right from the notification
+• Not yet? It reminds you again a little later, and never after the prayer's time has ended
+• Log all five prayers all year, with streaks, perfect days, Fajr and jamaat counts
+• Qaza (make-up) prayer tracker
+
+CALM, NEVER OVERWHELMING
+• Choose at most 10, 15 or 20 reminders a day, or no limit
+• Sehri, Iftar and moon-sighting questions always come; anything you have already done is skipped
+• Turn on extras only if you want them: morning and evening adhkar, a before-sleep reminder
+
+DUAS WITH THEIR VIRTUE AND SOURCE
+• Duas for Ramadan, after salah, morning and evening, Fridays, forgiveness and daily life
+• Arabic, transliteration, English and Urdu meaning
+• The virtue (fazilat) of each dua with its reference from the Quran and the hadith collections
+• A dua of the day, a tap counter for dhikr, and your favourites
 
 RISE FOR SEHRI, EVERY DAY
 • A Sehri alarm that rings like an alarm clock, 30 to 90 minutes before Sehri ends
-• A "last call" reminder 10 minutes before Sehri ends
+• A "last call" 10 minutes before Sehri ends, and a live Iftar countdown
 • Test your alarm before Ramadan in one tap, with a simple check so your phone does not silence it
-• Optional backup alarm in your phone's Clock app for extra peace of mind
 
-ACCURATE SEHRI AND IFTAR TIMES
+ACCURATE PRAYER, SEHRI AND IFTAR TIMES
 • Calculated on your phone for 100+ cities in Pakistan and around the world, or for your location
-• Hanafi and Fiqh Jafaria timings, with a 1-minute safety margin
-• The full 30-day timetable, ready to share as an image with your family groups
-• Adjust by a few minutes to match your local mosque
+• Hanafi and Fiqh Jafaria timings, with the full timetable ready to share
 • Moon sighting changed the date? Correct it in one tap
 
-STAY MOTIVATED ALL MONTH
-• Live Iftar countdown that shows how much of your fast is done
-• A daily Spark: a short verse, hadith or reminder for every day of Ramadan
-• A small daily challenge to grow a little every day
-• Fasting tracker with forgiving streaks: excused days (illness, travel, periods) never break your streak
-• 13 badges to earn, from First Step to Ramadan Champion
-• Good-deed tracker for prayers, Quran, Taraweeh, dhikr and charity
-• Quran progress by juz towards your own khatam goal
-• Laylatul Qadr reminders on the odd nights of the last ten
+BADGES, CERTIFICATES AND STORIES
+• 15 badges, each with Bronze, Silver, Gold and Diamond tiers
+• Certificates with your name: Ramadan completed, Khatm al-Quran, Taraweeh every night and more
+• Share your day, your streak or a dua as a story to Instagram or WhatsApp, or save it to your gallery
+• Fasting tracker with forgiving streaks: excused days (illness, travel, periods) never break them
+• Quran by juz, Taraweeh, dhikr and charity, and Laylatul Qadr reminders on the odd nights
 
-ALL YOUR RAMADAN TOOLS IN ONE PLACE
-• Tasbeeh counter with a daily goal
-• Qibla compass
-• Zakat calculator for gold, silver, cash and business
-• Fitrana and Fidya calculator with Pakistan's published rates, or your own
-• Sehri, Iftar and Ashra duas in Arabic, transliteration and translation
-• Qaza (make-up) fast tracker
-
-HOME SCREEN WIDGET
-See the live countdown to Sehri or Iftar without opening the app.
-
-SHARE THE REWARD
-Share your daily Spark, your progress or the timetable with family and friends, and rise together.
+ALL YOUR TOOLS IN ONE PLACE
+• Tasbeeh counter, Qibla compass, Zakat calculator, Fitrana and Fidya calculator
+• Home screen widget with the live countdown to Sehri or Iftar
 
 PRIVATE BY DESIGN
-No sign-up and no account. Your fasting log and settings stay on your phone, and prayer times are calculated offline.
+No sign-up and no account. Your prayer and fasting log, your name and your settings stay on your phone, and times are calculated offline.
 
-Ramadan Rise is free and shows ads. Times are calculated, not official announcements: when they differ, follow your local mosque or the official moon-sighting decision.
+Ramadan Rise is free and shows ads. Times are calculated, not official announcements: when they differ, follow your local mosque or the official moon-sighting decision. Badges and certificates celebrate your effort; only Allah knows what is accepted.
 
-May Allah accept your fasts. Rise for Sehri. Rise in Iman.
+May Allah accept from you. Rise for Sehri. Rise in Iman.
 ```
 
-**Release notes for version 1.0.0**
+**Release notes for version 2.0.0** (279/500)
 
 ```
-Welcome to Ramadan Rise! Sehri alarm, Iftar countdown, timetables for 100+ cities, fasting streaks, badges, daily Sparks and all your Ramadan tools, in English and Urdu.
+A big update: answer "Did you pray?" right from the notification, a year-round prayer log with qaza, 39 duas with their virtue and source, badges with four tiers, certificates with your name, story sharing to Instagram and WhatsApp, a daily reminder limit and a fresh new design.
 ```
 
 ---
@@ -89,66 +90,67 @@ Welcome to Ramadan Rise! Sehri alarm, Iftar countdown, timetables for 100+ citie
 رمضان رائز: سحری و افطار
 ```
 
-**Short description** (71/80)
+**Short description** (75/80)
 
 ```
-سحری کا الارم، افطار کاؤنٹ ڈاؤن، روزوں کا تسلسل اور روزانہ حوصلہ افزائی
+نماز کی یاد دہانی، سحری کا الارم، فضیلت والی دعائیں، بیجز اور اسٹوری شیئرنگ
 ```
 
 **Full description**
 
 ```
-اس رمضان کو اپنا بہترین رمضان بنائیں۔ رمضان رائز آپ کو سحری کے لیے جگاتی ہے، افطار تک الٹی گنتی دکھاتی ہے، اور روزانہ اسپارک، روزوں کے تسلسل اور بیجز کے ذریعے پورا مہینہ آپ کا حوصلہ بلند رکھتی ہے۔ اردو اور انگریزی دونوں میں۔
+اس رمضان کو، اور اس کے بعد ہر دن کو قیمتی بنائیں۔ رمضان رائز آپ کو سحری کے لیے جگاتی ہے، افطار تک الٹی گنتی دکھاتی ہے، ہر نماز کے بعد نرمی سے پوچھتی ہے، اور تسلسل، بیجز اور دعاؤں کے ذریعے آپ کا حوصلہ بلند رکھتی ہے۔ اردو اور انگریزی دونوں میں۔
+
+نماز پڑھی؟ نوٹیفکیشن سے ہی جواب دیں
+• ہر نماز کے بعد: "کیا آپ نے ظہر پڑھ لی؟" نوٹیفکیشن سے ہی "جی"، "باجماعت" یا "ابھی نہیں" دبائیں
+• ابھی نہیں؟ تھوڑی دیر بعد دوبارہ یاد دلائے گی، اور نماز کا وقت ختم ہونے کے بعد کبھی نہیں
+• سال بھر پانچوں نمازوں کا ریکارڈ: تسلسل، مکمل دن، فجر اور جماعت کی گنتی
+• قضا نمازوں کا ریکارڈ
+
+پرسکون، بوجھل نہیں
+• دن میں زیادہ سے زیادہ 10، 15 یا 20 یاد دہانیاں چنیں، یا کوئی حد نہیں
+• سحری، افطار اور چاند کے سوال ہمیشہ آتے ہیں؛ جو کام ہو چکا اس کی یاد دہانی نہیں آتی
+• اضافی یاد دہانیاں صرف آپ کی مرضی سے: صبح و شام کے اذکار، سونے سے پہلے کی یاد دہانی
+
+فضیلت اور حوالے کے ساتھ دعائیں
+• رمضان، نماز کے بعد، صبح و شام، جمعہ، استغفار اور روزمرہ کی دعائیں
+• عربی، تلفظ، اردو اور انگریزی ترجمہ
+• ہر دعا کی فضیلت، قرآن اور کتبِ حدیث کے حوالے کے ساتھ
+• آج کی دعا، ذکر کے لیے ٹیپ کاؤنٹر اور پسندیدہ دعائیں
 
 ہر دن سحری کے لیے اٹھیں
 • سحری کا الارم جو الارم کلاک کی طرح بجتا ہے، سحری ختم ہونے سے 30 سے 90 منٹ پہلے
-• سحری ختم ہونے سے 10 منٹ پہلے "آخری کال"
+• سحری ختم ہونے سے 10 منٹ پہلے "آخری کال"، اور افطار کا لائیو کاؤنٹ ڈاؤن
 • رمضان سے پہلے ایک ٹیپ میں الارم آزمائیں، آسان چیک کے ساتھ تاکہ فون الارم بند نہ کرے
-• اضافی حفاظت کے لیے فون کی کلاک ایپ میں بیک اپ الارم
 
-سحری و افطار کے درست اوقات
+نماز، سحری و افطار کے درست اوقات
 • پاکستان اور دنیا کے 100 سے زیادہ شہروں یا آپ کی لوکیشن کے لیے فون پر ہی حساب
-• حنفی اور فقہ جعفریہ اوقات، 1 منٹ احتیاط کے ساتھ
-• پورے مہینے کا نظام الاوقات، تصویر کی صورت میں فیملی گروپس میں شیئر کریں
-• اپنی مسجد کے اوقات سے ملانے کے لیے چند منٹ آگے پیچھے کریں
+• حنفی اور فقہ جعفریہ اوقات، پورا نظام الاوقات شیئر کرنے کے لیے تیار
 • رویتِ ہلال سے تاریخ بدل گئی؟ ایک ٹیپ میں درست کریں
 
-پورا مہینہ حوصلہ بلند
-• افطار کا لائیو کاؤنٹ ڈاؤن، روزہ کتنا مکمل ہوا
-• روزانہ اسپارک: ہر دن کے لیے ایک آیت، حدیث یا یاد دہانی
-• روزانہ ایک چھوٹا سا چیلنج
-• روزوں کا ریکارڈ اور تسلسل: شرعی عذر (بیماری، سفر، ایام) والے دن تسلسل نہیں توڑتے
-• 13 بیجز، "پہلا قدم" سے "رمضان چیمپئن" تک
-• نیکیوں کا ریکارڈ: نماز، قرآن، تراویح، ذکر اور صدقہ
-• پاروں کے حساب سے قرآن کی پیش رفت، اپنے ختم کے ہدف تک
-• آخری عشرے کی طاق راتوں میں شبِ قدر کی یاد دہانی
+بیجز، اسناد اور اسٹوریز
+• 15 بیجز، ہر ایک کے چار درجے: کانسی، چاندی، سونا اور ہیرا
+• آپ کے نام کے ساتھ اسناد: تکمیلِ رمضان، ختمِ قرآن، ہر رات تراویح اور مزید
+• اپنا دن، اپنا تسلسل یا کوئی دعا انسٹاگرام یا واٹس ایپ اسٹوری پر شیئر کریں، یا گیلری میں محفوظ کریں
+• روزوں کا ریکارڈ: شرعی عذر (بیماری، سفر، ایام) والے دن تسلسل نہیں توڑتے
+• پاروں کے حساب سے قرآن، تراویح، ذکر اور صدقہ، اور طاق راتوں میں شبِ قدر کی یاد دہانی
 
-رمضان کے تمام ٹولز ایک جگہ
-• روزانہ ہدف کے ساتھ تسبیح کاؤنٹر
-• قبلہ کمپاس
-• زکوٰۃ کیلکولیٹر: سونا، چاندی، نقدی اور کاروبار
-• فطرانہ اور فدیہ کیلکولیٹر، پاکستان کے اعلان کردہ نرخ یا اپنا نرخ
-• سحری، افطار اور عشروں کی دعائیں: عربی، تلفظ اور ترجمہ
-• قضا روزوں کا ریکارڈ
-
-ہوم اسکرین ویجیٹ
-ایپ کھولے بغیر سحری یا افطار کی الٹی گنتی دیکھیں۔
-
-ثواب بانٹیں
-اپنا روزانہ اسپارک، اپنی پیش رفت یا نظام الاوقات گھر والوں اور دوستوں کے ساتھ شیئر کریں اور مل کر بلند ہوں۔
+تمام ٹولز ایک جگہ
+• تسبیح کاؤنٹر، قبلہ کمپاس، زکوٰۃ کیلکولیٹر، فطرانہ اور فدیہ کیلکولیٹر
+• ہوم اسکرین ویجیٹ: سحری یا افطار کی لائیو الٹی گنتی
 
 آپ کی پرائیویسی محفوظ
-نہ سائن اپ، نہ اکاؤنٹ۔ آپ کا ریکارڈ اور سیٹنگز آپ کے فون پر ہی رہتی ہیں اور اوقات آف لائن نکالے جاتے ہیں۔
+نہ سائن اپ، نہ اکاؤنٹ۔ آپ کی نمازوں اور روزوں کا ریکارڈ، آپ کا نام اور سیٹنگز آپ کے فون پر ہی رہتی ہیں اور اوقات آف لائن نکالے جاتے ہیں۔
 
-رمضان رائز مفت ہے اور اس میں اشتہارات ہیں۔ اوقات حساب سے نکالے جاتے ہیں، یہ سرکاری اعلان نہیں: فرق ہو تو اپنی مسجد یا رویتِ ہلال کمیٹی کے فیصلے پر عمل کریں۔
+رمضان رائز مفت ہے اور اس میں اشتہارات ہیں۔ اوقات حساب سے نکالے جاتے ہیں، یہ سرکاری اعلان نہیں: فرق ہو تو اپنی مسجد یا رویتِ ہلال کمیٹی کے فیصلے پر عمل کریں۔ بیجز اور اسناد آپ کی کوشش کا جشن ہیں؛ قبولیت کا علم صرف اللہ کو ہے۔
 
-اللہ آپ کے روزے قبول فرمائے۔ سحری کے لیے اٹھیں، ایمان میں بلند ہوں۔
+اللہ آپ سے قبول فرمائے۔ سحری کے لیے اٹھیں، ایمان میں بلند ہوں۔
 ```
 
-**Release notes for version 1.0.0**
+**Release notes for version 2.0.0** (247/500)
 
 ```
-رمضان رائز میں خوش آمدید! سحری کا الارم، افطار کاؤنٹ ڈاؤن، 100 سے زیادہ شہروں کے اوقات، روزوں کا تسلسل، بیجز، روزانہ اسپارک اور رمضان کے تمام ٹولز، اردو اور انگریزی میں۔
+بڑی اپ ڈیٹ: نوٹیفکیشن سے ہی "نماز پڑھی؟" کا جواب دیں، سال بھر نمازوں اور قضا کا ریکارڈ، فضیلت اور حوالے کے ساتھ 39 دعائیں، چار درجوں والے بیجز، آپ کے نام کے ساتھ اسناد، انسٹاگرام اور واٹس ایپ اسٹوری شیئرنگ، روزانہ یاد دہانیوں کی حد اور نیا ڈیزائن۔
 ```
 
 ---
@@ -160,7 +162,7 @@ Welcome to Ramadan Rise! Sehri alarm, Iftar countdown, timetables for 100+ citie
 | App icon | `store/icon-512.png` | 512 × 512 PNG |
 | Feature graphic | `store/feature-graphic-1024x500.png` | 1024 × 500 |
 | Phone screenshots (English) | `store/screenshots/en/01.png` … `08.png` | 2 to 8, 1080 × 1920 |
-| Phone screenshots (Urdu) | `store/screenshots/ur/01.png` … `04.png` | for the Urdu translation |
+| Phone screenshots (Urdu) | `store/screenshots/ur/01.png` … `05.png` | for the Urdu translation |
 
 Order matters: the first 3 screenshots are what most people see. Keep the order given.
 

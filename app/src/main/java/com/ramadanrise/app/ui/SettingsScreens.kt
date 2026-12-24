@@ -118,8 +118,15 @@ fun SettingsScreen() {
             }
         }
         item {
-            SectionLabel(L("Reminders", "یاد دہانیاں"), action = L("Alarm check ›", "الارم چیک ›"), onAction = { nav.push(Page.ALARMS) })
-            RemindersEditor()
+            RiseCard {
+                Text(L("Reminders", "یاد دہانیاں"), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
+                SettingRow(
+                    L("🔔 Notifications & reminders", "🔔 نوٹیفکیشنز اور یاد دہانیاں"),
+                    if (s.alarms.dailyLimit > 0) L("max ${s.alarms.dailyLimit}/day", "روزانہ ${s.alarms.dailyLimit}") else L("no limit", "کوئی حد نہیں"),
+                ) { nav.push(Page.NOTIFICATIONS) }
+                HorizontalDivider(color = RiseColors.Stroke)
+                SettingRow(L("⏰ Alarm check", "⏰ الارم چیک"), "") { nav.push(Page.ALARMS) }
+            }
         }
         item {
             RiseCard {

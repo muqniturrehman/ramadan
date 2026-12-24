@@ -12,12 +12,13 @@ import androidx.compose.ui.unit.sp
 
 /** Night-to-dawn palette: deep indigo nights, a gold crescent and a warm sunrise. */
 object RiseColors {
-    val Night = Color(0xFF0B1030)
-    val NightDeep = Color(0xFF070A22)
+    val Night = Color(0xFF0A0F2C)
+    val NightDeep = Color(0xFF060920)
     val Indigo = Color(0xFF2B2160)
-    val Card = Color(0xFF161B47)
-    val CardHigh = Color(0xFF20265C)
-    val Stroke = Color(0x22FFFFFF)
+    val Card = Color(0xFF141A42)
+    val CardHigh = Color(0xFF1E2558)
+    val CardTop = Color(0xFF272F6B)
+    val Stroke = Color(0x1FFFFFFF)
     val Gold = Color(0xFFF5C451)
     val Dawn = Color(0xFFE58E3A)
     val Rose = Color(0xFFE8687F)
@@ -27,7 +28,18 @@ object RiseColors {
     val Dim = Color(0xFFB8BEE6)
     val Muted = Color(0xFF7F87BF)
 
-    val background = Brush.verticalGradient(listOf(Night, NightDeep))
+    val Emerald = Color(0xFF2FBF8F)
+    val Lavender = Color(0xFFB9A7FF)
+
+    val background = Brush.verticalGradient(listOf(Color(0xFF0E1438), Night, NightDeep))
+    val goldButton = Brush.horizontalGradient(listOf(Color(0xFFF8D477), Color(0xFFF0B43C)))
+
+    /** Sky colours through the day, used behind the next-prayer hero. */
+    val fajrSky = Brush.linearGradient(listOf(Color(0xFF1B2466), Color(0xFF5B3F8F), Color(0xFFE08A6A)))
+    val morningSky = Brush.linearGradient(listOf(Color(0xFF2F6FB8), Color(0xFF5A9BD8), Color(0xFFF2C77B)))
+    val asrSky = Brush.linearGradient(listOf(Color(0xFF3263A8), Color(0xFFB98A5E), Color(0xFFE9A657)))
+    val sunsetSky = Brush.linearGradient(listOf(Color(0xFF3A2C7A), Color(0xFFB4537A), Color(0xFFF08D49)))
+    val nightSky = Brush.linearGradient(listOf(Color(0xFF0C1240), Color(0xFF231C5E), Color(0xFF3B2A7A)))
     val nightHero = Brush.verticalGradient(listOf(Color(0xFF231C5E), Color(0xFF10143A)))
     val dayHero = Brush.verticalGradient(listOf(Color(0xFFE58E3A), Color(0xFFA0507C), Color(0xFF2B2160)))
     val prepHero = Brush.verticalGradient(listOf(Color(0xFF3A2C7A), Color(0xFF151A4A)))

@@ -16,6 +16,9 @@ val testInterstitialId = "ca-app-pub-3940256099942544/1033173712"
 val admobAppId = (findProperty("ADMOB_APP_ID") as String?) ?: testAppId
 val admobBannerId = (findProperty("ADMOB_BANNER_ID") as String?) ?: testBannerId
 val admobInterstitialId = (findProperty("ADMOB_INTERSTITIAL_ID") as String?) ?: testInterstitialId
+// Optional: a Facebook App ID lets "Instagram story" open the story editor directly (Meta requires one since 2023).
+// Without it the image goes to Instagram's own share screen, where the user picks Story.
+val facebookAppId = ((findProperty("FACEBOOK_APP_ID") as String?) ?: "").filter { it.isDigit() }
 
 // ---- Release signing (optional) ----------------------------------------------
 // Create keystore.properties in the project root (never commit it):
@@ -36,13 +39,14 @@ android {
         applicationId = "com.ramadanrise.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.0.0"
 
         manifestPlaceholders["admobAppId"] = admobAppId
         buildConfigField("String", "ADMOB_BANNER_ID", "\"$admobBannerId\"")
         buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$admobInterstitialId\"")
         buildConfigField("boolean", "USING_TEST_ADS", (admobAppId == testAppId).toString())
+        buildConfigField("String", "FACEBOOK_APP_ID", "\"$facebookAppId\"")
     }
 
     signingConfigs {

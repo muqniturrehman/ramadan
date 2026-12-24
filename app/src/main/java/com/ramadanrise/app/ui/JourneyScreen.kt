@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -42,11 +44,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ramadanrise.app.core.Achievement
-import com.ramadanrise.app.core.Achievements
+import com.ramadanrise.app.core.Badge
+import com.ramadanrise.app.core.BadgeStats
+import com.ramadanrise.app.core.Badges
+import com.ramadanrise.app.core.Certificate
+import com.ramadanrise.app.core.Tier
 import com.ramadanrise.app.core.AppSettings
 import com.ramadanrise.app.core.Fitrana
 import com.ramadanrise.app.core.FastMark
@@ -61,10 +67,11 @@ import com.ramadanrise.app.share.ShareCards
 fun JourneyScreen() {
     val s by Repo.settings.collectAsStateWithLifecycle()
     val logs by Repo.logs.collectAsStateWithLifecycle()
+    val book by Repo.book.collectAsStateWithLifecycle()
+    val duaCounts by Repo.duaCounts.collectAsStateWithLifecycle()
     val phase = rememberPhase(s)
     val period = phase.period
     val log = logs[period.hijriYear] ?: RamadanLog(period.hijriYear)
-    val ctx = LocalContext.current
     val nav = LocalNav.current
     val today = phase.today.date
     val calDay = period.dayOf(today)
@@ -73,41 +80,83 @@ fun JourneyScreen() {
         calDay != null -> calDay
         else -> period.length
     }
-    val streakDay = if (lastEditable == 0) 0 else lastEditable
+    val stats = remember(log, book, duaCounts) { BadgeStats.of(log, book, duaCounts) }
+    val earned = Badges.tiersEarned(stats)
     var editing by remember { mutableStateOf<Int?>(null) }
+    var openBadge by remember { mutableStateOf<Badge?>(null) }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(L("My journey", "میرا سفر")) {
-            IconButton(onClick = {
-                ShareCards.share(
-                    ctx, ShareCards.progress(ctx, s, log, period, streakDay), "ramadan-rise-journey",
-                    if (s.lang == Lang.UR) "میرا رمضان کا سفر 🌙 آپ بھی شامل ہوں!" else "My Ramadan journey 🌙 Join me!",
-                )
-            }) { Icon(Icons.Filled.Share, contentDescription = L("Share", "شیئر"), tint = RiseColors.Gold) }
+        TabHeader(L("My journey", "میرا سفر"), subtitle = L("Badges, certificates and your Ramadan", "بیجز، اسناد اور آپ کا رمضان")) {
+            IconAction(Icons.Filled.Share, L("Share", "شیئر"), RiseColors.Gold) { nav.open(Page.SHARE, "journey") }
         }
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                RiseCard(brush = RiseColors.prepHero) {
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Stat("🌙", "${log.fastedCount}/${s.goals.fasts}", L("fasts", "روزے"))
-                        Stat("🔥", "${log.streak(streakDay)}", L("streak", "تسلسل"))
-                        Stat("🏆", "${log.bestStreak()}", L("best", "بہترین"))
-                        Stat("🏅", "${Achievements.unlockedIds(log, s.goals).size}/${Achievements.all.size}", L("badges", "بیج"))
+                RiseCard(brush = RiseColors.prepHero, padding = 18.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Ring(earned / Badges.maxTiers.toFloat(), RiseColors.Gold, size = 92.dp, stroke = 9.dp) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("$earned", color = RiseColors.Text, fontWeight = FontWeight.Bold, fontSize = 24.sp)
+                                Text("/ ${Badges.maxTiers}", color = RiseColors.Dim, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        Spacer(Modifier.width(16.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(L("Badge tiers earned", "حاصل کردہ بیج درجے"), color = RiseColors.Text, fontWeight = FontWeight.SemiBold)
+                            Hint(L("Every badge has Bronze, Silver, Gold and Diamond. Keep going to climb each one.", "ہر بیج کے چار درجے ہیں: کانسی، چاندی، سونا اور ہیرا۔ جاری رکھیں اور اوپر چڑھیں۔"))
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Tier.entries.forEach { t ->
+                            val n = Badges.all.count { it.level(stats) > t.ordinal }
+                            val tint = Color(t.argb)
+                            Column(
+                                Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(tint.copy(alpha = 0.12f))
+                                    .border(1.dp, tint.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                                    .padding(vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text("$n", color = tint, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                Text(t.label.str(), color = RiseColors.Dim, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                SectionLabel(L("Certificates", "اسناد"), action = L("All ›", "سب ›"), onAction = { nav.push(Page.CERTIFICATES) })
+            }
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(Certificate.entries) { c -> CertificateTile(c, stats, period.length) { nav.push(Page.CERTIFICATES) } }
+                }
+            }
+            item { SectionLabel(L("Badges", "بیجز")) }
+            items(Badges.all.chunked(3)) { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { b -> BadgeTile(b, stats, Modifier.weight(1f)) { openBadge = b } }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            item { SectionLabel(L("Ramadan ${period.hijriYear}", "رمضان ${period.hijriYear}")) }
+            item {
+                RiseCard {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatTile("🌙", "${log.fastedCount}/${s.goals.fasts}", L("fasts", "روزے"), Modifier.weight(1f), RiseColors.Gold)
+                        StatTile("🔥", "${log.streak(lastEditable)}", L("streak", "تسلسل"), Modifier.weight(1f))
+                        StatTile("📖", "${log.quranJuz}", L("juz", "پارے"), Modifier.weight(1f))
+                        StatTile("🌃", "${log.deedCount(com.ramadanrise.app.core.Deed.TARAWEEH)}", L("Taraweeh", "تراویح"), Modifier.weight(1f))
                     }
                 }
             }
             item { FastGrid(period, log, lastEditable) { editing = it } }
             item { QazaCard(period, log) }
-            item { SectionLabel(L("Badges", "بیجز")) }
-            items(Achievements.all.chunked(2)) { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { BadgeTile(it, log, s, Modifier.weight(1f)) }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
             item {
                 RiseCard(onClick = { nav.push(Page.GOALS) }) {
                     Text(L("🎯 My goals", "🎯 میرے اہداف"), color = RiseColors.Text, fontWeight = FontWeight.SemiBold)
@@ -130,6 +179,92 @@ fun JourneyScreen() {
             nav.celebrate(Repo.markFast(period.hijriYear, day, mark))
         }
     }
+    openBadge?.let { b -> BadgeDialog(b, stats, onDismiss = { openBadge = null }) }
+}
+
+@Composable
+private fun CertificateTile(c: Certificate, stats: BadgeStats, monthLength: Int, onClick: () -> Unit) {
+    val (done, need) = c.progress(stats, monthLength)
+    val unlocked = done >= need
+    Column(
+        Modifier
+            .width(150.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (unlocked) RiseColors.eidHero else RiseColors.prepHero)
+            .border(1.dp, if (unlocked) RiseColors.Gold else RiseColors.Stroke, RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+    ) {
+        Text(if (unlocked) c.emoji else "🔒", fontSize = 26.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(c.title.str(), color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(8.dp))
+        ProgressBar(done / need.toFloat(), if (unlocked) Color.White else RiseColors.Gold, height = 6.dp)
+        Text(if (unlocked) L("Ready to share", "شیئر کے لیے تیار") else "$done / $need", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+@Composable
+private fun BadgeTile(b: Badge, stats: BadgeStats, modifier: Modifier, onClick: () -> Unit) {
+    val tier = b.tier(stats)
+    val next = b.nextTier(stats)
+    Column(
+        modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(RiseColors.Card)
+            .border(1.dp, tier?.let { Color(it.argb).copy(alpha = 0.6f) } ?: RiseColors.Stroke, RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Medal(b.emoji, tier?.let { Color(it.argb) }, size = 56.dp)
+        Spacer(Modifier.height(6.dp))
+        Text(b.title.str(), color = RiseColors.Text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, minLines = 2)
+        Text(tier?.label?.str() ?: L("Locked", "مقفل"), color = tier?.let { Color(it.argb) } ?: RiseColors.Muted, style = MaterialTheme.typography.labelSmall)
+        if (next != null) {
+            Spacer(Modifier.height(6.dp))
+            ProgressBar(b.progress(stats), Color(next.argb), height = 5.dp)
+        }
+    }
+}
+
+@Composable
+private fun BadgeDialog(b: Badge, stats: BadgeStats, onDismiss: () -> Unit) {
+    val nav = LocalNav.current
+    val level = b.level(stats)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = RiseColors.Card,
+        icon = { Medal(b.emoji, b.tier(stats)?.let { Color(it.argb) }, size = 80.dp) },
+        title = { Text(b.title.str(), color = RiseColors.Text, textAlign = TextAlign.Center) },
+        text = {
+            Column {
+                Text(
+                    L("${Fmt.num(b.value(stats))} ${b.measure.en}", "${Fmt.num(b.value(stats))} ${b.measure.ur}") + if (b.ramadan) L(" · resets each Ramadan", " · ہر رمضان نئے سرے سے") else "",
+                    color = RiseColors.Dim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+                Tier.entries.forEachIndexed { i, t ->
+                    val got = level > i
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(14.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (got) Color(t.argb) else Color(t.argb).copy(alpha = 0.25f)))
+                        Spacer(Modifier.width(10.dp))
+                        Text(t.label.str(), color = if (got) RiseColors.Text else RiseColors.Dim, modifier = Modifier.weight(1f))
+                        Text(if (got) "✓" else Fmt.num(b.tiers[i].toLong()), color = if (got) Color(t.argb) else RiseColors.Dim, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (level > 0) {
+                TextButton(onClick = {
+                    onDismiss()
+                    nav.open(Page.SHARE, "badge:${b.id}:${level - 1}")
+                }) { Text(L("Share", "شیئر"), color = RiseColors.Gold, fontWeight = FontWeight.Bold) }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Close", "بند کریں"), color = RiseColors.Dim) } },
+    )
 }
 
 @Composable
@@ -254,35 +389,5 @@ private fun QazaCard(period: RamadanPeriod, log: RamadanLog) {
             color = RiseColors.Muted, style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.clickable { nav.push(Page.FITRANA) },
         )
-    }
-}
-
-@Composable
-private fun BadgeTile(a: Achievement, log: RamadanLog, s: AppSettings, modifier: Modifier) {
-    val unlocked = a.unlocked(log, s.goals)
-    val cur = a.current(log, s.goals)
-    Column(
-        modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (unlocked) RiseColors.prepHero else SolidColor(RiseColors.Card))
-            .border(1.dp, if (unlocked) RiseColors.Gold else RiseColors.Stroke, RoundedCornerShape(18.dp))
-            .padding(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(a.emoji, fontSize = 30.sp, modifier = Modifier.alpha(if (unlocked) 1f else 0.4f))
-        // Long names ("Ramadan Champion", Urdu titles) shrink to fit one line instead of being cut.
-        BasicText(
-            a.title.str(),
-            style = MaterialTheme.typography.bodyLarge.copy(color = RiseColors.Text, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 16.sp),
-        )
-        Text(a.desc.str(), color = RiseColors.Dim, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.height(32.dp))
-        Spacer(Modifier.height(6.dp))
-        if (unlocked) Text(L("Unlocked ✓", "حاصل ✓"), color = RiseColors.Gold, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-        else {
-            ProgressBar(cur / a.target.toFloat(), RiseColors.Gold, height = 6.dp)
-            Text("$cur / ${a.target}", color = RiseColors.Muted, style = MaterialTheme.typography.labelSmall)
-        }
     }
 }

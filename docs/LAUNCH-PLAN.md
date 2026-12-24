@@ -125,7 +125,7 @@ Keep this page online for as long as the app is on Play.
   the government announces the Zakat nisab, update them (`README.md`, section 6) and release an
   update the same day if you can. People look for these numbers in the first week of Ramadan.
 - **Moon sighting (8 Feb evening):** if Pakistan's start differs from the expected date, users can
-  correct it in *⚙️ › Ramadan dates* (Day earlier / Day later). The app also asks them after Maghrib
+  correct it in *More › Settings › Ramadan dates* (Day earlier / Day later). The app also asks them after Maghrib
   whether the moon was sighted.
 - **Every day:** open *Android vitals* in Play Console. Google's bad-behaviour thresholds are a
   **1.09%** user-perceived crash rate and a **0.47%** ANR rate. Above those, the app is shown less.

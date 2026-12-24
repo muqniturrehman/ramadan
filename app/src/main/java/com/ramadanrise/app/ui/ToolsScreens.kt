@@ -82,60 +82,6 @@ import com.ramadanrise.app.share.ShareCards
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-// ---------------------------------------------------------------------- hub
-
-private data class ToolItem(val emoji: String, val en: String, val ur: String, val subEn: String, val subUr: String, val page: Page?)
-
-private val tools = listOf(
-    ToolItem("📿", "Tasbeeh", "تسبیح", "Count dhikr, hit your daily goal", "ذکر گنیں، روزانہ ہدف پورا کریں", Page.TASBEEH),
-    ToolItem("🤲", "Duas", "دعائیں", "Sehri, Iftar, Ashra, Laylatul Qadr", "سحری، افطار، عشرے، شبِ قدر", Page.DUAS),
-    ToolItem("🧭", "Qibla", "قبلہ", "Compass to the Kaaba", "کعبہ کی سمت کمپاس", Page.QIBLA),
-    ToolItem("💰", "Zakat", "زکوٰۃ", "Gold, silver, cash, business", "سونا، چاندی، نقدی، کاروبار", Page.ZAKAT),
-    ToolItem("🌾", "Fitrana & Fidya", "فطرانہ و فدیہ", "Per person, ${Fitrana.RATES_YEAR} rates", "فی کس، ${Fitrana.RATES_YEAR} کی شرح", Page.FITRANA),
-    ToolItem("⏰", "Alarm check", "الارم چیک", "Make sure Sehri rings", "یقینی بنائیں کہ سحری کا الارم بجے", Page.ALARMS),
-    ToolItem("⚙️", "Settings", "سیٹنگز", "City, timings, reminders", "شہر، اوقات، یاد دہانیاں", Page.SETTINGS),
-    ToolItem("💌", "Invite family", "گھر والوں کو دعوت", "Share Ramadan Rise", "رمضان رائز شیئر کریں", null),
-)
-
-@Composable
-fun ToolsScreen() {
-    val nav = LocalNav.current
-    val ctx = LocalContext.current
-    val lang = LocalLang.current
-    Column(Modifier.fillMaxSize()) {
-        TopBar(L("Tools", "ٹولز"))
-        LazyColumn(
-            Modifier.weight(1f),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(tools.chunked(2)) { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { t ->
-                        RiseCard(
-                            Modifier.weight(1f),
-                            onClick = {
-                                if (t.page != null) nav.push(t.page)
-                                else ShareCards.shareText(
-                                    ctx,
-                                    if (lang == Lang.UR) "رمضان رائز: سحری و افطار کے درست اوقات، سحری الارم، روزوں کا ریکارڈ اور دعائیں۔ میرے ساتھ شامل ہوں! 🌙"
-                                    else "Ramadan Rise: accurate Sehri & Iftar times, a Sehri alarm that wakes you, a fasting tracker and duas. Join me! 🌙",
-                                )
-                            },
-                        ) {
-                            Text(t.emoji, fontSize = 30.sp)
-                            Spacer(Modifier.height(6.dp))
-                            Text(L(t.en, t.ur), color = RiseColors.Text, fontWeight = FontWeight.SemiBold)
-                            Text(L(t.subEn, t.subUr), color = RiseColors.Dim, style = MaterialTheme.typography.labelSmall, maxLines = 2, modifier = Modifier.height(32.dp))
-                        }
-                    }
-                }
-            }
-        }
-        BannerAd()
-    }
-}
-
 @Composable
 fun PageFrame(title: String, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     val nav = LocalNav.current
@@ -146,31 +92,6 @@ fun PageFrame(title: String, content: androidx.compose.foundation.lazy.LazyListS
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )
-    }
-}
-
-// ---------------------------------------------------------------------- duas
-
-@Composable
-fun DuasScreen() {
-    PageFrame(L("Duas", "دعائیں")) {
-        items(Content.duas, key = { it.id }) { d ->
-            RiseCard {
-                Text(d.title.str(), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(10.dp))
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Text(d.arabic, color = RiseColors.Text, fontSize = 24.sp, lineHeight = 42.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                }
-                Spacer(Modifier.height(8.dp))
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Text(d.transliteration, color = RiseColors.Dim, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.fillMaxWidth())
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(d.meaning.str(), color = RiseColors.Text, style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(6.dp))
-                Text(d.source.str(), color = RiseColors.Muted, style = MaterialTheme.typography.labelSmall)
-            }
-        }
     }
 }
 

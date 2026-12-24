@@ -148,7 +148,7 @@ def feature_graphic(path):
     d.text((430, 124), "Ramadan Rise", font=font(INTER_BOLD, 78), fill=WHITE)
     d.text((434, 230), "Rise for Sehri. Rise in Iman.", font=font(INTER_MED, 40), fill=GOLD)
     small = font(INTER_MED, 28)
-    for i, line in enumerate(["Sehri alarm  ·  Iftar countdown", "Streaks, badges & daily Sparks"]):
+    for i, line in enumerate(["Prayer check-ins  ·  Sehri alarm", "Duas with virtues  ·  badges & stories"]):
         d.text((436, 310 + i * 42), line, font=small, fill=DIM)
     bg.convert("RGB").save(path, optimize=True)
 
@@ -162,23 +162,28 @@ def main():
     feature_graphic(os.path.join(OUT, "feature-graphic-1024x500.png"))
 
     en = [
-        ("04_today_fasting_phone.png", "Rise for every fast", "Live Iftar countdown and a daily Spark of motivation"),
-        ("16_alarm_check.png", "A Sehri alarm that really wakes you", "Rings like an alarm clock. Test it before Ramadan."),
-        ("10_journey.png", "Build your streak. Earn badges.", "Excused days never break your streak"),
-        ("06_today_odd_night.png", "Make the last ten count", "Laylatul Qadr reminders, duas and daily challenges"),
-        ("09_timetable.png", "Accurate Sehri & Iftar times", "100+ cities, Hanafi & Jafaria, works offline"),
-        ("11_tools.png", "Every Ramadan tool in one place", "Tasbeeh, Qibla, Zakat, Fitrana and duas"),
-        ("07_today_urdu.png", "English and Urdu", "Switch language any time, right to left done right"),
+        ("04_today_fasting_phone.png", "Rise for every fast", "Live Iftar countdown, Sehri alarm and your whole day at a glance"),
+        ("09c_prayers_phone.png", "Did you pray? Just tap Yes", "Log all five prayers, even straight from the notification"),
+        ("18b_dua_detail.png", "Duas with their virtue and source", "Authentic references from the Quran, Bukhari and Muslim"),
+        ("10_journey.png", "Badges, tiers and certificates", "Bronze to Diamond. Excused days never break your streak."),
     ]
     for i, (shot, title, sub) in enumerate(en, 1):
         screenshot(os.path.join(OUT, "screenshots", "en", "%02d.png" % i), shot, title, sub)
-    screenshot(os.path.join(OUT, "screenshots", "en", "08.png"), "21_share_progress.png",
-               "Share your journey", "Inspire family and friends to rise with you", card=True)
+    screenshot(os.path.join(OUT, "screenshots", "en", "05.png"), "30_story_today.png",
+               "Share your day as a story", "Instagram, WhatsApp, or save it to your gallery", card=True)
+    more = [
+        ("27_notifications.png", "Helpful, never overwhelming", "10, 15 or 20 reminders a day. You choose."),
+        ("16_alarm_check.png", "A Sehri alarm that really wakes you", "Rings like an alarm clock. Test it before Ramadan."),
+        ("07_today_urdu.png", "English and Urdu", "Switch language any time, right to left done right"),
+    ]
+    for i, (shot, title, sub) in enumerate(more, 6):
+        screenshot(os.path.join(OUT, "screenshots", "en", "%02d.png" % i), shot, title, sub)
 
     ur = [
-        ("07_today_urdu.png", "ہر روزے کے لیے اٹھیں", "افطار کا لائیو کاؤنٹ ڈاؤن اور روزانہ حوصلہ افزائی"),
-        ("10b_journey_urdu.png", "تسلسل بنائیں، بیج جیتیں", "شرعی عذر والے دن آپ کا تسلسل نہیں توڑتے"),
-        ("09b_timetable_urdu.png", "سحری و افطار کے درست اوقات", "100 سے زیادہ شہر، حنفی اور جعفریہ"),
+        ("07_today_urdu.png", "ہر روزے کے لیے اٹھیں", "افطار کا لائیو کاؤنٹ ڈاؤن اور سحری کا الارم"),
+        ("09b_prayers_urdu.png", "نماز پڑھی؟ بس ”جی“ دبائیں", "پانچوں نمازیں درج کریں، نوٹیفکیشن سے ہی"),
+        ("18c_dua_detail_urdu.png", "فضیلت اور حوالے کے ساتھ دعائیں", "قرآن، بخاری اور مسلم کے مستند حوالے"),
+        ("10b_journey_urdu.png", "بیج، درجے اور اسناد", "شرعی عذر والے دن آپ کا تسلسل نہیں توڑتے"),
         ("16b_alarm_check_urdu.png", "سحری کا الارم جو واقعی جگائے", "الارم کلاک کی طرح بجتا ہے، رمضان سے پہلے آزما لیں"),
     ]
     for i, (shot, title, sub) in enumerate(ur, 1):

@@ -24,6 +24,7 @@ import com.ramadanrise.app.core.FastMark
 import com.ramadanrise.app.core.Fmt
 import com.ramadanrise.app.core.Lang
 import com.ramadanrise.app.core.PrayerKey
+import com.ramadanrise.app.core.Salah
 import com.ramadanrise.app.core.TimesEngine
 import com.ramadanrise.app.data.Celebration
 import com.ramadanrise.app.data.Repo
@@ -36,13 +37,23 @@ object Notifier {
     const val CH_REMIND = "reminders"
     const val CH_LIVE = "iftar_countdown"
     const val CH_MOTIV = "motivation"
+    const val CH_PRAYER = "prayer_checkins"
+    const val CH_DUA = "duas_quran"
+    const val CH_DONE = "confirmations"
 
     fun id(e: AlarmEvent): Int = when (e) {
         AlarmEvent.SNOOZE -> 100 + AlarmEvent.SEHRI_WAKE.ordinal
+        AlarmEvent.LATER -> 100 + AlarmEvent.QURAN_DAY.ordinal
         else -> 100 + e.ordinal
     }
 
-    private fun tx(lang: Lang, en: String, ur: String) = if (lang == Lang.UR) ur else en
+    /** A prayer's check-in and its nudges share one notification, so a nudge replaces the check-in. */
+    fun prayerId(s: Salah): Int = 300 + s.ordinal
+
+    /** Set while posting a reminder that counts towards the daily limit. */
+    private var countFor: Long = -1
+
+    internal fun tx(lang: Lang, en: String, ur: String) = if (lang == Lang.UR) ur else en
 
     fun createChannels(ctx: Context, lang: Lang) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
@@ -70,7 +81,17 @@ object Notifier {
         val motiv = NotificationChannel(CH_MOTIV, tx(lang, "Daily motivation", "روزانہ حوصلہ افزائی"), NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = tx(lang, "Your daily Spark, streak check-ins and Ramadan countdown.", "روزانہ اسپارک، تسلسل کی یاد دہانی اور رمضان کاؤنٹ ڈاؤن۔")
         }
-        nm.createNotificationChannels(listOf(alarm, remind, live, motiv))
+        val prayer = NotificationChannel(CH_PRAYER, tx(lang, "Prayer check-ins", "نماز کی یاد دہانی"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = tx(lang, "“Did you pray?” after each prayer, answered right from the notification.", "ہر نماز کے بعد ”کیا آپ نے نماز پڑھی؟“ — نوٹیفکیشن سے ہی جواب دیں۔")
+        }
+        val dua = NotificationChannel(CH_DUA, tx(lang, "Duas, Quran and adhkar", "دعائیں، قرآن اور اذکار"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = tx(lang, "Dua of the day, Quran goal, Taraweeh, Friday and adhkar reminders.", "آج کی دعا، قرآن کا ہدف، تراویح، جمعہ اور اذکار کی یاد دہانی۔")
+        }
+        val done = NotificationChannel(CH_DONE, tx(lang, "Confirmations", "تصدیق"), NotificationManager.IMPORTANCE_LOW).apply {
+            description = tx(lang, "Quiet “well done” messages after you answer from a notification.", "نوٹیفکیشن سے جواب دینے کے بعد خاموش ”شاباش“ پیغام۔")
+            setShowBadge(false)
+        }
+        nm.createNotificationChannels(listOf(alarm, remind, live, motiv, prayer, dua, done))
     }
 
     fun canPost(ctx: Context): Boolean {
@@ -80,12 +101,15 @@ object Notifier {
         return ctx.getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == true
     }
 
-    private fun show(ctx: Context, id: Int, n: Notification) {
+    internal fun show(ctx: Context, id: Int, n: Notification) {
         if (!canPost(ctx)) return
         try {
             ctx.getSystemService(NotificationManager::class.java)?.notify(id, n)
+            if (countFor >= 0) Repo.countNotification(countFor)
         } catch (se: SecurityException) {
             // Permission revoked while we were building the notification.
+        } finally {
+            countFor = -1
         }
     }
 
@@ -93,13 +117,13 @@ object Notifier {
         ctx.getSystemService(NotificationManager::class.java)?.cancel(id)
     }
 
-    private fun action(ctx: Context, code: Int, act: String, fill: (Intent) -> Unit = {}): PendingIntent {
+    internal fun action(ctx: Context, code: Int, act: String, fill: (Intent) -> Unit = {}): PendingIntent {
         val i = Intent(ctx, ActionReceiver::class.java).setAction(act)
         fill(i)
         return PendingIntent.getBroadcast(ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private fun base(ctx: Context, channel: String, title: String, text: String): NotificationCompat.Builder =
+    internal fun base(ctx: Context, channel: String, title: String, text: String): NotificationCompat.Builder =
         NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(R.drawable.ic_stat_rise)
             .setColor(0xFFF5C451.toInt())
@@ -109,7 +133,7 @@ object Notifier {
             .setContentIntent(Scheduler.openAppIntent(ctx))
             .setAutoCancel(true)
 
-    private fun streakLine(lang: Lang, streak: Int): String =
+    internal fun streakLine(lang: Lang, streak: Int): String =
         if (streak > 0) tx(lang, " 🔥 $streak-day streak.", " 🔥 $streak دن کا تسلسل۔") else ""
 
     /** Post the notification for an alarm that just fired. */
@@ -123,7 +147,20 @@ object Notifier {
         val today = now.toLocalDate()
         fun t(en: String, ur: String) = tx(lang, en, ur)
 
+        // The daily limit: essentials (Sehri, Iftar, moon, snoozes, nudges you asked for) always go out.
+        countFor = -1
+        if (!event.essential && event != AlarmEvent.TICK) {
+            val limit = s.alarms.dailyLimit
+            if (limit > 0 && Repo.notificationsSent(today.toEpochDay()) >= limit) return
+            countFor = today.toEpochDay()
+        }
+
         when (event) {
+            AlarmEvent.PRAYER_CHECK, AlarmEvent.PRAYER_NUDGE, AlarmEvent.DUA_DAY, AlarmEvent.QURAN_DAY, AlarmEvent.LATER,
+            AlarmEvent.TARAWEEH_CHECK, AlarmEvent.LAST_TEN, AlarmEvent.FRIDAY, AlarmEvent.ADHKAR_AM, AlarmEvent.ADHKAR_PM,
+            AlarmEvent.BEDTIME,
+            -> CheckIns.post(ctx, event, year, day, extra, s, now, is24)
+
             AlarmEvent.SEHRI_WAKE, AlarmEvent.SNOOZE, AlarmEvent.TEST -> {
                 val test = event == AlarmEvent.TEST
                 var times = TimesEngine.dayTimes(cfg, today)
@@ -313,6 +350,7 @@ object Notifier {
 
             AlarmEvent.TICK -> Unit
         }
+        countFor = -1
     }
 
     private fun markAction(ctx: Context, code: Int, year: Int, day: Int, mark: FastMark, notifId: Int) =
@@ -334,11 +372,11 @@ object Notifier {
         }
         val lang = s.lang
         val badges = if (c.badges.isNotEmpty()) {
-            "\n" + tx(lang, "New badge: ", "نیا بیج: ") + c.badges.joinToString { it.emoji + " " + it.title.get(lang) }
+            "\n" + tx(lang, "New badge: ", "نیا بیج: ") + c.badges.joinToString { it.badge.emoji + " " + it.badge.title.get(lang) + " · " + it.tier.label.get(lang) }
         } else ""
         show(
             ctx, notifId,
-            base(ctx, CH_MOTIV, c.emoji + " " + c.title.get(lang), c.message.get(lang) + streakLine(lang, c.streak) + badges)
+            base(ctx, CH_DONE, c.emoji + " " + c.title.get(lang), c.message.get(lang) + streakLine(lang, c.streak) + badges)
                 .setTimeoutAfter(30 * 60_000L)
                 .build(),
         )

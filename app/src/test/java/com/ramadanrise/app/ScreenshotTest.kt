@@ -12,18 +12,28 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.ramadanrise.app.core.AppSettings
+import com.ramadanrise.app.core.Badges
+import com.ramadanrise.app.core.Certificate
 import com.ramadanrise.app.core.Content
 import com.ramadanrise.app.core.Deed
+import com.ramadanrise.app.core.Duas
 import com.ramadanrise.app.core.FastMark
+import com.ramadanrise.app.core.Habit
 import com.ramadanrise.app.core.Lang
+import com.ramadanrise.app.core.PrayerMark
 import com.ramadanrise.app.core.RamadanCalendar
 import com.ramadanrise.app.core.RamadanLog
+import com.ramadanrise.app.core.Salah
+import com.ramadanrise.app.core.Tier
 import com.ramadanrise.app.core.TimesEngine
+import com.ramadanrise.app.core.Tx
 import com.ramadanrise.app.data.Repo
 import com.ramadanrise.app.share.ShareCards
+import com.ramadanrise.app.share.Stories
 import com.ramadanrise.app.ui.Page
 import com.ramadanrise.app.ui.RiseRoot
 import com.ramadanrise.app.ui.RiseTheme
+import com.ramadanrise.app.ui.Route
 import com.ramadanrise.app.ui.Tab
 import com.ramadanrise.app.widget.RiseWidget
 import org.junit.Rule
@@ -69,15 +79,42 @@ class ScreenshotTest {
         return l.copy(quranJuz = upTo - 2, dhikrTotal = 840)
     }
 
-    private fun setup(lang: Lang = Lang.EN, onboarded: Boolean = true, log: RamadanLog? = null) {
+    private fun setup(lang: Lang = Lang.EN, onboarded: Boolean = true, log: RamadanLog? = null, prayersUpTo: LocalDate? = null, name: String = "") {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
+        Repo.resetForTests()
         Repo.init(ctx)
-        Repo.updateSettings { AppSettings(onboardingDone = onboarded, lang = lang, cityId = "lahore") }
+        Repo.updateSettings { AppSettings(onboardingDone = onboarded, lang = lang, cityId = "lahore", displayName = name) }
         val l = log ?: RamadanLog(1448)
         Repo.updateLog(1448) { l }
+        prayersUpTo?.let { samplePrayers(it) }
     }
 
-    private fun render(name: String, clock: Long, tab: Tab = Tab.TODAY, pages: List<Page> = emptyList(), before: () -> Unit = {}) {
+    /** Three weeks of prayers with a few late, missed and jamaat ones, and today's Fajr and Dhuhr. */
+    private fun samplePrayers(today: LocalDate) {
+        for (i in 1..21) {
+            val d = today.minusDays(i.toLong())
+            for (s in Salah.entries) {
+                val m = when {
+                    i == 9 && s == Salah.FAJR -> PrayerMark.LATE
+                    i == 15 && s == Salah.ASR -> PrayerMark.MISSED
+                    s == Salah.MAGHRIB || (s == Salah.ISHA && i % 2 == 0) -> PrayerMark.JAMAAT
+                    else -> PrayerMark.PRAYED
+                }
+                Repo.setPrayer(d, s, m)
+            }
+            if (i % 2 == 0) Repo.setHabit(d, Habit.QURAN, true)
+            Repo.setHabit(d, Habit.MORNING, true)
+        }
+        Repo.setPrayer(today, Salah.FAJR, PrayerMark.JAMAAT)
+        Repo.setPrayer(today, Salah.DHUHR, PrayerMark.PRAYED)
+        Repo.setHabit(today, Habit.MORNING, true)
+        Repo.reciteDua("ayat_kursi", today.minusDays(3), 14)
+        Repo.reciteDua("sayyidul_istighfar", today.minusDays(2), 9)
+        Repo.reciteDua("tasbih_after", today.minusDays(1), 30)
+        Repo.toggleFavDua("ayat_kursi")
+    }
+
+    private fun render(name: String, clock: Long, tab: Tab = Tab.TODAY, pages: List<Route> = emptyList(), before: () -> Unit = {}) {
         var host: View? = null
         val clockState = mutableLongStateOf(clock)
         compose.setContent {
@@ -135,22 +172,22 @@ class ScreenshotTest {
     // ------------------------------------------------------------------ today
 
     @Test
-    @Config(qualifiers = "w393dp-h1500dp-xhdpi")
+    @Config(qualifiers = "w393dp-h2300dp-xhdpi")
     fun todayBeforeRamadan() {
-        setup()
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21), name = "Ayesha")
         render("03_today_before_ramadan", at(2026, 12, 21, 20))
     }
 
     @Test
     fun todayFastingPhone() {
-        setup(log = sampleLog(12))
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
         render("04_today_fasting_phone", at(2027, 2, 20, 14, 10)) // day 12
     }
 
     @Test
-    @Config(qualifiers = "w393dp-h2600dp-xhdpi")
+    @Config(qualifiers = "w393dp-h3400dp-xhdpi")
     fun todayFastingFull() {
-        setup(log = sampleLog(12))
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
         render("05_today_fasting_full", at(2027, 2, 20, 14, 10))
     }
 
@@ -162,9 +199,9 @@ class ScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "w393dp-h1300dp-xhdpi")
+    @Config(qualifiers = "w393dp-h2000dp-xhdpi")
     fun todayUrdu() {
-        setup(lang = Lang.UR, log = sampleLog(12))
+        setup(lang = Lang.UR, log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
         render("07_today_urdu", at(2027, 2, 20, 14, 10))
     }
 
@@ -177,22 +214,65 @@ class ScreenshotTest {
     // ------------------------------------------------------------------- tabs
 
     @Test
-    fun timetable() {
-        setup(log = sampleLog(12))
-        render("09_timetable", at(2027, 2, 20, 14, 10), Tab.TIMETABLE)
+    @Config(qualifiers = "w393dp-h2300dp-xhdpi")
+    fun prayers() {
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21))
+        render("09_prayers", at(2026, 12, 21, 16, 20), Tab.PRAYERS)
     }
 
     @Test
-    @Config(qualifiers = "w393dp-h1900dp-xhdpi")
+    fun prayersPhone() {
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21))
+        render("09c_prayers_phone", at(2026, 12, 21, 16, 20), Tab.PRAYERS)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h2300dp-xhdpi")
+    fun prayersUrdu() {
+        setup(lang = Lang.UR, prayersUpTo = LocalDate.of(2026, 12, 21))
+        render("09b_prayers_urdu", at(2026, 12, 21, 16, 20), Tab.PRAYERS)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h2600dp-xhdpi")
     fun journey() {
-        setup(log = sampleLog(12))
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
         render("10_journey", at(2027, 2, 20, 14, 10), Tab.JOURNEY)
     }
 
     @Test
-    fun tools() {
+    @Config(qualifiers = "w393dp-h2600dp-xhdpi")
+    fun journeyUrdu() {
+        setup(lang = Lang.UR, log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
+        render("10b_journey_urdu", at(2027, 2, 20, 14, 10), Tab.JOURNEY)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h1300dp-xhdpi")
+    fun more() {
         setup()
-        render("11_tools", at(2027, 2, 20, 14, 10), Tab.TOOLS)
+        render("11_more", at(2027, 2, 20, 14, 10), Tab.MORE)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h1900dp-xhdpi")
+    fun duas() {
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21))
+        render("18_duas", at(2026, 12, 21, 20), Tab.DUAS)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h1600dp-xhdpi")
+    fun duaDetail() {
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21))
+        render("18b_dua_detail", at(2026, 12, 21, 20), Tab.DUAS, listOf(Route(Page.DUA, "tasbih_after")))
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h1600dp-xhdpi")
+    fun duaDetailUrdu() {
+        setup(lang = Lang.UR)
+        render("18c_dua_detail_urdu", at(2026, 12, 21, 20), Tab.DUAS, listOf(Route(Page.DUA, "sayyidul_istighfar")))
     }
 
     // ------------------------------------------------------------------ pages
@@ -200,74 +280,99 @@ class ScreenshotTest {
     @Test
     fun tasbeeh() {
         setup(log = sampleLog(12).copy(dhikrToday = 66, dhikrDay = 12))
-        render("12_tasbeeh", at(2027, 2, 20, 14, 10), pages = listOf(Page.TASBEEH))
+        render("12_tasbeeh", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TASBEEH)))
     }
 
     @Test
     fun qibla() {
         setup()
-        render("13_qibla", at(2027, 2, 20, 14, 10), pages = listOf(Page.QIBLA))
+        render("13_qibla", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.QIBLA)))
     }
 
     @Test
     @Config(qualifiers = "w393dp-h1500dp-xhdpi")
     fun zakat() {
         setup()
-        render("14_zakat", at(2027, 2, 20, 14, 10), pages = listOf(Page.ZAKAT))
+        render("14_zakat", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.ZAKAT)))
     }
 
     @Test
     @Config(qualifiers = "w393dp-h1300dp-xhdpi")
     fun fitrana() {
         setup()
-        render("15_fitrana", at(2027, 2, 20, 14, 10), pages = listOf(Page.FITRANA))
+        render("15_fitrana", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.FITRANA)))
     }
 
     @Test
     @Config(qualifiers = "w393dp-h1500dp-xhdpi")
     fun alarmCheck() {
         setup()
-        render("16_alarm_check", at(2026, 12, 21, 20), pages = listOf(Page.ALARMS))
-    }
-
-    @Test
-    @Config(qualifiers = "w393dp-h2400dp-xhdpi")
-    fun settings() {
-        setup()
-        render("17_settings", at(2026, 12, 21, 20), pages = listOf(Page.SETTINGS))
-    }
-
-    @Test
-    fun duas() {
-        setup()
-        render("18_duas", at(2026, 12, 21, 20), pages = listOf(Page.DUAS))
-    }
-
-    @Test
-    @Config(qualifiers = "w393dp-h2400dp-xhdpi")
-    fun settingsUrdu() {
-        setup(lang = Lang.UR)
-        render("19_settings_urdu", at(2026, 12, 21, 20), pages = listOf(Page.SETTINGS))
+        render("16_alarm_check", at(2026, 12, 21, 20), pages = listOf(Route(Page.ALARMS)))
     }
 
     @Test
     @Config(qualifiers = "w393dp-h1500dp-xhdpi")
     fun alarmCheckUrdu() {
         setup(lang = Lang.UR)
-        render("16b_alarm_check_urdu", at(2026, 12, 21, 20), pages = listOf(Page.ALARMS))
+        render("16b_alarm_check_urdu", at(2026, 12, 21, 20), pages = listOf(Route(Page.ALARMS)))
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h2400dp-xhdpi")
+    fun settings() {
+        setup()
+        render("17_settings", at(2026, 12, 21, 20), pages = listOf(Route(Page.SETTINGS)))
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h2400dp-xhdpi")
+    fun settingsUrdu() {
+        setup(lang = Lang.UR)
+        render("19_settings_urdu", at(2026, 12, 21, 20), pages = listOf(Route(Page.SETTINGS)))
+    }
+
+    @Test
+    fun timetable() {
+        setup(log = sampleLog(12))
+        render("09t_timetable", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TIMETABLE)))
     }
 
     @Test
     fun timetableUrdu() {
         setup(lang = Lang.UR, log = sampleLog(12))
-        render("09b_timetable_urdu", at(2027, 2, 20, 14, 10), Tab.TIMETABLE)
+        render("09u_timetable_urdu", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TIMETABLE)))
     }
 
     @Test
-    @Config(qualifiers = "w393dp-h1900dp-xhdpi")
-    fun journeyUrdu() {
-        setup(lang = Lang.UR, log = sampleLog(12))
-        render("10b_journey_urdu", at(2027, 2, 20, 14, 10), Tab.JOURNEY)
+    @Config(qualifiers = "w393dp-h3000dp-xhdpi")
+    fun notifications() {
+        setup()
+        render("27_notifications", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.NOTIFICATIONS))) {
+            compose.onNodeWithText("See today's schedule ▼").performClick()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h3000dp-xhdpi")
+    fun notificationsUrdu() {
+        setup(lang = Lang.UR)
+        render("27b_notifications_urdu", at(2026, 12, 21, 14, 10), pages = listOf(Route(Page.NOTIFICATIONS)))
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h1700dp-xhdpi")
+    fun certificates() {
+        var l = sampleLog(31)
+        for (d in 1..30) l = l.withDeed(Deed.TARAWEEH, d, true)
+        setup(log = l.copy(quranJuz = 30), name = "Ayesha Khan")
+        render("28_certificates", at(2027, 3, 11, 10), pages = listOf(Route(Page.CERTIFICATES)))
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h1300dp-xhdpi")
+    fun qaza() {
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21))
+        render("29_qaza", at(2026, 12, 21, 20), pages = listOf(Route(Page.QAZA)))
     }
 
     // ----------------------------------------------------------------- widget
@@ -309,9 +414,29 @@ class ScreenshotTest {
         val period = RamadanCalendar.relevant(LocalDate.of(2027, 2, 20), s)
         val t = TimesEngine.dayTimes(s.timeConfig(), period.dateOf(12))
         save("20_share_today", ShareCards.today(ctx, s, period, 12, t, Content.spark(12), false))
-        save("21_share_progress", ShareCards.progress(ctx, s, Repo.log(1448), period, 11))
+        save("21_share_progress", ShareCards.progress(ctx, s, Repo.log(1448), period, 11, Repo.stats(1448)))
         save("22_share_timetable", ShareCards.timetable(ctx, s, period, false))
         val ur = s.copy(lang = Lang.UR)
         save("23_share_today_urdu", ShareCards.today(ctx, ur, period, 12, t, Content.spark(12), false))
+    }
+
+    @Test
+    fun stories() {
+        val today = LocalDate.of(2027, 2, 20)
+        setup(log = sampleLog(12), prayersUpTo = today, name = "Ayesha Khan")
+        Salah.entries.forEach { Repo.setPrayer(today, it, if (it == Salah.MAGHRIB) PrayerMark.JAMAAT else PrayerMark.PRAYED) }
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val book = Repo.book.value
+        val stats = Repo.stats(1448)
+        save("30_story_today", Stories.prayerDay(ctx, Lang.EN, today, book, book.streak(today), 12, 11, 1448))
+        save("31_story_streak", Stories.streak(ctx, Lang.EN, book.streak(today), Tx("days of all five prayers", "دن سے پانچوں نمازیں"), book.bestStreak()))
+        save("32_story_badge", Stories.badge(ctx, Lang.EN, Badges.byId("fajr")!!, Tier.SILVER, stats))
+        save("33_story_dua", Stories.dua(ctx, Lang.EN, Duas.get("laylatul_qadr")))
+        save("33b_story_dua_long", Stories.dua(ctx, Lang.EN, Duas.get("sayyidul_istighfar")))
+        save("34_story_journey", Stories.journey(ctx, Lang.EN, 1448, stats, 30, 30, Badges.all.count { it.level(stats) > 0 }))
+        save("35_certificate", Stories.certificate(ctx, Lang.EN, Certificate.RAMADAN, 1448, "Ayesha Khan", LocalDate.of(2027, 3, 10)))
+        save("36_story_dua_urdu", Stories.dua(ctx, Lang.UR, Duas.get("laylatul_qadr")))
+        save("37_certificate_urdu", Stories.certificate(ctx, Lang.UR, Certificate.KHATAM, 1448, "عائشہ خان", LocalDate.of(2027, 3, 10)))
+        save("38_story_today_urdu", Stories.prayerDay(ctx, Lang.UR, today, book, book.streak(today), 12, 11, 1448))
     }
 }

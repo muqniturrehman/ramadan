@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -63,8 +64,9 @@ fun TimetableScreen() {
     // Rows start at list index 2, so index `todayIndex` is yesterday's row, which slides under the sticky header.
     LaunchedEffect(todayIndex) { if (todayIndex != null && todayIndex > 3) listState.scrollToItem(todayIndex) }
 
-    Column(Modifier.fillMaxSize()) {
-        TopBar(L("Ramadan ${period.hijriYear} timetable", "رمضان ${period.hijriYear} کے اوقات")) {
+    val nav = LocalNav.current
+    Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+        TopBar(L("Ramadan ${period.hijriYear} timetable", "رمضان ${period.hijriYear} کے اوقات"), onBack = { nav.pop() }) {
             IconButton(onClick = {
                 ShareCards.share(
                     ctx, ShareCards.timetable(ctx, s, period, is24), "ramadan-${period.hijriYear}-timetable",

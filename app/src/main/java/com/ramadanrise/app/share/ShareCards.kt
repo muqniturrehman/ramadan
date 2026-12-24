@@ -16,7 +16,8 @@ import android.text.TextPaint
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.ramadanrise.app.R
-import com.ramadanrise.app.core.Achievements
+import com.ramadanrise.app.core.BadgeStats
+import com.ramadanrise.app.core.Badges
 import com.ramadanrise.app.core.AppSettings
 import com.ramadanrise.app.core.DayTimes
 import com.ramadanrise.app.core.Fmt
@@ -40,19 +41,19 @@ object ShareCards {
     val STORE_ID: String = BuildConfig.APPLICATION_ID.removeSuffix(".debug")
     val STORE_URL: String = "https://play.google.com/store/apps/details?id=$STORE_ID"
 
-    private const val W = 1080
-    private const val NIGHT = 0xFF0B1030.toInt()
-    private const val INDIGO = 0xFF2B2160.toInt()
-    private const val DAWN = 0xFFE58E3A.toInt()
-    private const val GOLD = 0xFFF5C451.toInt()
-    private const val TEXT = 0xFFEEF0FF.toInt()
-    private const val DIM = 0xFFB8BEE6.toInt()
-    private const val CARD = 0x26FFFFFF
-    private const val MINT = 0xFF4FD1A5.toInt()
+    internal const val W = 1080
+    internal const val NIGHT = 0xFF0B1030.toInt()
+    internal const val INDIGO = 0xFF2B2160.toInt()
+    internal const val DAWN = 0xFFE58E3A.toInt()
+    internal const val GOLD = 0xFFF5C451.toInt()
+    internal const val TEXT = 0xFFEEF0FF.toInt()
+    internal const val DIM = 0xFFB8BEE6.toInt()
+    internal const val CARD = 0x26FFFFFF
+    internal const val MINT = 0xFF4FD1A5.toInt()
 
-    private fun tx(lang: Lang, en: String, ur: String) = if (lang == Lang.UR) ur else en
+    internal fun tx(lang: Lang, en: String, ur: String) = if (lang == Lang.UR) ur else en
 
-    private fun background(c: Canvas, h: Int) {
+    internal fun background(c: Canvas, h: Int) {
         val p = Paint().apply {
             shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(NIGHT, INDIGO, DAWN), floatArrayOf(0f, 0.65f, 1f), Shader.TileMode.CLAMP)
         }
@@ -63,21 +64,21 @@ object ShareCards {
         for ((x, y) in seeds) c.drawCircle(x.toFloat(), y.toFloat(), 3.5f, star)
     }
 
-    private fun logo(ctx: Context, c: Canvas, cx: Int, top: Int, size: Int) {
+    internal fun logo(ctx: Context, c: Canvas, cx: Int, top: Int, size: Int) {
         ContextCompat.getDrawable(ctx, R.drawable.ic_launcher_foreground)?.let {
             it.setBounds(cx - size / 2, top, cx + size / 2, top + size)
             it.draw(c)
         }
     }
 
-    private fun paint(size: Float, color: Int, bold: Boolean = false) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+    internal fun paint(size: Float, color: Int, bold: Boolean = false) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = size
         this.color = color
         typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
     }
 
     /** Draws centred, wrapped text and returns its height. */
-    private fun block(c: Canvas, text: String, top: Float, size: Float, color: Int, bold: Boolean = false, width: Int = W - 160): Float {
+    internal fun block(c: Canvas, text: String, top: Float, size: Float, color: Int, bold: Boolean = false, width: Int = W - 160): Float {
         val p = paint(size, color, bold)
         val layout = StaticLayout.Builder.obtain(text, 0, text.length, p, width)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
@@ -87,17 +88,17 @@ object ShareCards {
         return layout.height.toFloat()
     }
 
-    private fun centred(c: Canvas, text: String, x: Float, y: Float, size: Float, color: Int, bold: Boolean = false) {
+    internal fun centred(c: Canvas, text: String, x: Float, y: Float, size: Float, color: Int, bold: Boolean = false) {
         val p = paint(size, color, bold).apply { textAlign = Paint.Align.CENTER }
         c.drawText(text, x, y, p)
     }
 
-    private fun footer(c: Canvas, h: Int, lang: Lang) {
+    internal fun footer(c: Canvas, h: Int, lang: Lang) {
         centred(c, "Ramadan Rise", W / 2f, h - 110f, 46f, TEXT, true)
         centred(c, tx(lang, "Sehri & Iftar times · tracker · duas — on Google Play", "سحری و افطار کے اوقات · ٹریکر · دعائیں — گوگل پلے پر"), W / 2f, h - 55f, 30f, TEXT)
     }
 
-    private fun box(c: Canvas, l: Float, t: Float, r: Float, b: Float, color: Int = CARD) {
+    internal fun box(c: Canvas, l: Float, t: Float, r: Float, b: Float, color: Int = CARD) {
         c.drawRoundRect(RectF(l, t, r, b), 36f, 36f, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
     }
 
@@ -129,7 +130,7 @@ object ShareCards {
     }
 
     /** "My Ramadan journey" progress card. */
-    fun progress(ctx: Context, s: AppSettings, log: RamadanLog, period: RamadanPeriod, today: Int): Bitmap {
+    fun progress(ctx: Context, s: AppSettings, log: RamadanLog, period: RamadanPeriod, today: Int, stats: BadgeStats): Bitmap {
         val lang = s.lang
         val h = 1350
         val bmp = createBitmap(W, h)
@@ -159,7 +160,7 @@ object ShareCards {
         centred(c, "📖 ${log.quranJuz}", 780f, 880f, 64f, TEXT, true)
         centred(c, tx(lang, "juz of Quran", "پارے قرآن"), 780f, 935f, 32f, DIM)
 
-        val badges = Achievements.all.filter { it.unlocked(log, s.goals) }
+        val badges = Badges.all.filter { it.level(stats) > 0 }
         val badgeLine = if (badges.isEmpty()) tx(lang, "First badge coming soon, in sha Allah", "پہلا بیج جلد، ان شاء اللہ")
         else badges.joinToString(" ") { it.emoji }
         centred(c, tx(lang, "Badges earned: ${badges.size}", "حاصل کردہ بیج: ${badges.size}"), W / 2f, 1035f, 36f, MINT, true)

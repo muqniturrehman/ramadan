@@ -85,7 +85,8 @@ Declare these data types. For each one, tick both **Collected** and **Shared**, 
 Declaring a little more than the minimum is safe. Declaring less than an SDK really collects breaks the User Data policy.
 
 **What the app itself does with data (no Play declaration needed, but keep it true):**
-- City, settings, goals and fasting log: stored only on the phone, plus the user's own Android Auto Backup to their Google account. The developer cannot read that backup.
+- City, settings, goals, fasting and prayer log, qaza, dua counts and favourites, and the optional name for certificates: stored only on the phone, plus the user's own Android Auto Backup to their Google account. The developer cannot read that backup.
+- Share images and certificates: drawn on the phone and sent only where the user chooses (the system share sheet, Instagram, WhatsApp), or saved to their gallery through MediaStore. That is user-initiated sharing, not collection, so the Data safety answers above do not change.
 - Location: only when the user taps "Use my location". It's used on the phone to find the nearest city and never leaves the phone. That counts as processing on the device, not collection.
 
 ## 12. Permissions the app asks for (for your own reference)
@@ -107,5 +108,5 @@ The app deliberately does **not** use `USE_EXACT_ALARM`, `USE_FULL_SCREEN_INTENT
 
 - Interstitials only when leaving the Zakat, Fitrana or Qibla pages. Never at app open, never over the alarm, never during the Iftar countdown.
 - At most 3 interstitials a day, at least 4 minutes apart, none on the day the app is installed.
-- Banners only on the Timetable and Tools tabs.
+- Banners only on the Timetable page and the More tab.
 - Never ask anyone to click ads, and never click your own live ads. Use test ads while you test (debug builds always use Google's test ad IDs).

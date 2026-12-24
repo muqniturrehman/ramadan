@@ -132,6 +132,7 @@ fun RiseCard(
     brush: Brush? = null,
     onClick: (() -> Unit)? = null,
     padding: Dp = 16.dp,
+    border: Color = RiseColors.Stroke,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(22.dp)
@@ -140,7 +141,7 @@ fun RiseCard(
             .fillMaxWidth()
             .clip(shape)
             .then(if (brush != null) Modifier.background(brush) else Modifier.background(RiseColors.Card))
-            .border(1.dp, RiseColors.Stroke, shape)
+            .border(if (border == RiseColors.Stroke) 1.dp else 1.5.dp, border, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
@@ -368,4 +369,119 @@ fun Pill(text: String, color: Color = RiseColors.Gold, bg: Color = color.copy(al
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 10.dp, vertical = 4.dp),
     )
+}
+
+// ------------------------------------------------------------- v2 components
+
+/** Large title at the top of each tab, with an optional line under it and actions on the right. */
+@Composable
+fun TabHeader(title: String, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            if (subtitle != null) {
+                Text(subtitle, color = RiseColors.Dim, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            // A greeting with a long name steps down a size and may wrap, instead of being cut off.
+            Text(
+                title,
+                color = RiseColors.Text,
+                style = if (title.length > 20) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        actions()
+    }
+}
+
+/** A round icon button with a soft background. */
+@Composable
+fun IconAction(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, tint: Color = RiseColors.Text, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .padding(horizontal = 4.dp)
+            .size(42.dp)
+            .clip(CircleShape)
+            .background(RiseColors.CardHigh)
+            .border(1.dp, RiseColors.Stroke, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(20.dp)) }
+}
+
+/** A selectable pill for filters and categories. */
+@Composable
+fun TagChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        color = if (selected) RiseColors.Night else RiseColors.Text,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+        style = MaterialTheme.typography.labelLarge,
+        maxLines = 1,
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) RiseColors.Gold else RiseColors.CardHigh)
+            .border(1.dp, if (selected) RiseColors.Gold else RiseColors.Stroke, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+    )
+}
+
+/** A small number tile: emoji, big value, label. */
+@Composable
+fun StatTile(emoji: String, value: String, label: String, modifier: Modifier = Modifier, accent: Color = RiseColors.Text) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(RiseColors.CardHigh)
+            .border(1.dp, RiseColors.Stroke, RoundedCornerShape(18.dp))
+            .padding(vertical = 12.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(emoji, fontSize = 20.sp)
+        Text(value, color = accent, fontWeight = FontWeight.Bold, fontSize = 20.sp, maxLines = 1)
+        Text(label, color = RiseColors.Dim, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2)
+    }
+}
+
+/** A badge medal: a scalloped rim in the tier's colour around the badge emoji. Grey and dimmed when locked. */
+@Composable
+fun Medal(emoji: String, tierColor: Color?, modifier: Modifier = Modifier, size: Dp = 64.dp) {
+    val rim = tierColor ?: Color(0xFF3B4170)
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size)) {
+            val r = this.size.minDimension / 2f
+            val c = Offset(this.size.width / 2f, this.size.height / 2f)
+            val points = 20
+            val path = androidx.compose.ui.graphics.Path()
+            for (i in 0 until points * 2) {
+                val a = Math.PI * i / points
+                val rr = if (i % 2 == 0) r else r * 0.9f
+                val x = c.x + (rr * kotlin.math.cos(a)).toFloat()
+                val y = c.y + (rr * kotlin.math.sin(a)).toFloat()
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close()
+            drawPath(path, rim)
+            drawCircle(
+                Brush.radialGradient(listOf(Color(0xFF3A2E7A), Color(0xFF120E33)), center = Offset(c.x - r * 0.3f, c.y - r * 0.3f), radius = r * 1.2f),
+                radius = r * 0.78f, center = c,
+            )
+            drawCircle(rim, radius = r * 0.78f, center = c, style = Stroke(r * 0.05f))
+        }
+        Text(emoji, fontSize = (size.value * 0.36f).sp, color = if (tierColor == null) Color.White.copy(alpha = 0.35f) else Color.White)
+    }
+}
+
+/** A short line of supporting text under a card title. */
+@Composable
+fun Hint(text: String, modifier: Modifier = Modifier, color: Color = RiseColors.Dim) {
+    Text(text, color = color, style = MaterialTheme.typography.bodySmall, modifier = modifier)
 }

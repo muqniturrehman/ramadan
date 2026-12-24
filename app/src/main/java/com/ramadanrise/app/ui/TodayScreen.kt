@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,13 +21,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -43,7 +48,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.view.HapticFeedbackConstants
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ramadanrise.app.core.Achievements
+import com.ramadanrise.app.core.BadgeStats
+import com.ramadanrise.app.core.Badges
+import com.ramadanrise.app.core.DayBook
+import com.ramadanrise.app.core.DayTimes
+import com.ramadanrise.app.core.Duas
+import com.ramadanrise.app.core.Habit
+import com.ramadanrise.app.core.Hijri
+import com.ramadanrise.app.core.PrayerMark
+import com.ramadanrise.app.core.Salah
 import com.ramadanrise.app.core.AppSettings
 import com.ramadanrise.app.core.Content
 import com.ramadanrise.app.core.Deed
@@ -60,9 +73,9 @@ import com.ramadanrise.app.core.RamadanLog
 import com.ramadanrise.app.core.RamadanPeriod
 import com.ramadanrise.app.core.TimesEngine
 import com.ramadanrise.app.core.Tx
+import com.ramadanrise.app.alarm.Notifier
 import com.ramadanrise.app.data.Celebration
 import com.ramadanrise.app.data.Repo
-import com.ramadanrise.app.share.ShareCards
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
@@ -93,6 +106,8 @@ fun TodayScreen() {
     val s by Repo.settings.collectAsStateWithLifecycle()
     val logs by Repo.logs.collectAsStateWithLifecycle()
     val flags by Repo.flags.collectAsStateWithLifecycle()
+    val book by Repo.book.collectAsStateWithLifecycle()
+    val duaCounts by Repo.duaCounts.collectAsStateWithLifecycle()
     val phase = rememberPhase(s)
     val period = phase.period
     val log = logs[period.hijriYear] ?: RamadanLog(period.hijriYear)
@@ -100,65 +115,422 @@ fun TodayScreen() {
     val days = checkDays(phase)
     val ctx = LocalContext.current
     val lang = LocalLang.current
-    val is24 = LocalIs24.current
+    val today = phase.today.date
+    val stats = remember(log, book, duaCounts) { BadgeStats.of(log, book, duaCounts) }
+    val ramadanNow = phase.kind == PhaseKind.NIGHT || phase.kind == PhaseKind.FASTING
+    val name = s.displayName.trim()
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(L("Ramadan Rise", "رمضان رائز")) {
-            Row(
-                Modifier.clip(RoundedCornerShape(50)).clickable { nav.push(Page.CITY) }.padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Filled.LocationOn, null, tint = RiseColors.Gold, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(2.dp))
-                Text(
-                    s.city().name.str(), color = RiseColors.Dim, style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(96.dp),
-                )
-            }
-            IconButton(onClick = { nav.push(Page.SETTINGS) }) {
-                Icon(Icons.Filled.Settings, contentDescription = L("Settings", "سیٹنگز"), tint = RiseColors.Text)
-            }
+        TabHeader(
+            if (name.isEmpty()) L("Assalamu alaikum", "السلام علیکم") else L("Assalamu alaikum, $name", "السلام علیکم، $name"),
+            subtitle = Fmt.date(today, lang, if (lang == Lang.UR) "EEEE d MMMM" else "EEE d MMM") + " · " + Hijri.format(today, s),
+        ) {
+            IconAction(Icons.Filled.LocationOn, s.city().name.str(), RiseColors.Gold) { nav.push(Page.CITY) }
+            IconAction(Icons.Filled.Notifications, L("Notifications", "نوٹیفکیشنز")) { nav.push(Page.NOTIFICATIONS) }
         }
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item { Hero(phase, s, log) }
-            item { TimesStrip(phase, s) }
+            item { if (phase.kind == PhaseKind.BEFORE_RAMADAN) NextPrayerHero(s, period, phase) else Hero(phase, s, log) }
+            if (ramadanNow || phase.kind == PhaseKind.CHAND_RAAT || s.alarms.everyDay ||
+                (phase.kind == PhaseKind.BEFORE_RAMADAN && period.daysUntilStart(today) <= 3)
+            ) {
+                item { TimesStrip(phase, s) }
+            }
             moonPrompt(phase, s, flags)?.let { prompt -> item { prompt() } }
             if (days.fast != null) {
                 item { FastCheckIn(period, days.fast, log, phase.kind == PhaseKind.FASTING && days.fast == phase.day) }
             }
-            if (phase.kind == PhaseKind.BEFORE_RAMADAN) {
-                item { PrepCard(phase, logs, flags) }
+            item { TodayPrayersCard(s, book) }
+            if (days.deeds != null || days.taraweeh != null) {
+                if (days.deeds != null) item { ChallengeCard(period, days.deeds, log) }
+                item { DeedsCard(period, days, log, s) }
             }
-            if (phase.kind == PhaseKind.AFTER_RAMADAN || phase.kind == PhaseKind.CHAND_RAAT) {
-                item { JourneySummaryCard(period, log, s) }
-            }
-            val sparkDay = phase.day ?: period.dayOf(phase.today.date)
+            item { HabitsCard(today, book, ramadan = days.deeds != null) }
+            item { DuaOfDayCard(today, book, duaCounts) }
+            val sparkDay = phase.day ?: period.dayOf(today)
             item {
                 if (sparkDay != null && phase.kind != PhaseKind.AFTER_RAMADAN) {
-                    SparkCard(sparkDay) {
-                        val t = TimesEngine.dayTimes(s.timeConfig(), period.dateOf(sparkDay))
-                        ShareCards.share(
-                            ctx, ShareCards.today(ctx, s, period, sparkDay, t, Content.spark(sparkDay), is24),
-                            "ramadan-rise-day-$sparkDay",
-                            if (lang == Lang.UR) "آج کا اسپارک ✨" else "Today's Spark ✨",
-                        )
-                    }
+                    SparkCard(sparkDay) { nav.open(Page.SHARE, "today") }
                 } else {
                     OffSeasonSpark(phase)
                 }
             }
             if (days.deeds != null || days.taraweeh != null) {
-                if (days.deeds != null) item { ChallengeCard(period, days.deeds, log) }
-                item { DeedsCard(period, days, log, s) }
                 item { ProgressCard(period, days, log, s) }
-                item { NextBadgeCard(log, s) }
             }
+            item { NextBadgeCard(stats) }
             ashraOrQadr(phase)?.let { card -> item { card() } }
-            item { PrayerTimesCard(phase, s) }
+            if (phase.kind == PhaseKind.BEFORE_RAMADAN) {
+                item { PrepCard(phase, logs, flags) }
+            }
+            if (phase.kind == PhaseKind.AFTER_RAMADAN || phase.kind == PhaseKind.CHAND_RAAT) {
+                item { JourneySummaryCard(period, log, stats) }
+            }
+            item {
+                Text(
+                    L("Share today's progress as a story ›", "آج کی پیش رفت اسٹوری میں شیئر کریں ›"),
+                    color = RiseColors.Gold, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { nav.open(Page.SHARE, "today") }.padding(12.dp),
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
+    }
+}
+
+// ------------------------------------------------------------ next prayer hero
+
+/** The sky for the part of the day a prayer falls in. */
+fun skyFor(key: PrayerKey): androidx.compose.ui.graphics.Brush = when (key) {
+    PrayerKey.FAJR -> RiseColors.fajrSky
+    PrayerKey.SUNRISE, PrayerKey.DHUHR -> RiseColors.morningSky
+    PrayerKey.ASR -> RiseColors.asrSky
+    PrayerKey.MAGHRIB -> RiseColors.sunsetSky
+    PrayerKey.ISHA -> RiseColors.nightSky
+}
+
+/** Outside Ramadan the hero counts down to the next prayer, with the sun's path through the day. */
+@Composable
+fun NextPrayerHero(s: AppSettings, period: RamadanPeriod?, phase: Phase?) {
+    val clock = LocalClock.current
+    val is24 = LocalIs24.current
+    val cfg = s.timeConfig()
+    val zone = remember(s) { ZoneId.of(cfg.city.zone) }
+    val minute = clock.value / 60
+    val now = zonedNow(clock.value, zone)
+    val next = remember(minute, s) { TimesEngine.nextPrayer(cfg, zonedNow(clock.value, zone)) }
+    val times = remember(minute / 60, s, now.toLocalDate()) { TimesEngine.dayTimes(cfg, now.toLocalDate()) }
+    RiseCard(brush = skyFor(next.key), padding = 20.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(L("Next prayer", "اگلی نماز"), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge)
+                Text(next.key.label.str(), color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(Fmt.time(next.time, is24), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.titleMedium)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(L("in", "باقی"), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge)
+                Text(Fmt.hms(next.time.toEpochSecond() - clock.value), style = CountdownStyle.copy(fontSize = 34.sp), color = Color.White)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        SunPath(times, now)
+        if (period != null && phase != null) {
+            Spacer(Modifier.height(12.dp))
+            val daysLeft = period.daysUntilStart(phase.today.date)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Pill(
+                    L("🌙 Ramadan ${period.hijriYear} in $daysLeft days", "🌙 رمضان ${period.hijriYear} میں $daysLeft دن"),
+                    color = Color.White, bg = Color.Black.copy(alpha = 0.22f),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    Fmt.date(period.start, LocalLang.current, "d MMM yyyy") + L(" · expected", " · متوقع"),
+                    color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall,
+                )
+            }
+        }
+    }
+}
+
+/** A dashed arc from Fajr to Isha with a dot for each prayer and the sun (or moon) where we are now. */
+@Composable
+fun SunPath(t: DayTimes, now: java.time.ZonedDateTime) {
+    val start = t.fajr.toEpochSecond()
+    val end = t.isha.toEpochSecond()
+    val f = ((now.toEpochSecond() - start).toFloat() / (end - start)).coerceIn(0f, 1f)
+    val night = now.isBefore(t.fajr) || now.isAfter(t.isha)
+    val marks = listOf(t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha).map { ((it.toEpochSecond() - start).toFloat() / (end - start)).coerceIn(0f, 1f) }
+    val rtl = LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(56.dp)) {
+        val w = size.width
+        val h = size.height
+        fun pt(frac: Float): androidx.compose.ui.geometry.Offset {
+            val x = if (rtl) 1f - frac else frac
+            val a = Math.PI * (1 - x)
+            return androidx.compose.ui.geometry.Offset(
+                (w / 2 + (w / 2 - 12.dp.toPx()) * kotlin.math.cos(a)).toFloat(),
+                (h - 6.dp.toPx() - (h - 14.dp.toPx()) * kotlin.math.sin(a)).toFloat(),
+            )
+        }
+        val path = androidx.compose.ui.graphics.Path()
+        for (i in 0..60) {
+            val p = pt(i / 60f)
+            if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+        }
+        drawPath(
+            path, Color.White.copy(alpha = 0.45f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 2.dp.toPx(),
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),
+            ),
+        )
+        marks.forEach { drawCircle(Color.White.copy(alpha = 0.8f), 3.5.dp.toPx(), pt(it)) }
+        val sun = pt(f)
+        if (night) {
+            drawCircle(Color(0xFFF5E6B8), 9.dp.toPx(), sun)
+        } else {
+            drawCircle(Color(0x55FFD36B), 16.dp.toPx(), sun)
+            drawCircle(Color(0xFFFFD36B), 9.dp.toPx(), sun)
+        }
+    }
+}
+
+// ------------------------------------------------------------ today's prayers
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun TodayPrayersCard(s: AppSettings, book: DayBook) {
+    val nav = LocalNav.current
+    val ctx = LocalContext.current
+    val view = LocalView.current
+    val clock = LocalClock.current
+    val is24 = LocalIs24.current
+    val cfg = s.timeConfig()
+    val zone = remember(s) { ZoneId.of(cfg.city.zone) }
+    val now = zonedNow(clock.value, zone)
+    val date = now.toLocalDate()
+    val times = remember(date, s) { TimesEngine.dayTimes(cfg, date) }
+    val done = book.prayedOn(date)
+    val streak = book.streak(date)
+    var picker by remember { mutableStateOf<Salah?>(null) }
+    RiseCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(L("Today's prayers", "آج کی نمازیں"), style = MaterialTheme.typography.titleMedium, color = RiseColors.Text)
+                Hint(L("Tap when prayed · hold for jamaat, late or missed", "پڑھنے پر ٹیپ کریں · باجماعت، قضا یا چھوٹ جانے کے لیے دبا کر رکھیں"))
+            }
+            Ring(done / 5f, RiseColors.Gold, size = 48.dp, stroke = 5.dp) {
+                Text("$done/5", color = RiseColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Salah.entries.forEach { salah ->
+                val slot = times.prayers.first { it.key == salah.key }
+                val started = !now.isBefore(slot.time)
+                val mark = book.mark(date, salah)
+                PrayerChip(
+                    salah, Fmt.time(slot.time, is24), mark, started, Modifier.weight(1f),
+                    onTap = {
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        Notifier.cancel(ctx, Notifier.prayerId(salah))
+                        nav.celebrate(Repo.setPrayer(date, salah, if (mark == PrayerMark.NONE) PrayerMark.PRAYED else PrayerMark.NONE))
+                    },
+                    onHold = { picker = salah },
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                when {
+                    done == 5 -> L("💯 All five today — alhamdulillah!", "💯 آج پانچوں نمازیں — الحمدللہ!")
+                    streak > 0 -> L("🔥 $streak-day streak of all five prayers", "🔥 $streak دن سے پانچوں نمازیں")
+                    else -> L("Every prayer you log builds your streak.", "ہر درج نماز آپ کا تسلسل بناتی ہے۔")
+                },
+                color = if (done == 5 || streak > 0) RiseColors.Gold else RiseColors.Dim,
+                style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f),
+            )
+            Text(
+                L("Details ›", "تفصیل ›"), color = RiseColors.Gold, style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { nav.goTab(Tab.PRAYERS) }.padding(6.dp),
+            )
+        }
+    }
+    picker?.let { salah ->
+        PrayerMarkDialog(salah, book.mark(date, salah), onDismiss = { picker = null }) { m ->
+            picker = null
+            Notifier.cancel(ctx, Notifier.prayerId(salah))
+            nav.celebrate(Repo.setPrayer(date, salah, m))
+        }
+    }
+}
+
+fun markColor(m: PrayerMark): Color = when (m) {
+    PrayerMark.PRAYED -> RiseColors.Gold
+    PrayerMark.JAMAAT -> RiseColors.Mint
+    PrayerMark.LATE -> RiseColors.Dawn
+    PrayerMark.MISSED -> RiseColors.Rose
+    PrayerMark.EXCUSED -> RiseColors.Sky
+    PrayerMark.NONE -> RiseColors.CardTop
+}
+
+fun markSymbol(m: PrayerMark): String = when (m) {
+    PrayerMark.PRAYED -> "✓"
+    PrayerMark.JAMAAT -> "✓✓"
+    PrayerMark.LATE -> "↻"
+    PrayerMark.MISSED -> "✕"
+    PrayerMark.EXCUSED -> "–"
+    PrayerMark.NONE -> ""
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun PrayerChip(salah: Salah, time: String, mark: PrayerMark, enabled: Boolean, modifier: Modifier, onTap: () -> Unit, onHold: () -> Unit) {
+    val c = markColor(mark)
+    val active = enabled || mark != PrayerMark.NONE
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (mark != PrayerMark.NONE) c.copy(alpha = 0.16f) else RiseColors.CardHigh)
+            .border(1.dp, if (mark != PrayerMark.NONE) c.copy(alpha = 0.8f) else RiseColors.Stroke, RoundedCornerShape(16.dp))
+            .combinedClickable(enabled = active, onClick = onTap, onLongClick = onHold)
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(if (mark != PrayerMark.NONE) c else Color.Transparent)
+                .border(1.5.dp, if (mark != PrayerMark.NONE) c else if (enabled) RiseColors.Dim else RiseColors.Muted.copy(alpha = 0.5f), androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(markSymbol(mark), color = RiseColors.Night, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(salah.label.str(), color = if (active) RiseColors.Text else RiseColors.Muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(time, color = RiseColors.Dim, fontSize = 10.sp, maxLines = 1)
+    }
+}
+
+@Composable
+fun PrayerMarkDialog(salah: Salah, current: PrayerMark, onDismiss: () -> Unit, onPick: (PrayerMark) -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = RiseColors.Card,
+        title = { Text(salah.label.str(), color = RiseColors.Text) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(PrayerMark.PRAYED, PrayerMark.JAMAAT, PrayerMark.LATE, PrayerMark.MISSED, PrayerMark.EXCUSED, PrayerMark.NONE).forEach { m ->
+                    val sel = m == current
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(if (sel) markColor(m).copy(alpha = 0.22f) else RiseColors.CardHigh)
+                            .border(1.dp, if (sel) markColor(m) else RiseColors.Stroke, RoundedCornerShape(14.dp))
+                            .clickable { onPick(m) }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(22.dp).clip(androidx.compose.foundation.shape.CircleShape).background(markColor(m)), contentAlignment = Alignment.Center) {
+                            Text(markSymbol(m), color = RiseColors.Night, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(markLabel(m), color = RiseColors.Text, fontWeight = FontWeight.SemiBold)
+                            markHelp(m)?.let { Text(it, color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall) }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { Text(L("Close", "بند"), color = RiseColors.Gold, modifier = Modifier.clickable(onClick = onDismiss).padding(12.dp)) },
+    )
+}
+
+@Composable
+fun markLabel(m: PrayerMark): String = when (m) {
+    PrayerMark.PRAYED -> L("Prayed", "پڑھ لی")
+    PrayerMark.JAMAAT -> L("Prayed in jamaat", "باجماعت پڑھی")
+    PrayerMark.LATE -> L("Prayed late (qaza)", "دیر سے / قضا پڑھی")
+    PrayerMark.MISSED -> L("Missed", "چھوٹ گئی")
+    PrayerMark.EXCUSED -> L("Excused", "عذر")
+    PrayerMark.NONE -> L("Not logged", "درج نہیں")
+}
+
+@Composable
+private fun markHelp(m: PrayerMark): String? = when (m) {
+    PrayerMark.JAMAAT -> L("27 times the reward — Sahih al-Bukhari 645", "27 گنا ثواب — صحیح بخاری 645")
+    PrayerMark.MISSED -> L("Added to your qaza list to make up", "قضا کی فہرست میں شامل ہوگی")
+    PrayerMark.EXCUSED -> L("Menstruation, illness or travel — keeps your streak", "حیض، بیماری یا سفر — تسلسل قائم رہتا ہے")
+    else -> null
+}
+
+// ------------------------------------------------------------------- habits
+
+@Composable
+fun HabitsCard(date: java.time.LocalDate, book: DayBook, ramadan: Boolean) {
+    val view = LocalView.current
+    val habits = if (ramadan) listOf(Habit.MORNING, Habit.EVENING, Habit.DUA) else Habit.entries.toList()
+    val done = habits.count { book.has(date, it) }
+    RiseCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(L("Daily good habits", "روزانہ کی اچھی عادتیں"), style = MaterialTheme.typography.titleMedium, color = RiseColors.Text)
+                Hint(L("Small, steady deeds — the most beloved to Allah", "چھوٹے مگر مسلسل اعمال — اللہ کو سب سے محبوب"))
+            }
+            Text("$done/${habits.size}", color = RiseColors.Gold, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            habits.forEach { h ->
+                val on = book.has(date, h)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (on) RiseColors.Mint.copy(alpha = 0.18f) else RiseColors.CardHigh)
+                        .border(1.dp, if (on) RiseColors.Mint else RiseColors.Stroke, RoundedCornerShape(16.dp))
+                        .clickable {
+                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            Repo.setHabit(date, h, !on)
+                        }
+                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(if (on) "✅" else h.emoji, fontSize = 22.sp)
+                    Text(h.label.str(), color = RiseColors.Text, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2)
+                }
+            }
+        }
+    }
+}
+
+// --------------------------------------------------------------- dua of the day
+
+@Composable
+fun DuaOfDayCard(date: java.time.LocalDate, book: DayBook, counts: Map<String, Int>) {
+    val nav = LocalNav.current
+    val dua = Duas.ofTheDay(date)
+    val recited = book.has(date, Habit.DUA)
+    RiseCard(brush = RiseColors.prepHero, onClick = { nav.open(Page.DUA, dua.id) }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(L("🤲 Dua of the day", "🤲 آج کی دعا"), color = RiseColors.Gold, fontWeight = FontWeight.Bold)
+                Text(dua.title.str(), color = RiseColors.Text, style = MaterialTheme.typography.titleMedium)
+            }
+            IconButton(onClick = { nav.open(Page.SHARE, "dua:${dua.id}") }) {
+                Icon(Icons.Filled.Share, contentDescription = L("Share", "شیئر"), tint = RiseColors.Dim)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        ArabicText(dua.arabic, size = 22)
+        Spacer(Modifier.height(8.dp))
+        Text(dua.meaning.str(), color = RiseColors.Text.copy(alpha = 0.92f), style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        dua.virtue?.let {
+            Spacer(Modifier.height(8.dp))
+            Text("✨ " + it.str(), color = RiseColors.Gold, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (recited) {
+                Pill(L("✓ Recited today", "✓ آج پڑھ لی"), color = RiseColors.Mint)
+                Spacer(Modifier.weight(1f))
+                Text(L("${counts[dua.id] ?: 0}× in total", "کل ${counts[dua.id] ?: 0} بار"), color = RiseColors.Dim, style = MaterialTheme.typography.labelMedium)
+            } else {
+                GoldButton(L("I recited it ✓", "میں نے پڑھ لی ✓"), { nav.celebrate(Repo.reciteDua(dua.id, date)) }, Modifier.weight(1f))
+                GhostButton(L("Open", "کھولیں"), { nav.open(Page.DUA, dua.id) })
+            }
+        }
+    }
+}
+
+/** Arabic text, always right-to-left and centred, in a larger size. */
+@Composable
+fun ArabicText(text: String, size: Int = 24, color: Color = RiseColors.Text) {
+    CompositionLocalProvider(LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
+        Text(text, color = color, fontSize = size.sp, lineHeight = (size * 1.75f).sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -321,14 +693,14 @@ private fun TimesStrip(phase: Phase, s: AppSettings) {
     Text(
         L("${Fmt.date(date, lang)} · ${s.fiqh.label.en} · tap for full timetable", "${Fmt.date(date, lang)} · ${s.fiqh.label.ur} · مکمل اوقات کے لیے دبائیں"),
         color = RiseColors.Muted, style = MaterialTheme.typography.labelSmall,
-        modifier = Modifier.padding(top = 6.dp).clickable { nav.goTab(Tab.TIMETABLE) },
+        modifier = Modifier.padding(top = 6.dp).clickable { nav.push(Page.TIMETABLE) },
     )
 }
 
 @Composable
 private fun TimeBox(label: String, time: String, emoji: String, modifier: Modifier) {
     val nav = LocalNav.current
-    RiseCard(modifier, onClick = { nav.goTab(Tab.TIMETABLE) }, padding = 14.dp) {
+    RiseCard(modifier, onClick = { nav.push(Page.TIMETABLE) }, padding = 14.dp) {
         Text("$emoji  $label", color = RiseColors.Dim, style = MaterialTheme.typography.labelLarge)
         Text(time, color = RiseColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
     }
@@ -503,12 +875,12 @@ private fun ChallengeCard(period: RamadanPeriod, day: Int, log: RamadanLog) {
 private fun DeedsCard(period: RamadanPeriod, days: CheckDays, log: RamadanLog, s: AppSettings) {
     val nav = LocalNav.current
     val view = LocalView.current
-    val deeds = listOf(Deed.PRAYERS, Deed.QURAN, Deed.TARAWEEH, Deed.DHIKR, Deed.CHARITY)
+    val deeds = listOf(Deed.QURAN, Deed.TARAWEEH, Deed.DHIKR, Deed.CHARITY)
     RiseCard {
-        Text(L("Today's good deeds", "آج کے نیک اعمال"), style = MaterialTheme.typography.titleMedium, color = RiseColors.Text)
-        Text(L("Tap what you did. Small deeds, every day.", "جو کیا اس پر ٹیپ کریں۔ چھوٹے اعمال، ہر روز۔"), color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
+        Text(L("Ramadan good deeds", "رمضان کے نیک اعمال"), style = MaterialTheme.typography.titleMedium, color = RiseColors.Text)
+        Text(L("Tap what you did. Prayers are logged above.", "جو کیا اس پر ٹیپ کریں۔ نمازیں اوپر درج ہوتی ہیں۔"), color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(10.dp))
-        deeds.chunked(3).forEach { row ->
+        deeds.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                 row.forEach { deed ->
                     val day = if (deed == Deed.TARAWEEH) days.taraweeh else days.deeds
@@ -523,7 +895,7 @@ private fun DeedsCard(period: RamadanPeriod, days: CheckDays, log: RamadanLog, s
                         nav.celebrate(Repo.setDeed(period.hijriYear, day, deed, !done))
                     }
                 }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
         Text(
@@ -577,15 +949,16 @@ private fun ProgressCard(period: RamadanPeriod, days: CheckDays, log: RamadanLog
             Spacer(Modifier.width(8.dp))
             val nav = LocalNav.current
             RoundIconText("+") {
-                val goals = s.goals
-                val before = Achievements.unlockedIds(Repo.log(period.hijriYear), goals)
+                val before = Repo.stats(period.hijriYear)
                 val after = Repo.updateLog(period.hijriYear) { it.copy(quranJuz = (it.quranJuz + 1).coerceAtMost(g.quranJuzTarget.coerceAtLeast(30) * 3)) }
-                val fresh = Achievements.all.filter { it.id in Achievements.unlockedIds(after, goals) && it.id !in before }
-                if (fresh.isNotEmpty()) {
+                val fresh = Badges.newlyEarned(before, Repo.stats(period.hijriYear))
+                if (fresh.isNotEmpty() || after.quranJuz == 30) {
                     nav.celebrate(
                         Celebration(
                             "📖", Tx("Quran milestone!", "قرآن کا سنگِ میل!"),
-                            Tx("${after.quranJuz} juz read. Keep the Quran close.", "${after.quranJuz} پارے مکمل۔ قرآن سے جڑے رہیں۔"), fresh,
+                            if (after.quranJuz == 30) Tx("All 30 juz — a complete khatm! Your certificate is ready in Journey.", "تمام 30 پارے — مکمل ختم! آپ کی سند سفر میں تیار ہے۔")
+                            else Tx("${after.quranJuz} juz read. Keep the Quran close.", "${after.quranJuz} پارے مکمل۔ قرآن سے جڑے رہیں۔"),
+                            fresh, big = after.quranJuz == 30,
                         ),
                     )
                 }
@@ -607,22 +980,25 @@ private fun GoalRing(label: String, value: Int, goal: Int, color: Color) {
 }
 
 @Composable
-private fun NextBadgeCard(log: RamadanLog, s: AppSettings) {
+private fun NextBadgeCard(stats: BadgeStats) {
     val nav = LocalNav.current
-    val next = Achievements.nextUp(log, s.goals) ?: return
-    val cur = next.current(log, s.goals)
+    val next = Badges.nextUp(stats) ?: return
+    val tier = next.nextTier(stats) ?: return
+    val target = next.nextTarget(stats) ?: return
+    val value = next.value(stats)
     RiseCard(onClick = { nav.goTab(Tab.JOURNEY) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            EmojiBadge(next.emoji)
+            Medal(next.emoji, next.tier(stats)?.let { Color(it.argb) }, size = 54.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(L("Next badge: ${next.title.en}", "اگلا بیج: ${next.title.ur}"), color = RiseColors.Text, fontWeight = FontWeight.SemiBold)
-                Text(next.desc.str(), color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
+                Text(L("Next badge · ", "اگلا بیج · ") + tier.label.str(), color = Color(tier.argb), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(next.title.str(), color = RiseColors.Text, fontWeight = FontWeight.SemiBold)
+                Text(next.measure.str(), color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(6.dp))
-                ProgressBar(cur / next.target.toFloat(), RiseColors.Gold)
+                ProgressBar(value / target.toFloat(), Color(tier.argb))
             }
             Spacer(Modifier.width(10.dp))
-            Text("$cur/${next.target}", color = RiseColors.Gold, fontWeight = FontWeight.Bold)
+            Text("${Fmt.num(value)}/${Fmt.num(target.toLong())}", color = RiseColors.Gold, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -645,20 +1021,21 @@ private fun ashraOrQadr(phase: Phase): (@Composable () -> Unit)? {
 private fun DuaHighlight(title: String, duaId: String, brush: androidx.compose.ui.graphics.Brush?) {
     val nav = LocalNav.current
     val dua = Content.dua(duaId)
-    RiseCard(brush = brush, onClick = { nav.push(Page.DUAS) }) {
+    RiseCard(brush = brush, onClick = { nav.open(Page.DUA, duaId) }) {
         Text(title, color = if (brush != null) Color.White else RiseColors.Gold, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text(dua.arabic, color = Color.White, fontSize = 22.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), lineHeight = 38.sp)
+        ArabicText(dua.arabic, size = 22, color = Color.White)
         Spacer(Modifier.height(6.dp))
         Text(dua.meaning.str(), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text(L("All duas ›", "تمام دعائیں ›"), color = if (brush != null) Color.White else RiseColors.Gold, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+        dua.virtue?.let { Text("✨ " + it.str(), color = if (brush != null) Color.White else RiseColors.Gold, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp), maxLines = 3, overflow = TextOverflow.Ellipsis) }
+        Text(L("Open dua ›", "دعا کھولیں ›"), color = if (brush != null) Color.White else RiseColors.Gold, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
 // ------------------------------------------------------------------ prayers
 
 @Composable
-private fun PrayerTimesCard(phase: Phase, s: AppSettings) {
+fun PrayerTimesCard(phase: Phase, s: AppSettings) {
     val is24 = LocalIs24.current
     val clock = LocalClock.current
     val minute = clock.value / 60
@@ -772,9 +1149,9 @@ private fun showWidgetHelp(ctx: Context) {
 // -------------------------------------------------------------- after Ramadan
 
 @Composable
-private fun JourneySummaryCard(period: RamadanPeriod, log: RamadanLog, s: AppSettings) {
-    val ctx = LocalContext.current
-    val badges = Achievements.all.count { it.unlocked(log, s.goals) }
+private fun JourneySummaryCard(period: RamadanPeriod, log: RamadanLog, stats: BadgeStats) {
+    val nav = LocalNav.current
+    val badges = Badges.all.count { it.level(stats) > 0 }
     RiseCard {
         Text(L("Your Ramadan in numbers", "آپ کا رمضان، اعداد میں"), style = MaterialTheme.typography.titleMedium, color = RiseColors.Text)
         Spacer(Modifier.height(10.dp))
@@ -785,16 +1162,10 @@ private fun JourneySummaryCard(period: RamadanPeriod, log: RamadanLog, s: AppSet
             Stat("🏅", "$badges", L("badges", "بیج"))
         }
         Spacer(Modifier.height(12.dp))
-        GoldButton(
-            L("Share my journey", "اپنا سفر شیئر کریں"),
-            {
-                ShareCards.share(
-                    ctx, ShareCards.progress(ctx, s, log, period, period.length), "ramadan-rise-journey",
-                    if (s.lang == Lang.UR) "میرا رمضان کا سفر 🌙" else "My Ramadan journey 🌙",
-                )
-            },
-            Modifier.fillMaxWidth(),
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GoldButton(L("Share my story", "اسٹوری شیئر کریں"), { nav.open(Page.SHARE, "journey") }, Modifier.weight(1f))
+            GhostButton(L("Certificates", "اسناد"), { nav.push(Page.CERTIFICATES) }, Modifier.weight(1f))
+        }
     }
 }
 

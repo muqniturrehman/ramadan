@@ -2,10 +2,11 @@
 
 *Rise for Sehri. Rise in Iman.*
 
-Ramadan Rise is a motivational Ramadan companion for Pakistan, in English and Urdu. It wakes you for
-Sehri, counts down to Iftar, and keeps you going all month with a Daily Spark, small daily
-challenges, a forgiving streak, badges and share cards. It works offline. There is no account and
-no server, and everything you log stays on the phone.
+Ramadan Rise is a motivational Ramadan and daily-prayer companion for Pakistan, in English and Urdu.
+It wakes you for Sehri, counts down to Iftar, asks "Did you pray?" after each prayer (answer Yes or
+Not yet right from the notification), teaches duas with their virtue and source, and keeps you going
+with streaks, tiered badges, certificates and Instagram-style story images. It works offline. There
+is no account and no server, and everything you log stays on the phone.
 
 - Android 8.0 or newer (minSdk 26, targetSdk 36)
 - Package name `com.ramadanrise.app`. The test build is `com.ramadanrise.app.debug`, named
@@ -17,14 +18,18 @@ no server, and everything you log stays on the phone.
 
 ## Features
 
+Five tabs: **Today · Prayers · Duas · Journey · More**.
+
 | Area | What it does |
 |---|---|
-| **Today** | A live countdown that changes through the year: days to Ramadan with a preparation checklist, then Sehri ends / Iftar in, then night mode. On odd nights 21–29 it shows a Laylatul Qadr reminder. Chand Raat and Eid week have their own modes, and Eid week points to the six fasts of Shawwal. A **Daily Spark** (a Quran verse or hadith with its reference) and a **mini challenge** each day. |
-| **Daily check-in** | Fasted, excused or missed, plus deeds: 5 prayers, Quran, Taraweeh, dhikr goal, charity and the mini challenge. |
-| **Streak and badges** | Excused days (illness, travel, periods) count toward the streak and never break it. 13 badges, confetti and progress share cards. |
-| **Alarms** | A Sehri wake alarm that rings like an alarm clock until you stop it (with snooze), a last call 10 minutes before Sehri ends, a 20-minute Iftar countdown, Iftar time, optional prayer reminders, a midday Spark, an evening check-in, a Ramadan countdown and moon-sighting prompts. An **Alarm check** page has a 1-minute test alarm, step-by-step battery settings for Vivo, Oppo/Realme, Xiaomi, Infinix/Tecno, Samsung and more, and an optional backup alarm in the phone's own Clock app. |
-| **Timetable** | The whole month with today highlighted. Share it as an image. |
-| **Tools** | Tasbeeh, duas (Sehri, Iftar, each Ashra, Laylatul Qadr), Qibla compass, Zakat calculator, and a Fitrana & Fidya calculator. |
+| **Today** | A greeting with the Hijri date, the next prayer on a sky that changes through the day, and in Ramadan the Iftar/Sehri countdown. Today's five prayers (tap = prayed, hold = jamaat, late, missed or excused), daily good habits (Quran, morning and evening adhkar, dua of the day), the **dua of the day** with its virtue, the **Daily Spark** and a mini challenge. On odd nights 21–29 a Laylatul Qadr reminder. Chand Raat and Eid week have their own modes. |
+| **Prayers** | Year-round salah log with a day picker, a week view, streaks (best streak, perfect days, Fajr count, jamaat share), a **qaza tracker** (logged misses plus your own estimate, with a "made up +1" button), and shortcuts to Qibla, Tasbeeh and the timetable. |
+| **Duas** | 39 duas in categories (Ramadan, after salah, morning and evening, Quran duas, daily life, forgiveness, Friday). Each has the Arabic, transliteration, English and Urdu meaning, its **virtue (fazilat)** with a reference (Quran, Bukhari, Muslim, Tirmidhi, Abu Dawud…), when to read it, a tap counter for dhikr, favourites, and "I recited it". Weak or disputed reports are marked as such. |
+| **Journey** | 15 badges, each with **Bronze, Silver, Gold and Diamond** tiers (60 in all), 5 **certificates** (Ramadan completed, Khatm al-Quran, Taraweeh every night, Laylatul Qadr seeker, 40 days of salah) with your name, the fasting tracker and goals. |
+| **Notifications** | "Did you pray Dhuhr?" with **✓ Yes / 🕌 In jamaat / ⏰ Not yet**. Not yet reminds you again (up to twice, never after the prayer's time ends); Yes logs it and suggests the tasbih. Dua of the day, Quran, Taraweeh, last ten nights, Jumu'ah (al-Kahf and durood), and optional adhkar and before-sleep reminders, each with buttons. A **daily limit** (10, 15 or 20, or no limit; 15 by default) keeps it calm: Sehri, Iftar and moon questions always come, and anything you've already done is skipped. The Notifications page shows today's schedule. |
+| **Sharing** | 9:16 story images (today's prayers, streak, badge, dua, Ramadan journey) and A4 certificates. Share straight to Instagram or WhatsApp, save to the gallery (no storage permission), or use any app. |
+| **Alarms** | A Sehri wake alarm that rings like an alarm clock until you stop it (with snooze), a last call 10 minutes before Sehri ends, a 20-minute Iftar countdown, Iftar time, a Ramadan countdown and moon-sighting prompts. An **Alarm check** page has a 1-minute test alarm, step-by-step battery settings for Vivo, Oppo/Realme, Xiaomi, Infinix/Tecno, Samsung and more, and an optional backup alarm in the phone's own Clock app. |
+| **More** | Tasbeeh, Qibla compass, timetable (share as an image), Zakat calculator, Fitrana & Fidya calculator, certificates, notification settings, goals, qaza, settings and privacy. |
 | **Widget** | A home-screen countdown to Sehri or Iftar. |
 | **Settings** | 115 cities (86 in Pakistan and 29 abroad), or "Use my location", which picks the nearest city on the phone. Hanafi or Jafaria, the calculation method, moon shift (a day earlier or later), month length (29/30), 12 or 24 hour clock, and English or Urdu (full right-to-left). |
 
@@ -34,7 +39,7 @@ minutes at each end. Pakistan's Ramadan is assumed to start one day after Saudi 
 and to last 30 days until the Eid moon is reported. Users can shift the start by a day, or set 29 days,
 in Settings.
 
-**Ads (kept light on purpose):** banners only on the Timetable and Tools tabs. A full-screen ad shows
+**Ads (kept light on purpose):** banners only on the Timetable page and the More tab. A full-screen ad shows
 only when you leave the Zakat, Fitrana or Qibla page, at most 3 a day, at least 4 minutes apart, and
 never on the day the app was installed. There are no ads on the Today screen, on alarms or during
 onboarding.
@@ -44,16 +49,20 @@ onboarding.
 ## What has been checked, and what has not
 
 **Checked on the build machine (not on a phone):**
-- The release app bundle (AAB), release APK and test APK all build. Android lint reports no issues.
-- 68 automated tests pass. They cover the prayer-time engine against published 2026 Pakistani
-  timetables, Ramadan dates, the alarm planner, streaks, badges, calculators and content.
-- 32 screen images were rendered (English and Urdu, including the widget and share cards) and
-  checked by eye. The store screenshots are made from them.
+- The release app bundle (AAB) and the test APK build. Android lint reports no issues.
+- 99 automated tests pass. They cover the prayer-time engine against published 2026 Pakistani
+  timetables, Ramadan dates, the alarm planner and the daily notification limit, prayer streaks and
+  qaza, badges and certificates, the dua library, calculators and content. Four of them press the
+  notification buttons (Yes, In jamaat, Not yet, I recited it) the way Android would and check what
+  gets logged and which reminder gets booked.
+- 51 screen and share images were rendered (English and Urdu, including the widget, stories and
+  certificates) and checked by eye. The store screenshots are made from them.
 
 **NOT tested yet. These need your phone:**
 - Alarms ringing with the screen locked, after the app is swiped away, and after a restart.
   Vivo's battery manager is the biggest risk.
-- What notifications look and sound like on Vivo.
+- What notifications look and sound like on Vivo, and the Yes / Not yet buttons on a locked screen.
+- Sharing a story to Instagram and WhatsApp, and saving an image to the gallery.
 - The widget on the Vivo launcher.
 - Real ads and the consent form. Only Google's test ads were used.
 - "Use my location" (GPS) and the Qibla compass on a real sensor.
@@ -85,19 +94,25 @@ Do these in order and note anything odd, with a screenshot.
 2. On the reminders step, tap **Open auto-start settings** and allow Ramadan Rise. Then open
    *Settings › Battery › Background power consumption* and allow Ramadan Rise. Menu names differ a
    little between Vivo versions.
-3. Tap the **⚙️ gear** at the top of the Today screen › **Reminders › Alarm check › Ring a test alarm
-   in 1 minute**. Lock the phone straight away. It should ring with sound and vibration until you press Stop. Try Snooze too.
+3. Open the **More** tab › **Alarm check › Ring a test alarm in 1 minute**. Lock the phone straight away. It should ring with sound and vibration until you press Stop. Try Snooze too.
 4. Swipe Ramadan Rise away from *Recents* and repeat the test alarm.
-5. **Overnight test (the most important one):** in *⚙️ › Reminders*, turn on
-   **Sehri/Iftar alerts outside Ramadan** and the Sehri wake alarm. Leave the phone locked overnight.
+5. **Overnight test (the most important one):** in *More › Notifications & reminders*, turn on
+   **Sehri & Iftar outside Ramadan** and the Sehri wake alarm. Leave the phone locked overnight.
    The Sehri alarm should ring at the right time before Fajr, and the Iftar alert at sunset.
    Compare the times with a local timetable for your city.
 6. **Restart** the phone, do not open the app, and check that the next alarm still rings that night.
 7. Add the **widget** (long-press the home screen › Widgets › Ramadan Rise). Check the countdown and
    that the text is not cut off.
-8. Check the Urdu version (*⚙️ › Language*): the times, timetable and Journey screens.
-9. Try the **Qibla** page (hold the phone flat) and every calculator.
-10. Share a card from the Journey tab to WhatsApp and check the image and link.
+8. **Prayer check-ins:** about 25–60 minutes after a prayer starts you get "Did you pray …?".
+   Press **Not yet**: a short "I'll remind you at …" note appears and the question comes back about
+   30 minutes later (15 for Fajr). Then press **Yes**: the Prayers tab shows it ticked. Check that
+   nothing comes for a prayer you already ticked in the app.
+9. **Daily limit:** in *More › Notifications & reminders*, open "See today's schedule" and check
+   that the number you get in a day is not more than the limit you chose.
+10. Check the Urdu version (*More › Settings › Language*): Today, Prayers, Duas and Journey.
+11. Try the **Qibla** page (hold the phone flat) and every calculator.
+12. **Sharing:** from Today, tap "Share today's progress as a story" and try Instagram (choose
+    Story), WhatsApp and *Save to photos*. Open a certificate in *More › Certificates*.
 
 When you are done, turn off "alerts outside Ramadan" if you don't want them, or uninstall the test
 app. Its data never mixes with the store version.
@@ -151,6 +166,19 @@ Keep the test IDs until you have created the app in AdMob. Then:
    clicks are the fastest way to lose an AdMob account.
 6. After the app is live, link it to its Play listing in AdMob and publish `app-ads.txt`. See
    `docs/LAUNCH-PLAN.md`.
+
+---
+
+## 4b. Optional: one-tap "Add to Instagram Story"
+
+Without any setup, the Instagram button sends the image to Instagram and the user picks **Story**.
+Meta only allows the direct "open the story editor with this image" intent for apps that pass a
+Facebook App ID (rule since January 2023). If you want it:
+
+1. Create a free app at <https://developers.facebook.com/> and copy its **App ID** (digits only).
+2. Add it to your user-level `gradle.properties` (not the project): `FACEBOOK_APP_ID=1234567890`
+
+The app then opens Instagram's story editor directly. Leave it out and everything else still works.
 
 ---
 
@@ -211,7 +239,7 @@ The images in `store/` are already finished. You only need this after you change
    512 px icon to `app\build\store\`.
 2. `python tools\make_store_assets.py` (needs Python 3 and `pip install pillow`) builds
    `store\feature-graphic-1024x500.png`, `store\screenshots\en\01–08.png` and
-   `store\screenshots\ur\01–04.png`. On Windows it falls back to Segoe UI and Arial. Urdu letters
+   `store\screenshots\ur\01–05.png`. On Windows it falls back to Segoe UI and Arial. Urdu letters
    only join correctly if your Pillow has Raqm text layout, so check the Urdu images.
 
 ---
@@ -220,15 +248,18 @@ The images in `store/` are already finished. You only need this after you change
 
 ```
 app/src/main/java/com/ramadanrise/app/
-  core/      pure Kotlin, unit tested: prayer times, Ramadan calendar, phases, alarm planner,
-             tracker and streaks, badges, calculators, cities, content (English + Urdu)
+  core/      pure Kotlin, unit tested: prayer times, Ramadan calendar, phases, alarm planner and
+             daily limit, Ramadan tracker, prayer log (DayBook) and qaza, badges and certificates,
+             duas, Hijri dates, calculators, cities, content (English + Urdu)
   data/      Repo: settings and logs in SharedPreferences, as plain StateFlows
-  alarm/     Scheduler (AlarmManager), receivers, notifications, Vivo/Oppo/Xiaomi battery helpers
+  alarm/     Scheduler (AlarmManager), receivers, notifications, check-ins with action buttons,
+             Vivo/Oppo/Xiaomi battery helpers
   ads/       AdMob banner and interstitial with frequency limits, UMP consent
-  ui/        Compose screens: Onboarding, Today, Timetable, Journey, Tools, Settings
+  ui/        Compose screens: Onboarding, Today, Prayers, Duas, Journey, More (notifications,
+             certificates, share preview), Timetable, tools, Settings
   widget/    home-screen widget
-  share/     share-card images
-app/src/test/  core tests, screenshot tests (Robolectric), store icon export
+  share/     share cards, 9:16 stories, certificates, share targets (Instagram, WhatsApp, gallery)
+app/src/test/  core tests, notification-button tests and screenshot tests (Robolectric), store icon export
 docs/        store listing, Play Console answers, privacy policy, launch plan
 store/       ready-to-upload Play graphics
 tools/       make_store_assets.py

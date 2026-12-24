@@ -70,7 +70,27 @@ data class AlarmPrefs(
     val everyDay: Boolean = false,
     /** Ask "was the moon sighted?" on the evenings that decide the start and Eid. */
     val moonPrompts: Boolean = true,
-)
+    /** "Did you pray Dhuhr?" after each prayer, answered from the notification. */
+    val prayerCheckIns: Boolean = true,
+    /** Which prayers get a check-in, as [Salah.code]s. */
+    val checkInPrayers: String = "FZAMI",
+    val duaOfDay: Boolean = true,
+    val quranReminder: Boolean = true,
+    val taraweehCheck: Boolean = true,
+    val lastTenNights: Boolean = true,
+    val friday: Boolean = true,
+    val adhkar: Boolean = false,
+    val bedtime: Boolean = false,
+    /** Most notifications in a day; 0 = no limit. Sehri, Iftar and moon prompts are always sent. */
+    val dailyLimit: Int = 15,
+) {
+    fun checkIn(s: Salah): Boolean = prayerCheckIns && s.code in checkInPrayers
+
+    fun withCheckIn(s: Salah, on: Boolean): AlarmPrefs {
+        val set = Salah.entries.filter { if (it == s) on else it.code in checkInPrayers }
+        return copy(checkInPrayers = set.joinToString("") { it.code.toString() })
+    }
+}
 
 /** Everything the user can configure. */
 data class AppSettings(
@@ -90,6 +110,8 @@ data class AppSettings(
     val lengthOverride: Int? = null,
     val alarms: AlarmPrefs = AlarmPrefs(),
     val goals: Goals = Goals(),
+    /** Printed on certificates. */
+    val displayName: String = "",
 ) {
     fun city(): City {
         if (cityId == Cities.GPS_ID && customLat != null && customLng != null) {

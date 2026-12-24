@@ -364,8 +364,21 @@ fun RemindersEditor(modifier: Modifier = Modifier) {
         ToggleRow(L("⏱️ Live Iftar countdown", "⏱️ افطار کا لائیو کاؤنٹ ڈاؤن"), L("Last 20 minutes in your notifications", "آخری 20 منٹ نوٹیفکیشن میں"), a.iftarCountdown, { v -> set { it.copy(iftarCountdown = v) } })
         ToggleRow(L("✨ Daily Spark & streak check-in", "✨ روزانہ اسپارک اور تسلسل کی یاد"), null, a.motivation, { v -> set { it.copy(motivation = v) } })
         ToggleRow(L("🌙 Moon-sighting questions", "🌙 چاند کے بارے میں سوال"), L("Fix the start/Eid date in one tap", "آغاز/عید کی تاریخ ایک ٹیپ میں درست"), a.moonPrompts, { v -> set { it.copy(moonPrompts = v) } })
-        ToggleRow(L("🕌 Prayer time reminders", "🕌 نماز کے اوقات کی یاد دہانی"), null, a.prayerReminders, { v -> set { it.copy(prayerReminders = v) } })
-        ToggleRow(L("📅 Sehri/Iftar alerts outside Ramadan", "📅 رمضان کے علاوہ بھی سحری/افطار الرٹ"), L("For Shawwal, Monday & Thursday fasts", "شوال، پیر اور جمعرات کے روزوں کے لیے"), a.everyDay, { v -> set { it.copy(everyDay = v) } })
+        ToggleRow(
+            L("🕌 “Did you pray?” check-ins", "🕌 ”کیا نماز پڑھی؟“ یاد دہانی"),
+            L("Answer Yes or Not yet right from the notification", "نوٹیفکیشن سے ہی ”جی“ یا ”ابھی نہیں“ کہیں"),
+            a.prayerCheckIns, { v -> set { it.copy(prayerCheckIns = v) } },
+        )
+        ToggleRow(L("🤲 Dua of the day", "🤲 آج کی دعا"), L("With its virtue and source", "فضیلت اور حوالے کے ساتھ"), a.duaOfDay, { v -> set { it.copy(duaOfDay = v) } })
+        Spacer(Modifier.height(8.dp))
+        Text(L("Most notifications in a day:", "دن میں زیادہ سے زیادہ نوٹیفکیشنز:"), color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(6.dp))
+        Choices(com.ramadanrise.app.core.AlarmPlanner.DAILY_LIMITS, a.dailyLimit, { if (it == 0) L("No limit", "کوئی حد نہیں") else "$it" }, { v -> set { it.copy(dailyLimit = v) } })
+        Spacer(Modifier.height(4.dp))
+        Text(
+            L("Sehri, Iftar and moon questions always come. More options in More › Notifications.", "سحری، افطار اور چاند کے سوال ہمیشہ آئیں گے۔ مزید اختیارات: مزید › نوٹیفکیشنز۔"),
+            color = RiseColors.Muted, style = MaterialTheme.typography.labelSmall,
+        )
     }
 }
 

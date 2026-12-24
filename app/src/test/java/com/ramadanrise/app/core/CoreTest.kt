@@ -242,26 +242,55 @@ class TrackerTest {
     }
 }
 
-class AchievementsTest {
+class BadgesTest {
     @Test
-    fun unlockAndNextUp() {
-        val goals = Goals()
+    fun tiersFollowThresholds() {
         var log = RamadanLog(1448).withFast(1, FastMark.FASTED)
-        assertTrue("first_step" in Achievements.unlockedIds(log, goals))
-        assertFalse("week_warrior" in Achievements.unlockedIds(log, goals))
-        for (d in 2..7) log = log.withFast(d, FastMark.FASTED)
-        val ids = Achievements.unlockedIds(log, goals)
-        assertTrue("week_warrior" in ids)
-        assertTrue("unbroken_7" in ids)
-        assertNotNull(Achievements.nextUp(log, goals))
+        val fasts = Badges.byId("fasts")!!
+        val one = BadgeStats.of(log, DayBook(emptyMap()), emptyMap())
+        assertEquals(1, fasts.level(one))
+        assertEquals(Tier.BRONZE, fasts.tier(one))
+        assertEquals(Tier.SILVER, fasts.nextTier(one))
+        assertEquals(10, fasts.nextTarget(one))
+        for (d in 2..10) log = log.withFast(d, FastMark.FASTED)
+        val ten = BadgeStats.of(log, DayBook(emptyMap()), emptyMap())
+        assertEquals(Tier.SILVER, fasts.tier(ten))
+        val earned = Badges.newlyEarned(one, ten)
+        assertTrue(earned.any { it.badge.id == "fasts" && it.tier == Tier.SILVER })
+        assertTrue(earned.any { it.badge.id == "streak" })
+        assertNotNull(Badges.nextUp(ten))
     }
 
     @Test
-    fun championCountsExcusedDays() {
+    fun excusedDaysCountForTheRamadanCertificate() {
         var log = RamadanLog(1448)
         for (d in 1..24) log = log.withFast(d, FastMark.FASTED)
         for (d in 25..29) log = log.withFast(d, FastMark.EXCUSED)
-        assertTrue("ramadan_champion" in Achievements.unlockedIds(log, Goals()))
+        val stats = BadgeStats.of(log, DayBook(emptyMap()), emptyMap())
+        assertTrue(Certificate.RAMADAN.unlocked(stats, 29))
+        assertFalse(Certificate.RAMADAN.unlocked(stats, 30))
+        assertFalse(Certificate.KHATAM.unlocked(stats, 29))
+    }
+
+    @Test
+    fun oddNightsAreTheTaraweehOfNights21To29() {
+        var log = RamadanLog(1448)
+        for (n in listOf(21, 23, 25, 27, 29)) log = log.withDeed(Deed.TARAWEEH, n, true)
+        log = log.withDeed(Deed.TARAWEEH, 22, true)
+        val stats = BadgeStats.of(log, DayBook(emptyMap()), emptyMap())
+        assertEquals(5, stats.oddNights)
+        assertTrue(Certificate.QADR.unlocked(stats, 30))
+        assertEquals(Tier.DIAMOND, Badges.byId("qadr")!!.tier(stats))
+    }
+
+    @Test
+    fun everyBadgeHasFourRisingTiers() {
+        for (b in Badges.all) {
+            assertEquals(b.id, 4, b.tiers.size)
+            assertEquals(b.id, b.tiers.sorted(), b.tiers)
+            assertEquals(b.id, b.tiers.size, b.tiers.toSet().size)
+        }
+        assertEquals(Badges.all.size, Badges.all.map { it.id }.toSet().size)
     }
 }
 

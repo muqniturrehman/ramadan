@@ -3,9 +3,18 @@ package com.ramadanrise.app.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import com.ramadanrise.app.core.Achievement
-import com.ramadanrise.app.core.Achievements
 import com.ramadanrise.app.core.AlarmPrefs
+import com.ramadanrise.app.core.BadgeStats
+import com.ramadanrise.app.core.BadgeUnlock
+import com.ramadanrise.app.core.Badges
+import com.ramadanrise.app.core.DayBook
+import com.ramadanrise.app.core.Duas
+import com.ramadanrise.app.core.Habit
+import com.ramadanrise.app.core.PlanState
+import com.ramadanrise.app.core.PrayerMark
+import com.ramadanrise.app.core.Qaza
+import com.ramadanrise.app.core.RamadanCalendar
+import com.ramadanrise.app.core.Salah
 import com.ramadanrise.app.core.AppSettings
 import com.ramadanrise.app.core.CalcMethod
 import com.ramadanrise.app.core.Content
@@ -26,7 +35,7 @@ data class Celebration(
     val emoji: String,
     val title: Tx,
     val message: Tx,
-    val badges: List<Achievement> = emptyList(),
+    val badges: List<BadgeUnlock> = emptyList(),
     val streak: Int = 0,
     val big: Boolean = true,
 )
@@ -41,9 +50,21 @@ object Repo {
     private val _logs = MutableStateFlow<Map<Int, RamadanLog>>(emptyMap())
 
     private val _flags = MutableStateFlow<Set<String>>(emptySet())
+    private val _book = MutableStateFlow(DayBook())
+    private val _qaza = MutableStateFlow(Qaza())
+    private val _duaCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    private val _favDuas = MutableStateFlow<Set<String>>(emptySet())
 
     val settings: StateFlow<AppSettings> get() = _settings
     val logs: StateFlow<Map<Int, RamadanLog>> get() = _logs
+
+    /** Year-round prayers and habits. */
+    val book: StateFlow<DayBook> get() = _book
+    val qaza: StateFlow<Qaza> get() = _qaza
+
+    /** How many times each dua was recited (by id). */
+    val duaCounts: StateFlow<Map<String, Int>> get() = _duaCounts
+    val favDuas: StateFlow<Set<String>> get() = _favDuas
 
     /** One-off flags (checklist items done, prompts answered). Observable so cards update at once. */
     val flags: StateFlow<Set<String>> get() = _flags
@@ -53,6 +74,12 @@ object Repo {
 
     @Volatile
     private var ready = false
+
+    /** Tests only: forget what was loaded, so the next [init] reads the (fresh) store of the new test. */
+    @androidx.annotation.VisibleForTesting
+    fun resetForTests() {
+        ready = false
+    }
 
     @Synchronized
     fun init(context: Context) {
@@ -64,6 +91,18 @@ object Repo {
             .mapNotNull { RamadanLog.decode(it.value as? String) }
             .associateBy { it.hijriYear }
         _flags.value = prefs.getStringSet("flags", emptySet())?.toSet() ?: emptySet()
+        _book.value = DayBook(
+            prefs.all.entries.mapNotNull { (k, v) ->
+                val key = k.removePrefix(BOOK_PREFIX)
+                if (k.startsWith(BOOK_PREFIX) && DayBook.isKey(key) && v is String) key to v else null
+            }.toMap(),
+        )
+        _qaza.value = Qaza.decode(prefs.getString("qaza", null))
+        _duaCounts.value = prefs.getString("duaCounts", null).orEmpty().split(',').mapNotNull { e ->
+            val i = e.indexOf(':')
+            if (i <= 0) null else e.substring(i + 1).toIntOrNull()?.let { e.substring(0, i) to it }
+        }.toMap()
+        _favDuas.value = prefs.getStringSet("favDuas", emptySet())?.toSet() ?: emptySet()
         if (!prefs.contains(KEY_INSTALL_DAY)) prefs.edit { putLong(KEY_INSTALL_DAY, LocalDate.now().toEpochDay()) }
         ready = true
     }
@@ -109,6 +148,16 @@ object Repo {
                 motivation = p.getBoolean("a_motiv", ad.motivation),
                 everyDay = p.getBoolean("a_every", ad.everyDay),
                 moonPrompts = p.getBoolean("a_moon", ad.moonPrompts),
+                prayerCheckIns = p.getBoolean("a_pcheck", ad.prayerCheckIns),
+                checkInPrayers = p.getString("a_pcheckSet", null) ?: ad.checkInPrayers,
+                duaOfDay = p.getBoolean("a_dua", ad.duaOfDay),
+                quranReminder = p.getBoolean("a_quran", ad.quranReminder),
+                taraweehCheck = p.getBoolean("a_taraweeh", ad.taraweehCheck),
+                lastTenNights = p.getBoolean("a_lastTen", ad.lastTenNights),
+                friday = p.getBoolean("a_friday", ad.friday),
+                adhkar = p.getBoolean("a_adhkar", ad.adhkar),
+                bedtime = p.getBoolean("a_bedtime", ad.bedtime),
+                dailyLimit = p.getInt("a_limit", ad.dailyLimit),
             ),
             goals = Goals(
                 fasts = p.getInt("g_fasts", gd.fasts),
@@ -117,6 +166,7 @@ object Repo {
                 dhikrDaily = p.getInt("g_dhikr", gd.dhikrDaily),
                 charityDays = p.getInt("g_charity", gd.charityDays),
             ),
+            displayName = p.getString("name", null) ?: "",
         )
     }
 
@@ -144,7 +194,18 @@ object Repo {
             putBoolean("a_motiv", motivation)
             putBoolean("a_every", everyDay)
             putBoolean("a_moon", moonPrompts)
+            putBoolean("a_pcheck", prayerCheckIns)
+            putString("a_pcheckSet", checkInPrayers)
+            putBoolean("a_dua", duaOfDay)
+            putBoolean("a_quran", quranReminder)
+            putBoolean("a_taraweeh", taraweehCheck)
+            putBoolean("a_lastTen", lastTenNights)
+            putBoolean("a_friday", friday)
+            putBoolean("a_adhkar", adhkar)
+            putBoolean("a_bedtime", bedtime)
+            putInt("a_limit", dailyLimit)
         }
+        putString("name", s.displayName)
         with(s.goals) {
             putInt("g_fasts", fasts)
             putInt("g_khatams", khatams)
@@ -190,9 +251,9 @@ object Repo {
     /** Mark a fast and work out what to celebrate. */
     fun markFast(year: Int, day: Int, mark: FastMark): Celebration? {
         val goals = _settings.value.goals
-        val before = Achievements.unlockedIds(log(year), goals)
+        val before = stats(year)
         val after = updateLog(year) { it.withFast(day, mark) }
-        val newBadges = Achievements.all.filter { it.id in Achievements.unlockedIds(after, goals) && it.id !in before }
+        val newBadges = Badges.newlyEarned(before, stats(year))
         return when (mark) {
             FastMark.FASTED -> Celebration(
                 "🌙", Tx("MashaAllah!", "ماشاءاللہ!"),
@@ -206,10 +267,10 @@ object Repo {
 
     /** Toggle a daily deed; returns a celebration only when a badge was just earned. */
     fun setDeed(year: Int, day: Int, deed: Deed, done: Boolean): Celebration? {
-        val goals = _settings.value.goals
-        val before = Achievements.unlockedIds(log(year), goals)
-        val after = updateLog(year) { it.withDeed(deed, day, done) }
-        val newBadges = Achievements.all.filter { it.id in Achievements.unlockedIds(after, goals) && it.id !in before }
+        val before = stats(year)
+        updateLog(year) { it.withDeed(deed, day, done) }
+        if (deed == Deed.QURAN) syncQuranHabit(year, day, done)
+        val newBadges = Badges.newlyEarned(before, stats(year))
         if (newBadges.isEmpty()) return null
         return Celebration("🏅", Tx("New badge!", "نیا بیج!"), Tx("You earned a new badge. Keep rising!", "آپ نے نیا بیج حاصل کیا۔ بلند ہوتے رہیں!"), newBadges)
     }
@@ -217,8 +278,7 @@ object Repo {
     /** Count dhikr. [dayKey] is the Ramadan day, or the epoch day outside Ramadan. */
     fun addDhikr(year: Int, dayKey: Int, n: Int, dailyGoal: Int, ramadanDay: Int?): Celebration? {
         var reachedGoal = false
-        val goals = _settings.value.goals
-        val before = Achievements.unlockedIds(log(year), goals)
+        val before = stats(year)
         val after = updateLog(year, notify = false) { l ->
             val today = if (l.dhikrDay == dayKey) l.dhikrToday else 0
             val now = today + n
@@ -227,7 +287,7 @@ object Repo {
             if (reachedGoal && ramadanDay != null) u = u.withDeed(Deed.DHIKR, ramadanDay, true)
             u
         }
-        val newBadges = Achievements.all.filter { it.id in Achievements.unlockedIds(after, goals) && it.id !in before }
+        val newBadges = Badges.newlyEarned(before, stats(year))
         if (!reachedGoal && newBadges.isEmpty()) return null
         if (reachedGoal) onChange?.invoke(false)
         return Celebration(
@@ -241,7 +301,118 @@ object Repo {
         updateLog(year, notify = false) { it.copy(dhikrToday = 0, dhikrDay = dayKey) }
     }
 
+    // ------------------------------------------------------------ badges & book
+
+    /** Badge figures for the Ramadan of [year] plus lifetime prayers and duas. */
+    fun stats(year: Int): BadgeStats = BadgeStats.of(log(year), _book.value, _duaCounts.value)
+
+    private fun badgeCelebration(badges: List<BadgeUnlock>): Celebration =
+        Celebration("🏅", Tx("New badge!", "نیا بیج!"), Tx("You earned a new badge. Keep rising!", "آپ نے نیا بیج حاصل کیا۔ بلند ہوتے رہیں!"), badges)
+
+    private fun saveBook(new: DayBook, date: LocalDate) {
+        _book.value = new
+        val key = DayBook.key(date)
+        prefs.edit {
+            val v = new.months[key]
+            if (v == null) remove(BOOK_PREFIX + key) else putString(BOOK_PREFIX + key, v)
+        }
+    }
+
+    /** The Ramadan year and day a date falls in, if it is a Ramadan day. */
+    fun ramadanDayOf(date: LocalDate): Pair<Int, Int>? {
+        val p = RamadanCalendar.relevant(date, _settings.value)
+        return p.dayOf(date)?.let { p.hijriYear to it }
+    }
+
+    /** Log one prayer. Celebrates only a perfect day or a new badge, never every tap. */
+    fun setPrayer(date: LocalDate, salah: Salah, mark: PrayerMark): Celebration? {
+        val year = RamadanCalendar.relevant(date, _settings.value).hijriYear
+        val before = stats(year)
+        val old = _book.value
+        val new = old.withMark(date, salah, mark)
+        if (new == old) return null
+        saveBook(new, date)
+        // Keep the Ramadan "5 prayers" deed in step with the five marks.
+        ramadanDayOf(date)?.let { (y, day) ->
+            updateLog(y, notify = false) { it.withDeed(Deed.PRAYERS, day, new.complete(date) && new.prayedOn(date) > 0) }
+        }
+        onChange?.invoke(false)
+        val badges = Badges.newlyEarned(before, stats(year))
+        if (badges.isNotEmpty()) return badgeCelebration(badges)
+        if (new.prayedOn(date) == 5 && old.prayedOn(date) < 5) {
+            val streak = new.streak(date)
+            return Celebration(
+                "💯", Tx("All five prayers!", "پانچوں نمازیں!"),
+                Tx("A complete day of salah. Allah loves the deeds done consistently.", "نماز کا مکمل دن۔ اللہ کو وہ عمل پسند ہے جو پابندی سے کیا جائے۔"),
+                streak = streak, big = false,
+            )
+        }
+        return null
+    }
+
+    fun setHabit(date: LocalDate, habit: Habit, on: Boolean) {
+        val old = _book.value
+        val new = old.withHabit(date, habit, on)
+        if (new == old) return
+        saveBook(new, date)
+        if (habit == Habit.QURAN) {
+            ramadanDayOf(date)?.let { (y, day) -> updateLog(y, notify = false) { it.withDeed(Deed.QURAN, day, on) } }
+        }
+        onChange?.invoke(false)
+    }
+
+    private fun syncQuranHabit(year: Int, day: Int, on: Boolean) {
+        val p = RamadanCalendar.period(year, _settings.value.city().region, _settings.value.shiftFor(year), _settings.value.lengthFor(year))
+        val date = p.dateOf(day)
+        val new = _book.value.withHabit(date, Habit.QURAN, on)
+        if (new != _book.value) saveBook(new, date)
+    }
+
+    /** Count a recitation; ticks "dua of the day" when it is that dua. */
+    fun reciteDua(id: String, date: LocalDate, times: Int = 1): Celebration? {
+        val year = RamadanCalendar.relevant(date, _settings.value).hijriYear
+        val before = stats(year)
+        val next = _duaCounts.value + (id to ((_duaCounts.value[id] ?: 0) + times).coerceAtLeast(0))
+        _duaCounts.value = next
+        prefs.edit { putString("duaCounts", next.entries.joinToString(",") { "${it.key}:${it.value}" }) }
+        if (Duas.ofTheDay(date).id == id) setHabit(date, Habit.DUA, true)
+        val badges = Badges.newlyEarned(before, stats(year))
+        return if (badges.isNotEmpty()) badgeCelebration(badges) else null
+    }
+
+    fun toggleFavDua(id: String) {
+        val next = if (id in _favDuas.value) _favDuas.value - id else _favDuas.value + id
+        _favDuas.value = next
+        prefs.edit { putStringSet("favDuas", next) }
+    }
+
+    fun setQaza(q: Qaza) {
+        if (q == _qaza.value) return
+        _qaza.value = q
+        prefs.edit { putString("qaza", q.encode()) }
+    }
+
+    /** What the alarm planner needs to skip reminders for things already logged. */
+    val planState: PlanState = object : PlanState {
+        override fun prayerLogged(date: LocalDate, salah: Salah) = _book.value.mark(date, salah) != PrayerMark.NONE
+        override fun habitDone(date: LocalDate, habit: Habit) = _book.value.has(date, habit)
+        override fun deedDone(hijriYear: Int, day: Int, deed: Deed) = log(hijriYear).deed(deed, day)
+        override fun fastLogged(hijriYear: Int, day: Int) = log(hijriYear).fast(day) != FastMark.NONE
+    }
+
+    // ------------------------------------------------------------ notification budget
+
+    /** Non-essential notifications posted on [epochDay]. */
+    fun notificationsSent(epochDay: Long): Int = if (prefs.getLong("nDay", -1) == epochDay) prefs.getInt("nCount", 0) else 0
+
+    fun countNotification(epochDay: Long) = prefs.edit {
+        putInt("nCount", notificationsSent(epochDay) + 1)
+        putLong("nDay", epochDay)
+    }
+
     // ---------------------------------------------------------------------- misc
+
+    private const val BOOK_PREFIX = "pb_"
 
     private const val KEY_INSTALL_DAY = "installDay"
 
