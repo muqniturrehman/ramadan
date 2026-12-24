@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Back up the user's settings and fasting log (SharedPreferences) so a new phone keeps their progress. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="rise.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="rise.xml" />
+    </device-transfer>
+</data-extraction-rules>

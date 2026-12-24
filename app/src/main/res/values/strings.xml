@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- app_name comes from build.gradle.kts (it differs for test builds). All other UI text is bilingual in code. -->
+    <string name="widget_description">Countdown to Sehri and Iftar, with your streak</string>
+    <string name="widget_loading">Ramadan Rise</string>
+</resources>
