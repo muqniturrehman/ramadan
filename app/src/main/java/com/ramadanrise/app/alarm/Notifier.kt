@@ -1,5 +1,6 @@
 package com.ramadanrise.app.alarm
 
+import com.ramadanrise.app.core.AppClock
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -143,7 +144,7 @@ object Notifier {
         val is24 = DateFormat.is24HourFormat(ctx)
         val cfg = s.timeConfig()
         val zone = ZoneId.of(cfg.city.zone)
-        val now = ZonedDateTime.now(zone)
+        val now = AppClock.now(zone)
         val today = now.toLocalDate()
         fun t(en: String, ur: String) = tx(lang, en, ur)
 
@@ -151,7 +152,8 @@ object Notifier {
         countFor = -1
         if (!event.essential && event != AlarmEvent.TICK) {
             val limit = s.alarms.dailyLimit
-            if (limit > 0 && Repo.notificationsSent(today.toEpochDay()) >= limit) return
+            // While the test clock is moved, repeated test jumps would use the limit up; the planner still applies it.
+            if (limit > 0 && !AppClock.shifted && Repo.notificationsSent(today.toEpochDay()) >= limit) return
             countFor = today.toEpochDay()
         }
 
@@ -185,7 +187,7 @@ object Notifier {
                     .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                     .setTimeoutAfter(if (test) 60_000L else 10 * 60_000L)
                     .addAction(0, t("I'm awake", "میں جاگ گیا"), action(ctx, 11, ActionReceiver.AWAKE))
-                val snoozeAt = System.currentTimeMillis() + 5 * 60_000L
+                val snoozeAt = AppClock.millis() + 5 * 60_000L
                 if (!test && snoozeAt < times.sehriEnd.toInstant().toEpochMilli() - 5 * 60_000L) {
                     b.addAction(0, t("Snooze 5 min", "5 منٹ بعد"), action(ctx, 12, ActionReceiver.SNOOZE) {
                         it.putExtra(Scheduler.EXTRA_YEAR, year).putExtra(Scheduler.EXTRA_DAY, day)
@@ -215,7 +217,7 @@ object Notifier {
             AlarmEvent.IFTAR_COUNTDOWN -> {
                 val times = TimesEngine.dayTimes(cfg, today)
                 val iftarMs = times.iftar.toInstant().toEpochMilli()
-                val left = iftarMs - System.currentTimeMillis()
+                val left = iftarMs - AppClock.millis()
                 if (left <= 0) return
                 val n = NotificationCompat.Builder(ctx, CH_LIVE)
                     .setSmallIcon(R.drawable.ic_stat_rise)
@@ -227,7 +229,7 @@ object Notifier {
                     )
                     .setUsesChronometer(true)
                     .setChronometerCountDown(true)
-                    .setWhen(iftarMs)
+                    .setWhen(AppClock.toReal(iftarMs))
                     .setShowWhen(true)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)

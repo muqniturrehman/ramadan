@@ -1,5 +1,6 @@
 package com.ramadanrise.app.alarm
 
+import com.ramadanrise.app.core.AppClock
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -348,7 +349,7 @@ object CheckIns {
         fun t(en: String, ur: String) = tx(lang, en, ur)
         val is24 = DateFormat.is24HourFormat(ctx)
         val zone = ZoneId.of(s.timeConfig().city.zone)
-        val now = ZonedDateTime.now(zone)
+        val now = AppClock.now(zone)
         val ends = AlarmPlanner.prayerEnds(salah, TimesEngine.dayTimes(s.timeConfig(), date))
         val wait = if (salah == Salah.FAJR) AlarmPlanner.FAJR_NUDGE_MIN else AlarmPlanner.NUDGE_MIN
         val next = now.plusMinutes(wait)
@@ -356,7 +357,7 @@ object CheckIns {
         val text: String
         if (attempt < AlarmPlanner.MAX_NUDGES && next.plusMinutes(5).isBefore(ends)) {
             Scheduler.scheduleOneOff(
-                ctx, AlarmEvent.PRAYER_NUDGE, next.toInstant().toEpochMilli(),
+                ctx, AlarmEvent.PRAYER_NUDGE, AppClock.toReal(next),
                 extra = "${salah.name}|${attempt + 1}|${date.toEpochDay()}",
             )
             text = t("OK — I'll remind you at ${Fmt.time(next, is24)} ⏰", "ٹھیک ہے — ${Fmt.time(next, is24)} پر یاد دلاؤں گا ⏰")

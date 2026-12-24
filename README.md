@@ -50,11 +50,12 @@ onboarding.
 
 **Checked on the build machine (not on a phone):**
 - The release app bundle (AAB) and the test APK build. Android lint reports no issues.
-- 99 automated tests pass. They cover the prayer-time engine against published 2026 Pakistani
+- 105 automated tests pass. They cover the prayer-time engine against published 2026 Pakistani
   timetables, Ramadan dates, the alarm planner and the daily notification limit, prayer streaks and
   qaza, badges and certificates, the dua library, calculators and content. Four of them press the
   notification buttons (Yes, In jamaat, Not yet, I recited it) the way Android would and check what
-  gets logged and which reminder gets booked.
+  gets logged and which reminder gets booked. Four more check the test mode: after a jump, alarms
+  still ring at the right real moment.
 - 51 screen and share images were rendered (English and Urdu, including the widget, stories and
   certificates) and checked by eye. The store screenshots are made from them.
 
@@ -85,7 +86,25 @@ The test app shows **Google test ads** only, so you cannot click a live ad by ac
 If you later run the app from Android Studio on your laptop, uninstall this test app first. Your
 laptop signs it with a different debug key, so Android won't install over it.
 
-## 2. Phone test checklist (Vivo Y24)
+## 2. Test Ramadan today: Test mode (test app only)
+
+The test app has **More › 🧪 Test mode**. It moves the app's own clock, not the phone's, so you can
+try every Ramadan feature now. The alarms and notifications follow the moved clock too. The Play
+version has no test mode.
+
+1. **More › Test mode › 12th fast.** Today now shows a fasting day: the Iftar countdown, the fast
+   check-in and the Ramadan good deeds. The time of day stays real, so in the evening you see
+   Iftar/night mode. Use **Time on this day** to jump to Sehri time, 2 pm, 2 minutes before Iftar or
+   Taraweeh time.
+2. **Get a notification in 1 minute:** tap any line, for example **Sehri wake-up alarm**, and lock the
+   phone. It should ring in about a minute. Try **Did you pray Asr?** and answer **Not yet**
+   (it asks again 30 minutes later) or **Yes** (the prayer is ticked), and **Live Iftar countdown**.
+3. Try **21st night** (Laylatul Qadr), **Chand Raat** and **Eid day**.
+4. An orange "Test mode is on" strip shows on Today while it is on. Tap **Back to real time** when
+   you are done. What you log while testing stays in the test app; to start fresh, clear its storage
+   in *Android Settings › Apps › Ramadan Rise (test) › Storage*.
+
+## 2b. Phone test checklist (Vivo Y24)
 
 Do these in order and note anything odd, with a screenshot.
 

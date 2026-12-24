@@ -1,5 +1,6 @@
 package com.ramadanrise.app.alarm
 
+import com.ramadanrise.app.core.AppClock
 import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -11,6 +12,7 @@ import com.ramadanrise.app.core.Habit
 import com.ramadanrise.app.core.PrayerMark
 import com.ramadanrise.app.core.Salah
 import java.time.LocalDate
+import java.time.ZoneId
 import com.ramadanrise.app.data.Repo
 import com.ramadanrise.app.widget.RiseWidget
 
@@ -79,6 +81,9 @@ class SystemReceiver : BroadcastReceiver() {
 }
 
 /** Buttons on notifications: stop/snooze the alarm, log a fast, answer moon-sighting prompts. */
+/** Today on the app's clock, in the chosen city. */
+private fun appToday(): LocalDate = AppClock.today(ZoneId.of(Repo.settings.value.timeConfig().city.zone))
+
 class ActionReceiver : BroadcastReceiver() {
     companion object {
         const val AWAKE = "com.ramadanrise.AWAKE"
@@ -134,7 +139,7 @@ class ActionReceiver : BroadcastReceiver() {
             }
             PRAYED, NOT_YET -> {
                 val salah = Salah.named(intent.getStringExtra(CheckIns.EXTRA_SALAH)) ?: return
-                val date = LocalDate.ofEpochDay(intent.getLongExtra(CheckIns.EXTRA_DATE, LocalDate.now().toEpochDay()))
+                val date = LocalDate.ofEpochDay(intent.getLongExtra(CheckIns.EXTRA_DATE, appToday().toEpochDay()))
                 if (intent.action == PRAYED) {
                     val mark = PrayerMark.named(intent.getStringExtra(CheckIns.EXTRA_MARK)) ?: PrayerMark.PRAYED
                     CheckIns.onPrayed(ctx, salah, date, mark)
@@ -158,7 +163,7 @@ class ActionReceiver : BroadcastReceiver() {
             }
             HABIT -> {
                 val habit = Habit.entries.firstOrNull { it.name == intent.getStringExtra(CheckIns.EXTRA_HABIT) } ?: return
-                val date = LocalDate.ofEpochDay(intent.getLongExtra(CheckIns.EXTRA_DATE, LocalDate.now().toEpochDay()))
+                val date = LocalDate.ofEpochDay(intent.getLongExtra(CheckIns.EXTRA_DATE, appToday().toEpochDay()))
                 Repo.setHabit(date, habit, true)
                 val lang = Repo.settings.value.lang
                 CheckIns.thanks(
@@ -170,7 +175,7 @@ class ActionReceiver : BroadcastReceiver() {
             }
             DUA_RECITED -> {
                 val id = intent.getStringExtra(CheckIns.EXTRA_DUA) ?: return
-                val date = LocalDate.ofEpochDay(intent.getLongExtra(CheckIns.EXTRA_DATE, LocalDate.now().toEpochDay()))
+                val date = LocalDate.ofEpochDay(intent.getLongExtra(CheckIns.EXTRA_DATE, appToday().toEpochDay()))
                 val c = Repo.reciteDua(id, date)
                 val lang = Repo.settings.value.lang
                 CheckIns.thanks(

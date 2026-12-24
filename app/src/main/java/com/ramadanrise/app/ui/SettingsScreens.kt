@@ -1,5 +1,6 @@
 package com.ramadanrise.app.ui
 
+import com.ramadanrise.app.core.AppClock
 import android.app.Activity
 import android.content.Intent
 import android.provider.Settings
@@ -319,7 +320,7 @@ fun AlarmCheckScreen() {
                     L("Add backup alarm to Clock", "کلاک میں بیک اپ الارم لگائیں"),
                     {
                         val cfg = s.timeConfig()
-                        val today = java.time.LocalDate.now(zone)
+                        val today = AppClock.today(zone)
                         val period = RamadanCalendar.relevant(today, s)
                         val from = maxOf(today, period.start)
                         val days = (0 until period.length).map { period.start.plusDays(it.toLong()) }.filter { !it.isBefore(from) }

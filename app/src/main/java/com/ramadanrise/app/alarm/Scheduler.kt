@@ -1,5 +1,6 @@
 package com.ramadanrise.app.alarm
 
+import com.ramadanrise.app.core.AppClock
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -9,6 +10,7 @@ import com.ramadanrise.app.MainActivity
 import com.ramadanrise.app.core.AlarmEvent
 import com.ramadanrise.app.core.AlarmPlanner
 import com.ramadanrise.app.data.Repo
+import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
@@ -33,20 +35,22 @@ object Scheduler {
         Repo.init(ctx)
         val s = Repo.settings.value
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
-        val plan = if (s.onboardingDone) AlarmPlanner.plan(ZonedDateTime.now().plusSeconds(5), s, Repo.planState) else emptyList()
+        val zone = ZoneId.of(s.timeConfig().city.zone)
+        val plan = if (s.onboardingDone) AlarmPlanner.plan(AppClock.now(zone).plusSeconds(5), s, Repo.planState) else emptyList()
         val byEvent = plan.associateBy { it.event }
         for (e in AlarmEvent.entries.filter { it.planned }) {
             val p = byEvent[e]
             if (p == null) {
                 cancel(ctx, am, e)
             } else {
-                set(ctx, am, e, p.at.toInstant().toEpochMilli(), p.hijriYear, p.day, p.extra)
+                // Planned on the app's clock, rung on the real one.
+                set(ctx, am, e, AppClock.toReal(p.at), p.hijriYear, p.day, p.extra)
             }
         }
         Repo.putLong(KEY_NEXT_SEHRI, byEvent[AlarmEvent.SEHRI_WAKE]?.at?.toInstant()?.toEpochMilli() ?: 0L)
     }
 
-    /** Epoch millis of the next Sehri wake-up alarm, or 0 when none is set. */
+    /** Epoch millis of the next Sehri wake-up alarm on the app's clock, or 0 when none is set. */
     fun nextSehriAlarm(): Long = Repo.getLong(KEY_NEXT_SEHRI)
 
     /** One-off alarms the user starts: snooze, "not yet", "later" and the reliability test. */

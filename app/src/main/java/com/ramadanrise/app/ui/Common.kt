@@ -1,5 +1,6 @@
 package com.ramadanrise.app.ui
 
+import com.ramadanrise.app.core.AppClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -73,7 +74,7 @@ val LocalLang = staticCompositionLocalOf { Lang.EN }
 val LocalIs24 = staticCompositionLocalOf { false }
 
 /** Epoch seconds, ticking once a second. Read `.value` only where the UI must tick. */
-val LocalClock = staticCompositionLocalOf<State<Long>> { mutableLongStateOf(System.currentTimeMillis() / 1000) }
+val LocalClock = staticCompositionLocalOf<State<Long>> { mutableLongStateOf(AppClock.millis() / 1000) }
 
 /** Picks the English or Urdu text for the current language. Short name on purpose: it is used everywhere. */
 @Suppress("ComposableNaming")
@@ -86,10 +87,10 @@ fun L(en: String, ur: String): String = if (LocalLang.current == Lang.UR) ur els
 fun Tx.str(): String = get(LocalLang.current)
 
 @Composable
-fun rememberClock(): State<Long> = produceState(System.currentTimeMillis() / 1000) {
+fun rememberClock(): State<Long> = produceState(AppClock.millis() / 1000) {
     while (true) {
-        delay(1000 - System.currentTimeMillis() % 1000 + 5)
-        value = System.currentTimeMillis() / 1000
+        delay(1000 - AppClock.millis() % 1000 + 5)
+        value = AppClock.millis() / 1000
     }
 }
 

@@ -375,6 +375,21 @@ class ScreenshotTest {
         render("29_qaza", at(2026, 12, 21, 20), pages = listOf(Route(Page.QAZA)))
     }
 
+    @Test
+    @Config(qualifiers = "w393dp-h2000dp-xhdpi")
+    fun testMode() {
+        setup()
+        Repo.setTestOffset(3_600)
+        render("39_test_mode", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TEST_MODE)))
+    }
+
+    @Test
+    fun todayTestBanner() {
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
+        Repo.setTestOffset(3_600)
+        render("40_today_test_banner", at(2027, 2, 20, 14, 10))
+    }
+
     // ----------------------------------------------------------------- widget
 
     @Test

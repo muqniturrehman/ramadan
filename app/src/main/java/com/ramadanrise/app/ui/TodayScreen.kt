@@ -1,5 +1,6 @@
 package com.ramadanrise.app.ui
 
+import com.ramadanrise.app.BuildConfig
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -132,6 +133,7 @@ fun TodayScreen() {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            if (BuildConfig.DEBUG) item { TestModeBanner() }
             item { if (phase.kind == PhaseKind.BEFORE_RAMADAN) NextPrayerHero(s, period, phase) else Hero(phase, s, log) }
             if (ramadanNow || phase.kind == PhaseKind.CHAND_RAAT || s.alarms.everyDay ||
                 (phase.kind == PhaseKind.BEFORE_RAMADAN && period.daysUntilStart(today) <= 3)

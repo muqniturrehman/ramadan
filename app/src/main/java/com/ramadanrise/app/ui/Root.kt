@@ -61,7 +61,7 @@ enum class Tab { TODAY, PRAYERS, DUAS, JOURNEY, MORE }
 
 enum class Page {
     DUAS, TASBEEH, QIBLA, ZAKAT, FITRANA, ALARMS, SETTINGS, CITY, GOALS, PRIVACY,
-    DUA, TIMETABLE, NOTIFICATIONS, CERTIFICATES, SHARE, QAZA,
+    DUA, TIMETABLE, NOTIFICATIONS, CERTIFICATES, SHARE, QAZA, TEST_MODE,
 }
 
 /** A page plus its argument (the dua id, what to share...). */
@@ -172,6 +172,7 @@ fun RiseRoot(
                     Page.CERTIFICATES -> CertificatesScreen()
                     Page.SHARE -> SharePreviewScreen(route.arg)
                     Page.QAZA -> QazaScreen()
+                    Page.TEST_MODE -> TestModeScreen()
                 }
             } else {
                 Scaffold(

@@ -1,5 +1,6 @@
 package com.ramadanrise.app.ui
 
+import com.ramadanrise.app.core.AppClock
 import android.content.Context
 import android.graphics.Bitmap
 import android.widget.Toast
@@ -93,6 +94,7 @@ fun MoreScreen() {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (BuildConfig.DEBUG) item { TestModeEntry() }
             item { SectionLabel(L("Tools", "ٹولز")) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -427,7 +429,7 @@ private class ShareImage(val bitmap: Bitmap, val name: String, val message: Tx)
 private fun buildShare(ctx: Context, arg: String, s: AppSettings): ShareImage? {
     val lang = s.lang
     val zone = ZoneId.of(s.timeConfig().city.zone)
-    val today = LocalDate.now(zone)
+    val today = AppClock.today(zone)
     val period = RamadanCalendar.relevant(today, s)
     val log = Repo.log(period.hijriYear)
     val book = Repo.book.value

@@ -3,6 +3,8 @@ package com.ramadanrise.app.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.ramadanrise.app.BuildConfig
+import com.ramadanrise.app.core.AppClock
 import com.ramadanrise.app.core.AlarmPrefs
 import com.ramadanrise.app.core.BadgeStats
 import com.ramadanrise.app.core.BadgeUnlock
@@ -50,6 +52,7 @@ object Repo {
     private val _logs = MutableStateFlow<Map<Int, RamadanLog>>(emptyMap())
 
     private val _flags = MutableStateFlow<Set<String>>(emptySet())
+    private val _testOffset = MutableStateFlow(0L)
     private val _book = MutableStateFlow(DayBook())
     private val _qaza = MutableStateFlow(Qaza())
     private val _duaCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
@@ -69,6 +72,9 @@ object Repo {
     /** One-off flags (checklist items done, prompts answered). Observable so cards update at once. */
     val flags: StateFlow<Set<String>> get() = _flags
 
+    /** Seconds the test clock is moved by (0 = real time). Test build only. */
+    val testOffset: StateFlow<Long> get() = _testOffset
+
     /** Called after every change. The argument is true when settings (not just logs) changed. */
     var onChange: ((settingsChanged: Boolean) -> Unit)? = null
 
@@ -79,6 +85,8 @@ object Repo {
     @androidx.annotation.VisibleForTesting
     fun resetForTests() {
         ready = false
+        AppClock.offsetSeconds = 0
+        _testOffset.value = 0
     }
 
     @Synchronized
@@ -104,6 +112,9 @@ object Repo {
         }.toMap()
         _favDuas.value = prefs.getStringSet("favDuas", emptySet())?.toSet() ?: emptySet()
         if (!prefs.contains(KEY_INSTALL_DAY)) prefs.edit { putLong(KEY_INSTALL_DAY, LocalDate.now().toEpochDay()) }
+        // Test mode only exists in the test build; the Play build always runs on the real clock.
+        AppClock.offsetSeconds = if (BuildConfig.DEBUG) prefs.getLong(KEY_TEST_OFFSET, 0L) else 0L
+        _testOffset.value = AppClock.offsetSeconds
         ready = true
     }
 
@@ -410,11 +421,23 @@ object Repo {
         putLong("nDay", epochDay)
     }
 
+    // ----------------------------------------------------------------- test mode
+
+    /** Moves the app's clock (test build only) and re-books every alarm on the new clock. */
+    fun setTestOffset(seconds: Long) {
+        if (!BuildConfig.DEBUG) return
+        AppClock.offsetSeconds = seconds
+        prefs.edit { if (seconds == 0L) remove(KEY_TEST_OFFSET) else putLong(KEY_TEST_OFFSET, seconds) }
+        _testOffset.value = seconds
+        onChange?.invoke(false)
+    }
+
     // ---------------------------------------------------------------------- misc
 
     private const val BOOK_PREFIX = "pb_"
 
     private const val KEY_INSTALL_DAY = "installDay"
+    private const val KEY_TEST_OFFSET = "testClockOffset"
 
     val installDay: Long get() = prefs.getLong(KEY_INSTALL_DAY, LocalDate.now().toEpochDay())
 

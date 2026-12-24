@@ -1,5 +1,6 @@
 package com.ramadanrise.app.widget
 
+import com.ramadanrise.app.core.AppClock
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -53,7 +54,7 @@ class RiseWidget : AppWidgetProvider() {
             fun t(en: String, ur: String) = if (lang == Lang.UR) ur else en
             val is24 = DateFormat.is24HourFormat(ctx)
             val zone = ZoneId.of(s.timeConfig().city.zone)
-            val now = nowOverride?.withZoneSameInstant(zone) ?: ZonedDateTime.now(zone)
+            val now = nowOverride?.withZoneSameInstant(zone) ?: AppClock.now(zone)
             val phase = PhaseEngine.phase(now, s)
             val period = phase.period
             val log = Repo.log(period.hijriYear)
