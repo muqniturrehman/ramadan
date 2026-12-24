@@ -116,6 +116,8 @@ data class AppSettings(
     val goals: Goals = Goals(),
     /** Printed on certificates. */
     val displayName: String = "",
+    /** A soft chime and a light buzz at the big moments (a kept fast, all five prayers, Iftar). */
+    val moments: Boolean = true,
 ) {
     fun city(): City {
         if (cityId == Cities.GPS_ID && customLat != null && customLng != null) {

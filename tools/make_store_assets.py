@@ -10,6 +10,7 @@ Needs Pillow with Raqm (for Urdu text). Writes everything into store/.
 """
 import glob
 import os
+import random
 import shutil
 import sys
 
@@ -20,13 +21,14 @@ SHOTS = os.path.join(ROOT, "app", "build", "screenshots")
 BUILT = os.path.join(ROOT, "app", "build", "store")
 OUT = os.path.join(ROOT, "store")
 
-# The app's Sandstone palette (app/src/main/java/com/ramadanrise/app/ui/Theme.kt).
-NIGHT = (51, 22, 16)
-DEEP = (38, 16, 11)
-PANEL = (74, 33, 22)
-GOLD = (224, 177, 90)
-WHITE = (239, 230, 214)
-DIM = (205, 180, 160)
+# The app's Sandstone palette in the Noor design (app/src/main/java/com/ramadanrise/app/ui/Theme.kt).
+NIGHT = (31, 13, 9)
+DEEP = (23, 9, 6)
+PANEL = (46, 22, 16)
+GOLD = (246, 180, 75)
+WHITE = (248, 236, 221)
+DIM = (207, 182, 163)
+SKY = (11, 26, 72)
 FONTS = os.path.join(ROOT, "app", "src", "main", "res", "font")
 
 
@@ -37,16 +39,29 @@ def font(names, size):
     sys.exit("Font not found: %s" % names)
 
 
-# The fonts bundled with the app (all SIL Open Font License). Sandstone uses one family, Alegreya Sans.
-TITLE = [os.path.join(FONTS, "alegreya_sans_bold.ttf")]
-BODY = [os.path.join(FONTS, "alegreya_sans_medium.ttf")]
+# The fonts bundled with the app (all SIL Open Font License). The Noor design uses Readex Pro.
+TITLE = [os.path.join(FONTS, "readex_pro_semibold.ttf")]
+BODY = [os.path.join(FONTS, "readex_pro_regular.ttf")]
 URDU = [os.path.join(FONTS, "gulzar_regular.ttf")]
 
 
 def page(w, h, inset=30):
-    """Plain Sandstone with one faint rule inset from the edge, like the app's calm screens."""
+    """The app's night: a starry sky fading into warm lamplight brown, like the Today screen."""
     img = Image.new("RGBA", (w, h), NIGHT + (255,))
-    ImageDraw.Draw(img).rectangle((inset, inset, w - inset, h - inset), outline=WHITE + (46,), width=2)
+    d = ImageDraw.Draw(img)
+    fade = int(h * .55)
+    for y in range(fade):
+        t = (y / fade) ** 1.3
+        c = tuple(int(SKY[i] + (NIGHT[i] - SKY[i]) * t) for i in range(3))
+        d.line((0, y, w, y), fill=c + (255,))
+    rnd = random.Random(27)
+    for _ in range(int(w * h / 26000)):
+        x, y = rnd.uniform(0, w), rnd.uniform(0, fade * .8)
+        r = rnd.choice((1.2, 1.6, 2.2))
+        d.ellipse((x - r, y - r, x + r, y + r), fill=WHITE + (rnd.randint(90, 220),))
+    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse((w * .1, h * .45, w * .9, h * 1.05), fill=GOLD + (40,))
+    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(int(w * .12))))
     return img
 
 
@@ -142,28 +157,29 @@ def main():
     feature_graphic(os.path.join(OUT, "feature-graphic-1024x500.png"))
 
     en = [
-        ("04_today_fasting_phone.png", "Rise for every fast", "Iftar countdown, today's fast and the next prayer on one calm screen"),
+        ("04_today_fasting_phone.png", "Rise for every fast", "A living sky counts down to Iftar, with today's prayers as lanterns"),
+        ("65_celebration_fast.png", "Light a lantern for every fast", "Each fast you keep lights up your month"),
         ("09c_prayers_phone.png", "Did you pray? Just tap Yes", "Log all five prayers, even straight from the notification"),
+        ("51_journey_phone.png", "Your Ramadan journey", "30 lanterns, daily good deeds, badges and certificates"),
         ("18b_dua_detail.png", "Duas with their virtue and source", "References from the Quran, Bukhari and Muslim"),
-        ("51_journey_phone.png", "Your Ramadan journey", "30 fasts, daily good deeds, badges and certificates"),
     ]
     for i, (shot, title, sub) in enumerate(en, 1):
         screenshot(os.path.join(OUT, "screenshots", "en", "%02d.png" % i), shot, title, sub)
-    screenshot(os.path.join(OUT, "screenshots", "en", "05.png"), "30_story_today.png",
+    screenshot(os.path.join(OUT, "screenshots", "en", "06.png"), "30_story_today.png",
                "Share your day as a story", "Instagram, WhatsApp, or save it to your gallery", card=True)
     more = [
-        ("27_notifications.png", "Helpful, never overwhelming", "10, 15 or 20 reminders a day. You choose."),
         ("16_alarm_check.png", "A Sehri alarm that really wakes you", "Rings like an alarm clock. Test it before Ramadan."),
         ("07_today_urdu.png", "English and Urdu", "Switch language any time, right to left done right"),
     ]
-    for i, (shot, title, sub) in enumerate(more, 6):
+    for i, (shot, title, sub) in enumerate(more, 7):
         screenshot(os.path.join(OUT, "screenshots", "en", "%02d.png" % i), shot, title, sub)
 
     ur = [
         ("07_today_urdu.png", "ہر روزے کے لیے اٹھیں", "افطار کا لائیو کاؤنٹ ڈاؤن اور سحری کا الارم"),
+        ("64b_iftar_moment_urdu.png", "افطار کا وقت، دعا کے ساتھ", "افطار کی دعا، اور ایک ٹیپ میں روزہ درج"),
         ("09b_prayers_urdu.png", "نماز پڑھی؟ بس ”جی“ دبائیں", "پانچوں نمازیں درج کریں، نوٹیفکیشن سے ہی"),
+        ("10b_journey_urdu.png", "ہر روزے پر ایک قندیل روشن", "تیس روزے، روز کے نیک اعمال، بیج اور اسناد"),
         ("18c_dua_detail_urdu.png", "فضیلت اور حوالے کے ساتھ دعائیں", "قرآن، بخاری اور مسلم کے مستند حوالے"),
-        ("10b_journey_urdu.png", "آپ کا رمضان کا سفر", "تیس روزے، روز کے نیک اعمال، بیج اور اسناد"),
         ("16b_alarm_check_urdu.png", "سحری کا الارم جو واقعی جگائے", "الارم کلاک کی طرح بجتا ہے، رمضان سے پہلے آزما لیں"),
     ]
     for i, (shot, title, sub) in enumerate(ur, 1):

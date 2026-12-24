@@ -56,7 +56,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.graphics.graphicsLayer
+import com.ramadanrise.app.core.FastMark
+import com.ramadanrise.app.core.Fmt
+import com.ramadanrise.app.core.PhaseKind
+import com.ramadanrise.app.core.RamadanLog
+import com.ramadanrise.app.core.TimesEngine
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ramadanrise.app.ads.Ads
 import com.ramadanrise.app.core.Lang
@@ -212,14 +219,18 @@ fun RiseRoot(
                     }
                 }
             }
-            celebration?.let { c -> CelebrationDialog(c) { celebration = null } }
+            if (route == null && tab == Tab.TODAY) IftarGate()
+            celebration?.let { c -> CelebrationMoment(c) { celebration = null } }
         }
     }
     }
     }
 }
 
-/** The tab bar: four tabs, each an icon over its label. The open tab is in the tap colour, the rest muted. */
+/**
+ * The tab bar: four tabs, each an icon over its label. The open tab's icon sits in a filled pill in the tap colour;
+ * the others are muted.
+ */
 @Composable
 private fun RiseNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
     val items = listOf(
@@ -228,33 +239,47 @@ private fun RiseNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
         Triple(Tab.JOURNEY, RiseIcons.TabJourney, L("Journey", "سفر")),
         Triple(Tab.MORE, RiseIcons.TabMore, L("More", "مزید")),
     )
+    val urdu = LocalLang.current == Lang.UR
+    val reduced = rememberReducedMotion()
     Column(Modifier.fillMaxWidth().background(RiseColors.Nav)) {
         Hairline()
         Row(
             Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 12.dp)
+                .height(76.dp)
                 .selectableGroup(),
         ) {
             items.forEach { (t, icon, label) ->
                 val on = selected == t
                 val tint = if (on) RiseColors.Tap else RiseColors.Dim
+                val k by animateFloatAsState(if (on) 1f else 0f, if (reduced) snap() else spring(dampingRatio = .6f, stiffness = Spring.StiffnessMediumLow), label = "tab")
                 Column(
                     Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .selectable(selected = on, onClick = { onSelect(t) }, role = Role.Tab)
-                        .padding(top = 8.dp, bottom = 4.dp),
+                        .fillMaxHeight()
+                        .selectable(selected = on, onClick = { onSelect(t) }, role = Role.Tab, interactionSource = remember { MutableInteractionSource() }, indication = null)
+                        .padding(top = 9.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
+                    Box(Modifier.size(width = 60.dp, height = 32.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .graphicsLayer { scaleX = .55f + .45f * k; alpha = k }
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(RiseColors.Tap.copy(alpha = .16f)),
+                        )
+                        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                    }
                     Spacer(Modifier.height(3.dp))
                     Text(
                         label,
                         color = tint,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = if (on) textFontsFor(LocalLang.current).semi else FontWeight.Normal,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = if (urdu) 13.sp else 12.sp,
+                            fontWeight = if (urdu) FontWeight.Normal else if (on) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
                         maxLines = 1,
                     )
                 }
@@ -263,42 +288,34 @@ private fun RiseNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
     }
 }
 
-/** A plain dialog: what happened, any badge it unlocked, one button and, for a badge, a Share link. */
+/**
+ * Iftar time: in the hour after Iftar, while the day's fast isn't marked, Today turns to sunset with the dua for
+ * breaking the fast. Any answer, or closing it, means it doesn't come back that day.
+ */
 @Composable
-fun CelebrationDialog(c: Celebration, onDismiss: () -> Unit) {
+private fun IftarGate() {
+    val s by Repo.settings.collectAsStateWithLifecycle()
+    val logs by Repo.logs.collectAsStateWithLifecycle()
+    val flags by Repo.flags.collectAsStateWithLifecycle()
+    val clock = LocalClock.current
     val nav = LocalNav.current
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(RiseColors.Sheet)
-                .padding(24.dp),
-        ) {
-            TitleText(c.title.str())
-            Spacer(Modifier.height(6.dp))
-            MutedText(c.message.str())
-            if (c.streak > 1) {
-                Spacer(Modifier.height(10.dp))
-                BodyText(L("${c.streak}-day streak", "${c.streak} دن کا سلسلہ"))
-            }
-            c.badges.forEach { u ->
-                Spacer(Modifier.height(14.dp))
-                Hairline()
-                Spacer(Modifier.height(12.dp))
-                BodyText(L("New badge: ", "نیا بیج: ") + u.badge.title.str() + " · " + u.tier.label.str())
-                MutedText(u.badge.measure.str())
-            }
-            Spacer(Modifier.height(22.dp))
-            RiseButton(L("Keep rising", "آگے بڑھیں"), onDismiss)
-            c.badges.lastOrNull()?.let { u ->
-                Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
-                    Link(L("Share this badge", "یہ بیج شیئر کریں"), {
-                        onDismiss()
-                        nav.open(Page.SHARE, "badge:${u.badge.id}:${u.tier.ordinal}")
-                    })
-                }
-            }
-        }
-    }
+    val is24 = LocalIs24.current
+    val phase = rememberPhase(s)
+    if (phase.kind != PhaseKind.NIGHT && phase.kind != PhaseKind.CHAND_RAAT) return
+    val day = checkDays(phase).fast ?: return
+    val period = phase.period
+    val year = period.hijriYear
+    val log = logs[year] ?: RamadanLog(year)
+    val key = "iftarSeen_${year}_$day"
+    var sheet by remember(key) { mutableStateOf(false) }
+    val iftar = remember(day, s) { TimesEngine.dayTimes(s.timeConfig(), period.dateOf(day)).iftar }
+    val since = clock.value - iftar.toEpochSecond()
+    if (since !in 0..3600 || log.fast(day) != FastMark.NONE || key in flags) return
+    IftarMoment(
+        day, iftarLine(day, Fmt.time(iftar, is24), s.city().name.str()),
+        onKept = { Repo.setFlag(key); nav.celebrate(Repo.markFast(year, day, FastMark.FASTED)) },
+        onNotToday = { sheet = true },
+        onClose = { Repo.setFlag(key) },
+    )
+    if (sheet) FastSheet(period, day, FastMark.NONE, isToday = true) { sheet = false; Repo.setFlag(key) }
 }

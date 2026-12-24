@@ -57,6 +57,7 @@ import com.ramadanrise.app.core.Fiqh
 import com.ramadanrise.app.core.Lang
 import com.ramadanrise.app.core.Tx
 import com.ramadanrise.app.data.Celebration
+import com.ramadanrise.app.data.MomentKind
 import com.ramadanrise.app.data.Repo
 
 private const val STEPS = 5
@@ -79,6 +80,7 @@ fun OnboardingScreen() {
                     "Your Sehri alarm, Iftar reminder and daily reminder are set. Rise for Sehri, rise in Iman.",
                     "آپ کا سحری الارم، افطار کی یاد دہانی اور روزانہ کی یاد دہانی تیار ہیں۔ سحری کے لیے اٹھیں، ایمان میں بلند ہوں۔",
                 ),
+                kind = MomentKind.WELCOME,
             ),
         )
     }
@@ -188,8 +190,7 @@ fun CityList(modifier: Modifier = Modifier, onPicked: () -> Unit) {
         if (granted) locate() else failed = true
     }
 
-    Column(modifier.padding(horizontal = Margin)) {
-        Hairline()
+    RowCard(modifier.padding(horizontal = Margin)) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -314,8 +315,7 @@ fun RemindersEditor(modifier: Modifier = Modifier) {
     fun set(f: (com.ramadanrise.app.core.AlarmPrefs) -> com.ramadanrise.app.core.AlarmPrefs) = Repo.updateSettings { it.copy(alarms = f(it.alarms)) }
     val minWord = L("min", "منٹ")
     val noLimit = L("No limit", "کوئی حد نہیں")
-    Column(modifier.fillMaxWidth()) {
-        Hairline()
+    RowCard(modifier.fillMaxWidth()) {
         ToggleRow(L("Sehri wake-up alarm", "سحری کا الارم"), L("Rings like an alarm clock", "الارم کلاک کی طرح بجے گا"), a.sehriWake, { v -> set { it.copy(sehriWake = v) } })
         if (a.sehriWake) {
             ValueStepper(L("Wake me before Sehri ends", "سحری ختم ہونے سے پہلے جگائیں"), listOf(30, 45, 60, 90), a.sehriWakeMinutes, { v -> set { it.copy(sehriWakeMinutes = v) } }, display = { "$it $minWord" })

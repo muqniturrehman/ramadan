@@ -96,9 +96,9 @@ object RiseIcons {
     val Text: ImageVector by lazy { line("Text", "M5 6.5V5H19V6.5M12 5V19M9.5 19H14.5") }
 
     // The four tabs, as in the approved sketch: one stroke weight, drawn on the same 24 grid.
-    val TabToday: ImageVector by lazy { line("TabToday", "M20.5 14.6A8.5 8.5 0 1 1 9.4 3.5A7 7 0 0 0 20.5 14.6Z", 1.7f) }
-    val TabPrayers: ImageVector by lazy { line("TabPrayers", "M3.5 20.5H20.5M5.5 20.5V14.5A6.5 6.5 0 0 1 18.5 14.5V20.5M12 8V4.5M10.6 5.6H13.4M10 20.5V17A2 2 0 0 1 14 17V20.5", 1.7f) }
-    val TabJourney: ImageVector by lazy { line("TabJourney", "M9.5 3.5H14.5M12 3.5V5.5M8 7.5H16L14.6 17.5H9.4ZM12 17.5V20.5M9.5 20.5H14.5M12 10.5V13.5", 1.7f) }
+    val TabToday: ImageVector by lazy { line("TabToday", "M14.5 3.2a8.8 8.8 0 1 0 6.3 14.1A7.2 7.2 0 0 1 14.5 3.2zM18.4 4.2l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z", 1.9f) }
+    val TabPrayers: ImageVector by lazy { line("TabPrayers", "M3.5 20.5h17M5.5 20.5v-7.5a6.5 6.5 0 0 1 13 0v7.5M12 3.2v3.3M9.8 20.5v-4a2.2 2.2 0 0 1 4.4 0v4", 1.9f) }
+    val TabJourney: ImageVector by lazy { line("TabJourney", "M12 2.5v2M9 7.2 10 4.5h4l1 2.7M7.8 7.2h8.4l-.8 10H8.6zM10.4 10.2h3.2v4.4h-3.2zM9.5 17.2h5l-1.2 3h-2.6z", 1.9f) }
     val TabMore: ImageVector by lazy { line("TabMore", "M5.8 4H8.7A1.8 1.8 0 0 1 10.5 5.8V8.7A1.8 1.8 0 0 1 8.7 10.5H5.8A1.8 1.8 0 0 1 4 8.7V5.8A1.8 1.8 0 0 1 5.8 4ZM15.3 4H18.2A1.8 1.8 0 0 1 20 5.8V8.7A1.8 1.8 0 0 1 18.2 10.5H15.3A1.8 1.8 0 0 1 13.5 8.7V5.8A1.8 1.8 0 0 1 15.3 4ZM5.8 13.5H8.7A1.8 1.8 0 0 1 10.5 15.3V18.2A1.8 1.8 0 0 1 8.7 20H5.8A1.8 1.8 0 0 1 4 18.2V15.3A1.8 1.8 0 0 1 5.8 13.5ZM15.3 13.5H18.2A1.8 1.8 0 0 1 20 15.3V18.2A1.8 1.8 0 0 1 18.2 20H15.3A1.8 1.8 0 0 1 13.5 18.2V15.3A1.8 1.8 0 0 1 15.3 13.5Z", 1.7f) }
 
     /** The saved state of [Heart]. */
@@ -113,6 +113,27 @@ object RiseIcons {
             )
         }.build()
     }
+
+    /** A filled flame, for streaks. */
+    val FlameFilled: ImageVector by lazy {
+        ImageVector.Builder("FlameFilled", 24.dp, 24.dp, 24f, 24f).apply {
+            addPath(
+                pathData = PathParser().parsePathString("M12 2.5c.8 3.2 4.8 5.2 4.8 10a4.8 4.8 0 0 1-9.6 0c0-2.5 1.3-3.8 2.4-4.8.1 2 .9 3.2 2.2 3.4-.6-3.6-.7-5.8.2-8.6z").toNodes(),
+                fill = SolidColor(Color.Black),
+            )
+        }.build()
+    }
+
+    val Scale: ImageVector by lazy { line("Scale", "M12 4v16M7 20h10M4.5 7.5h15M7 7.5 4.2 13a2.8 2.8 0 0 0 5.6 0zM17 7.5 14.2 13a2.8 2.8 0 0 0 5.6 0z", 1.8f) }
+    val Ribbon: ImageVector by lazy { line("Ribbon", "M12 3.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11zM8.8 13.5 7.5 21l4.5-2.6 4.5 2.6-1.3-7.5", 1.8f) }
+    val Palette: ImageVector by lazy { line("Palette", "M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.9-.9 1.9-1.8 0-1.4-1.2-1.6-1.2-2.9 0-1 .8-1.8 1.8-1.8h2.1a3.9 3.9 0 0 0 3.9-3.9c0-3.6-3.8-6.6-8.5-6.6zM7.8 9.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4zM10.5 6.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4zM15 6.6a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4z", 1.8f) }
+    val Clock: ImageVector by lazy { line("Clock", "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2", 2.1f) }
+    val Leaf: ImageVector by lazy { line("Leaf", "M5 19c0-8.3 5.7-14 14-14 0 8.3-5.7 14-14 14zM5 19l7.5-7.5", 2.1f) }
+    val Tick: ImageVector by lazy { line("Tick", "M5 12.5l4.2 4.2L19 7", 2.3f) }
+    val Cross: ImageVector by lazy { line("Cross", "M7 7l10 10M17 7 7 17", 2.3f) }
+    val Together: ImageVector by lazy { line("Together", "M8.5 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM3 19.5a5.5 5.5 0 0 1 11 0M15.5 5.2a3 3 0 0 1 0 5.6M16.8 14.2a5.5 5.5 0 0 1 4.2 5.3", 2.1f) }
+    val MoonThin: ImageVector by lazy { line("MoonThin", "M15 4a8 8 0 1 0 5 13.5A6.5 6.5 0 0 1 15 4z", 1.8f) }
+    val Chevron: ImageVector by lazy { line("Chevron", "M9.5 6l6 6-6 6", 2.2f, mirror = true) }
 
     /** Looks an icon up by its name; unknown names get the star. */
     fun named(name: String): ImageVector = when (name) {

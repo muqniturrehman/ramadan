@@ -14,26 +14,37 @@ is no sign-up, and everything you log stays on the phone, unless you choose to j
   "Ramadan Rise (test)", so it installs next to the store version.
 - Kotlin and Jetpack Compose (Material 3). Times come from the Adhan library. Ads use Google
   AdMob with Google's consent form (UMP).
-- Design: calm and plain, so it is always clear what can be tapped.
-  - **One button style.** Every button is a solid block in the look's tap colour, 54dp tall, full
-    width. Each screen has at most one main button, always docked in the same place above the tab bar
-    (on Today: "Mark today's fast").
-  - **One link style.** Everything else you can tap is text in the tap colour, usually with a chevron
-    (›); whole rows that open something end in one. Text in any other colour is information only.
-  - Questions with a few answers (today's fast, a prayer, the moon) open a sheet of equal buttons.
-  - Ornament is faint, sits only behind the countdown, and is never tappable. No gradients, glows,
-    heavy shadows, animated ornaments or emoji. Three text sizes, one font family and two accent
-    colours (tap and progress) per look.
+- Design ("Noor", light): every fast, prayer and good deed lights a lantern, and the sky on Today
+  follows the real time of day. Clear first: what you can tap always looks tappable.
+  - **A living sky.** Today's countdown sits on a sky that changes from Sehri night to dawn, day,
+    sunset and evening, with stars and the real moon phase at night, the sun moving along its arc
+    while you fast, and a mosque skyline. In the Mushaf and Kashi looks the sky shows through a
+    framed window.
+  - **Lanterns.** Today's five prayers are lanterns that light up when marked (with a small check for
+    jamaat). Journey hangs the 30 days of Ramadan on three strings of lanterns: lit for a fast, silver
+    when excused, pulsing for today. Tap a lantern to mark or change it.
+  - **One main button per tab**, gold and raised, docked above the tab bar: "Mark Asr" when a prayer
+    is due, otherwise "Share today" (Today), "Share today's prayers" (Prayers) or "Share my progress"
+    (Journey). Smaller actions are rounded pills; links are text in the tap colour with a chevron (›).
+  - Questions with a few answers (today's fast, a prayer, the moon) open a sheet of large tiles, two
+    to a row.
+  - **Big moments.** A kept fast, all five prayers in a day and a new badge each get a full-screen
+    moment with a lantern or medal, sparks, the streak and a share link; an excused or missed day
+    gets a gentle one. In the hour after Iftar, opening the app shows a sunset screen with the dua for
+    breaking the fast and one button, "I kept my fast". A soft chime and a light vibration go with
+    them (switch off in More › Notifications and alarms › In the app). The chime stays quiet when the
+    phone is on silent or vibrate, and the animations stop when the phone's "Remove animations"
+    setting is on.
 - Three looks, chosen at onboarding or in More › Look:
-  - **Sandstone** (default), after the red sandstone of the Badshahi Mosque at night: a faint pointed
-    arch. Alegreya Sans.
-  - **Mushaf**, after an illuminated Quran page: cream paper, lapis and gold, a faint ruled frame.
-    Markazi Text.
-  - **Kashi**, after Lahore's blue tile work (kashi-kari): white glaze, cobalt and turquoise, faint
-    star bands. Readex Pro.
+  - **Sandstone** (default, dark): warm lamplight brown under a night-blue sky. Readex Pro.
+  - **Mushaf**, after an illuminated Quran page: cream paper, lapis and gold; the sky in a gold-ruled
+    frame with star corners. Markazi Text headings.
+  - **Kashi**, after Lahore's blue tile work (kashi-kari): white glaze, cobalt and turquoise; the sky
+    in a frame of checker tiles. Reem Kufi headings.
 
   Arabic always uses Amiri and Urdu the Nastaliq font Gulzar. Share images, stories, certificates and
-  the widget follow the chosen look (they keep their richer ornament); the app icon stays Sandstone.
+  the widget follow the chosen look's colours (in their own, earlier style); the app icon stays
+  Sandstone.
 
 ---
 
@@ -43,16 +54,16 @@ Four tabs: **Today · Prayers · Journey · More**. Everything else is one tap a
 
 | Area | What it does |
 |---|---|
-| **Today** | Only three things: the Sehri/Iftar countdown (outside Ramadan, the next prayer's), today's fast with one button, **Mark today's fast** (I fasted / Excused / I missed it), and the next prayer. Below them, **today's ayah, hadith or reminder** with links to the **dua of the day** and to share it. On odd nights 21–29 a Laylatul Qadr line and its dua. Chand Raat, Eid and "Ramadan is coming" (with a Get ready page) each have a short block. |
-| **Prayers** | Today's five prayers with their times; the one that is due has a Mark link, and the main button marks it (Prayed, In jamaat, Late, Missed, Excused). A week of full days. Then **Qaza prayers** (logged misses plus your own estimate, "I made one up"), **Earlier days** (any past day, with best streak, perfect days, Fajr count and jamaat share), the 30-day **timetable** and the **Qibla** direction. |
-| **Journey** | The 30 fasts as a chain of marks (fasted, excused, missed, today), today's good deeds as tick boxes (Quran, Taraweeh, charity, dhikr, morning and evening adhkar, the daily challenge), your groups, then badges, certificates, Ramadan goals and fasts to make up. Main button: **Share my progress**. |
+| **Today** | The living sky with the Sehri/Iftar countdown (outside Ramadan, the next prayer's), today's fast with **Mark fast** (I fasted / Excused / I missed it), and today's five prayers as lanterns (tap one to mark it). Below them, **today's ayah, hadith or reminder** and the **dua of the day** in tabs, with Share. On odd nights 21–29 a Laylatul Qadr card with its dua. Chand Raat, Eid and "Ramadan is coming" (with a Get ready page) each have a short card. In the hour after Iftar, the Iftar screen asks whether you kept your fast. |
+| **Prayers** | A dusk header with a ring of today's prayers and the one that is due. Today's five prayers with their times and status; tap one to mark it (Prayed, In jamaat, Late, Missed, Excused), and the main button marks the one that is due. **This week** as dots, with perfect days, best streak and Fajr on time, and **Earlier days** (any past day). Tiles for the **Qibla**, **Tasbeeh**, the 30-day **timetable** and **Qaza prayers** (logged misses plus your own estimate, "I made one up"). |
+| **Journey** | The 30 days as lanterns on three strings under a night sky (tap a day to mark or change it), then **days of light** (fasts plus excused days) and the streak. Today's good deeds as tiles that turn green (Quran, Taraweeh, charity, dhikr, morning and evening adhkar, and the daily challenge). Four badges with "See all 15", your groups, the Ramadan certificate's progress, then Edit a day, Ramadan goals and fasts to make up. Main button: **Share my progress**. |
 | **Duas** (in More) | 39 duas in categories (Ramadan, after salah, morning and evening, Quran duas, daily life, forgiveness, Friday). Each has the Arabic, transliteration, English and Urdu meaning, its **virtue (fazilat)** with a reference (Quran, Bukhari, Muslim, Tirmidhi, Abu Dawud…), when to read it, a tap counter for dhikr, favourites, and "I recited it". Weak or disputed reports are marked as such. |
 | **Badges and certificates** (in Journey) | 15 badges, each with **Bronze, Silver, Gold and Diamond** tiers (60 in all), and 5 **certificates** (Ramadan completed, Khatm al-Quran, Taraweeh every night, Laylatul Qadr seeker, 40 days of salah) with your name. |
 | **Groups** (optional) | Private groups for family and friends, joined only with a 6-letter invite code (up to 50 people). A board ranks members by points for this Ramadan or this week, with their prayer streak and fasts kept. **Excused fasts and prayers score the same as kept ones**, so a board never shows anyone's private reasons. Community rules to agree to first, a name filter, hide and report for any member, owners can remove members (who then can't rejoin), leave or delete a group, and "Delete my group data". Needs a free Firebase project (section 4c); without one the store build hides Groups and the test build shows a made-up demo group. |
 | **Notifications** | "Did you pray Dhuhr?" with **✓ Yes / 🕌 In jamaat / ⏰ Not yet**. Not yet reminds you again (up to twice, never after the prayer's time ends); Yes logs it and suggests the tasbih. Dua of the day, Quran, Taraweeh, last ten nights, Jumu'ah (al-Kahf and durood), and optional adhkar and before-sleep reminders, each with buttons. A **daily limit** (10, 15 or 20, or no limit; 15 by default) keeps it calm: Sehri, Iftar and moon questions always come, and anything you've already done is skipped. The Notifications page shows today's schedule. |
 | **Sharing** | 9:16 story images (today's prayers, streak, badge, dua, Ramadan journey) and A4 certificates. Share straight to Instagram or WhatsApp, save to the gallery (no storage permission), or use any app. |
 | **Alarms** | A Sehri wake alarm that rings like an alarm clock until you stop it (with snooze), a last call 10 minutes before Sehri ends, a 20-minute Iftar countdown, Iftar time, a Ramadan countdown and moon-sighting prompts. An **Alarm check** page has a 1-minute test alarm, step-by-step battery settings for Vivo, Oppo/Realme, Xiaomi, Infinix/Tecno, Samsung and more, and an optional backup alarm in the phone's own Clock app. |
-| **More** | Duas, Tasbeeh, the Zakat calculator, the Fitrana and fidya calculator, then settings (location and timings, Ramadan dates, language, look, notifications and alarms, privacy), and share or rate the app. |
+| **More** | Tiles for Duas, Tasbeeh, Qibla, Timetable, the Zakat calculator, the Fitrana and fidya calculator, Groups and Certificates, then settings (location and timings, Ramadan dates, language, look, notifications and alarms, privacy), and share or rate the app. |
 | **Widget** | A home-screen countdown to Sehri or Iftar. |
 | **Looks** | Sandstone, Mushaf and Kashi (see Design above), with a small preview of each in More › Look and in onboarding. |
 | **Settings** (in More) | 115 cities (86 in Pakistan and 29 abroad), or "Use my location", which picks the nearest city on the phone. Hanafi or Jafaria, the calculation method, moon shift (a day earlier or later), month length (29/30), 12 or 24 hour clock, and English or Urdu (full right-to-left). |
@@ -74,7 +85,7 @@ onboarding.
 
 **Checked on the build machine (not on a phone):**
 - The release app bundle (AAB) and the test APK build. Android lint reports no issues.
-- 162 automated tests pass. They cover the prayer-time engine against published 2026 Pakistani
+- 167 automated tests pass. They cover the prayer-time engine against published 2026 Pakistani
   timetables, Ramadan dates, the alarm planner and the daily notification limit, prayer streaks and
   qaza, badges and certificates, the dua library, calculators and content. Four of them press the
   notification buttons (Yes, In jamaat, Not yet, I recited it) the way Android would and check what
@@ -83,9 +94,9 @@ onboarding.
   points and week numbers, the name filter, invite codes, and starting, joining, leaving and deleting
   on the demo backend (including that nothing is sent when nothing changed).
 - The Firestore security rules pass 43 checks in Google's Firestore emulator (see section 4c).
-- 123 screen and share images were rendered (English and Urdu, all three looks, the four tabs, the
-  fast and prayer sheets, the widget, stories, certificates and the group screens) and checked by eye,
-  including the Urdu Nastaliq line height. The store screenshots in `store/` are made from them
+- 128 screen and share images were rendered (English and Urdu, all three looks, the four tabs, the
+  fast and prayer sheets, the big moments, the Iftar screen, the widget, stories, certificates and the
+  group screens) and checked by eye, including the Urdu Nastaliq line height and right-to-left order. The store screenshots in `store/` are made from them
   (Sandstone only).
 
 **NOT tested yet. These need your phone:**
@@ -99,6 +110,9 @@ onboarding.
 - Speed on a 4 GB phone.
 - How the three looks, their fonts and the Urdu Nastaliq text look on a real screen (so far only
   checked in rendered images).
+- The motion and sound of the new design: lanterns lighting and swaying, sparks, the breathing glow,
+  the chime and the vibration. The tests only render still frames, so check these on the phone (and
+  that they stop with "Remove animations" on, and the chime with the phone on silent).
 - Groups against a real Firebase project (set it up as in section 4c, then try it on two phones:
   start a group, join with the code, log a prayer, leave, remove, report, delete my group data).
 - The "Start a group", "Join with a code" and name sheets: they couldn't be rendered in the

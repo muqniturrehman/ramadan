@@ -136,6 +136,6 @@ class ContentTest {
     fun celebrationsMentionProgress() {
         assertTrue(Content.fastCelebration(1, 30).en.contains("first"))
         assertTrue(Content.fastCelebration(30, 30).en.contains("goal"))
-        assertTrue(Content.fastCelebration(12, 30).en.contains("18"))
+        assertTrue(Content.fastCelebration(12, 30).en.contains("#12"))
     }
 }

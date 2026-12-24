@@ -2,40 +2,63 @@ package com.ramadanrise.app.ui
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ramadanrise.app.core.Badge
 import com.ramadanrise.app.core.BadgeStats
@@ -47,7 +70,6 @@ import com.ramadanrise.app.core.Fitrana
 import com.ramadanrise.app.core.Fmt
 import com.ramadanrise.app.core.Habit
 import com.ramadanrise.app.core.Lang
-import com.ramadanrise.app.core.PhaseKind
 import com.ramadanrise.app.core.RamadanLog
 import com.ramadanrise.app.core.RamadanPeriod
 import com.ramadanrise.app.core.Tier
@@ -67,7 +89,6 @@ private fun lastEditable(period: RamadanPeriod, today: LocalDate): Int = when {
     else -> period.dayOf(today) ?: period.length
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun JourneyScreen() {
     val s by Repo.settings.collectAsStateWithLifecycle()
@@ -83,6 +104,8 @@ fun JourneyScreen() {
     val last = lastEditable(period, today)
     val stats = remember(log, book, duaCounts) { BadgeStats.of(log, book, duaCounts) }
     val days = checkDays(phase)
+    var editing by remember { mutableStateOf<Int?>(null) }
+    var badgeOpen by remember { mutableStateOf<Badge?>(null) }
 
     val subtitle = when {
         calDay != null -> {
@@ -94,35 +117,24 @@ fun JourneyScreen() {
     }
 
     TabPage(
-        header = { TabHeader(L("Journey", "سفر"), subtitle) },
+        header = { JourneyHero(period, log, calDay, last, subtitle) { editing = it } },
         action = L("Share my progress", "اپنی پیش رفت شیئر کریں") to { nav.open(Page.SHARE, "journey") },
+        bleed = true,
+        actionIcon = RiseIcons.Share,
     ) {
-        item { JourneyHero(period, log, today) }
-        item { FastChain(period, log, calDay, Modifier.padding(top = 20.dp)) }
-        item {
-            Column(Modifier.padding(top = 14.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Swatch(SwatchKind.FASTED, L("Fasted", "رکھا"))
-                    Swatch(SwatchKind.EXCUSED, L("Excused", "عذر"))
-                    if (log.missedCount > 0) Swatch(SwatchKind.MISSED, L("Missed", "چھوٹا"))
-                    if (calDay != null) Swatch(SwatchKind.TODAY, L("Today", "آج"))
-                }
-                if (last > 0) Link(L("Edit a day", "کوئی دن درج کریں"), { nav.push(Page.FASTS) })
-            }
-        }
+        item { LightCount(period, log, today, days.fast ?: last) }
         if (days.deeds != null || days.taraweeh != null) {
             item { DeedsBlock(period, days, log, today) }
         } else {
             item { HabitsBlock(today) }
         }
+        item { BadgesRow(stats) { badgeOpen = it } }
         if (Groups.available) item { GroupsEntryCard() }
+        item { CertificateCard(stats, period) }
         item {
-            val earned = Badges.all.count { it.level(stats) > 0 }
-            val ready = Certificate.entries.count { it.unlocked(stats, period.length) }
             val owed = log.owedFasts
-            Section(L("Badges and goals", "بیجز اور اہداف")) {
-                LinkRow(L("Badges", "بیجز"), { nav.push(Page.BADGES) }, value = L("$earned earned", "$earned حاصل"))
-                LinkRow(L("Certificates", "اسناد"), { nav.push(Page.CERTIFICATES) }, value = if (ready > 0) L("$ready ready", "$ready تیار") else null)
+            Section(L("Your Ramadan", "آپ کا رمضان"), top = 24.dp) {
+                if (last > 0) LinkRow(L("Edit a day", "کوئی دن درج کریں"), { nav.push(Page.FASTS) }, value = L("${log.fastedCount + log.excusedCount} of $last", "$last میں سے ${log.fastedCount + log.excusedCount}"))
                 LinkRow(
                     L("Ramadan goals", "رمضان کے اہداف"), { nav.push(Page.GOALS) },
                     value = L("Quran ${log.quranJuz} of ${s.goals.quranJuzTarget}", "قرآن ${s.goals.quranJuzTarget} میں سے ${log.quranJuz}"),
@@ -136,108 +148,214 @@ fun JourneyScreen() {
             }
         }
     }
+    editing?.let { d -> FastSheet(period, d, log.fast(d), isToday = period.dateOf(d) == today) { editing = null } }
+    badgeOpen?.let { b -> BadgeSheet(b, stats) { badgeOpen = null } }
 }
 
-/** The big number: days done, or before Ramadan, days to go. */
+/** A point on a hanging string: a quadratic curve from (x0, a) to (x1, a), sagging through (cx, a + 2·sag). */
+private class StringCurve(val x0: Float, val x1: Float, val cx: Float, val a: Float, val sag: Float) {
+    private fun point(t: Float): Offset {
+        val cy = a + 2 * sag
+        val u = 1 - t
+        return Offset(u * u * x0 + 2 * t * u * cx + t * t * x1, u * u * a + 2 * t * u * cy + t * t * a)
+    }
+
+    fun at(x: Float): Offset {
+        var lo = 0f
+        var hi = 1f
+        repeat(30) {
+            val mid = (lo + hi) / 2
+            if (point(mid).x < x) lo = mid else hi = mid
+        }
+        return point(lo)
+    }
+
+    /** The string as a path, in pixels at [u] pixels per dp. */
+    fun path(u: Float): Path = Path().apply { moveTo(x0 * u, a * u); quadraticTo(cx * u, (a + 2 * sag) * u, x1 * u, a * u) }
+}
+
+/**
+ * Every day of Ramadan as a lantern on three strings under the night sky: lit for a fast, silver when excused,
+ * pulsing for today, dark for days to come. Tap a day that has come to mark or change it.
+ */
 @Composable
-private fun JourneyHero(period: RamadanPeriod, log: RamadanLog, today: LocalDate) {
+private fun JourneyHero(period: RamadanPeriod, log: RamadanLog, calDay: Int?, last: Int, subtitle: String, onDay: (Int) -> Unit) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val framed = RiseColors.light
+    val top = if (framed) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val height = if (framed) 290.dp else 352.dp
+    val first = if (framed) 44f else 120f
+    val twinkle by rememberLoop(3000, still = .4f)
+    val clock = LocalClock.current
+    val moon = remember(clock.value / 3600) { moonPhaseAt(clock.value) }
+    val ground = RiseColors.Night
+    val night = Brush.verticalGradient(
+        0f to Color(0xFF070A22), .52f to Color(0xFF141A46), .84f to Color(0xFF2B1838), 1f to if (framed) Color(0xFF2B1838) else ground,
+    )
+    val sky: @Composable (Modifier) -> Unit = { m ->
+        BoxWithConstraints(m.background(night)) {
+            val wDp = maxWidth.value
+            val k = wDp / 390f
+            val curves = List(3) { sw -> StringCurve(-20f * k, 410f * k, 195f * k, top.value + first + sw * 74f, 22f) }
+            StarsCanvas(Modifier.fillMaxWidth().height(top + if (framed) 220.dp else 300.dp), 30, 13, .95f)
+            Canvas(Modifier.matchParentSize()) {
+                val u = density
+                drawMoon(Offset(if (rtl) size.width - 342f * k * u else 342f * k * u, (top.value + if (framed) 34f else 58f) * u), 13f * u, moon)
+                curves.forEach { c ->
+                    drawPath(c.path(u), Color(0x61FFE6C8), style = Stroke(1.2f * u))
+                    for (i in 0 until 24) {
+                        val fx = (-4f + i * 17.4f) * k
+                        val pt = c.at(fx)
+                        val a = .35f + .65f * (0.5f + 0.5f * kotlin.math.sin(2 * Math.PI.toFloat() * (twinkle + i * .37f / 3f)))
+                        drawCircle(Color(0xFFFFD27A), 1.6f * u, Offset(pt.x * u, (pt.y + 1.5f) * u), alpha = a)
+                    }
+                }
+            }
+            for (d in 1..period.length) {
+                val sw = (d - 1) / 10
+                val j = (d - 1) % 10
+                if (sw > 2) break
+                val lx = (30f + j * 36.6f) * k
+                val pt = curves[sw].at(lx)
+                // offset() already mirrors in Urdu, so day 1 hangs on the right there.
+                val x = pt.x
+                val state = when (log.fast(d)) {
+                    FastMark.FASTED -> LanternState.LIT
+                    FastMark.EXCUSED -> LanternState.EXCUSED
+                    FastMark.MISSED -> LanternState.UNLIT
+                    FastMark.NONE -> if (d == calDay) LanternState.DUE else LanternState.UNLIT
+                }
+                val label = L("Day $d", "$d رمضان") + ", " + when (log.fast(d)) {
+                    FastMark.FASTED -> L("fasted", "روزہ رکھا")
+                    FastMark.EXCUSED -> L("excused", "عذر")
+                    FastMark.MISSED -> L("missed", "رہ گیا")
+                    FastMark.NONE -> if (d == calDay) L("today", "آج") else L("not marked", "درج نہیں")
+                }
+                Box(
+                    Modifier
+                        .offset(x = (x - 17f).dp, y = (pt.y - 2f).dp)
+                        .size(width = 34.dp, height = 58.dp)
+                        .then(if (d <= last) Modifier.clickable(role = Role.Button) { onDay(d) } else Modifier)
+                        .semantics(mergeDescendants = true) { contentDescription = label },
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Lantern(state, Modifier.padding(top = 2.dp), width = 22.dp, sway = state == LanternState.LIT && d % 3 == 0)
+                    if (d == calDay && log.fast(d) == FastMark.NONE) {
+                        Box(
+                            Modifier
+                                .padding(top = 40.dp)
+                                .wrapContentWidth(unbounded = true)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(RiseColors.Tap)
+                                .padding(horizontal = 6.dp, vertical = 1.dp),
+                        ) { Text(L("Today", "آج"), color = RiseColors.OnTap, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), maxLines = 1) }
+                    }
+                }
+            }
+        }
+    }
+    if (!framed) {
+        Box(Modifier.fillMaxWidth().height(height + top)) {
+            sky(Modifier.matchParentSize())
+            Column(Modifier.padding(start = Margin, end = Margin, top = top + 28.dp)) {
+                Text(L("Journey", "سفر"), color = SkyInk.Title, style = MaterialTheme.typography.headlineMedium)
+                Text(subtitle, color = SkyInk.Soft, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 3.dp))
+            }
+        }
+    } else {
+        Column(Modifier.statusBarsPadding().padding(start = Margin, end = Margin, top = 28.dp)) {
+            TitleOnPage(L("Journey", "سفر"), subtitle)
+            sky(Modifier.padding(top = 16.dp).fillMaxWidth().height(height).clip(RoundedCornerShape(28.dp)))
+        }
+    }
+}
+
+/** The big number: days of light so far (or, before Ramadan, days to go), with the streak. */
+@Composable
+private fun LightCount(period: RamadanPeriod, log: RamadanLog, today: LocalDate, streakDay: Int) {
     val lang = LocalLang.current
     val before = today.isBefore(period.start)
     val number = if (before) period.daysUntilStart(today).toString() else "${log.fastedCount + log.excusedCount}"
-    val line = if (before) L("days until Ramadan", "دن رمضان میں") else L("days done so far", "دن مکمل")
+    val line = if (before) L("days until Ramadan", "دن رمضان میں") else L("days of light", "روشن دن")
+    val streak = if (before) 0 else log.streak(streakDay)
     val sub = when {
         before -> L("Expected on ", "متوقع: ") + Fmt.date(period.start, lang, "EEEE d MMMM")
+        log.fastedCount + log.excusedCount + log.missedCount == 0 -> L("Each fast you keep lights a lantern.", "ہر روزہ ایک قندیل روشن کرتا ہے۔")
         else -> buildList {
             add(L("${log.fastedCount} fasted", "${log.fastedCount} روزے"))
             if (log.excusedCount > 0) add(L("${log.excusedCount} excused", "${log.excusedCount} عذر"))
-            if (log.missedCount > 0) add(L("${log.missedCount} missed", "${log.missedCount} چھوٹے"))
-        }.joinToString(if (lang == Lang.UR) "، " else ", ")
+            if (log.missedCount > 0) add(L("${log.missedCount} missed", "${log.missedCount} رہ گئے"))
+        }.joinToString(if (lang == Lang.UR) "، " else ", ") + if (log.excusedCount > 0) L(". Excused days count too.", "۔ عذر والے دن بھی شمار ہوتے ہیں۔") else ""
     }
-    Row(Modifier.padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(number, color = RiseColors.Text, style = CountdownStyle)
-        Spacer(Modifier.width(16.dp))
-        Column {
-            BodyText(line)
-            MutedText(sub)
-        }
-    }
-}
-
-private enum class SwatchKind { FASTED, EXCUSED, MISSED, TODAY, LATER }
-
-/** The shape every Ramadan day is drawn as: a small arch, rounded at the top. */
-private fun DrawScope.dayArch(kind: SwatchKind, x: Float, y: Float, w: Float, h: Float, top: Float, bottom: Float, fill: Color, ink: Color, line: Color, muted: Color) {
-    fun shape(inset: Float) = Path().apply {
-        addRoundRect(
-            RoundRect(
-                x + inset, y + inset, x + w - inset, y + h - inset,
-                topLeftCornerRadius = CornerRadius(top - inset), topRightCornerRadius = CornerRadius(top - inset),
-                bottomRightCornerRadius = CornerRadius(bottom), bottomLeftCornerRadius = CornerRadius(bottom),
-            ),
-        )
-    }
-    val u = density
-    when (kind) {
-        SwatchKind.FASTED -> drawPath(shape(0f), fill)
-        SwatchKind.EXCUSED -> drawPath(shape(u), fill, style = Stroke(2 * u))
-        SwatchKind.TODAY -> drawPath(shape(u), ink, style = Stroke(2 * u))
-        SwatchKind.MISSED -> {
-            drawPath(shape(0.75f * u), muted, style = Stroke(1.5f * u))
-            drawLine(muted, Offset(x + w * 0.3f, y + h * 0.55f), Offset(x + w * 0.7f, y + h * 0.55f), 1.5f * u)
-        }
-        SwatchKind.LATER -> drawPath(shape(0.5f * u), line, style = Stroke(u))
-    }
-}
-
-/** Every day of Ramadan, ten to a row. Read-only: "Edit a day" opens the list. */
-@Composable
-private fun FastChain(period: RamadanPeriod, log: RamadanLog, today: Int?, modifier: Modifier = Modifier) {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val fill = RiseColors.Progress
-    val ink = RiseColors.Text
-    val line = RiseColors.Hairline2
-    val muted = RiseColors.Muted
-    val rows = (period.length + 9) / 10
-    val description = L(
-        "Ramadan days: ${log.fastedCount} fasted, ${log.excusedCount} excused, ${log.missedCount} missed",
-        "رمضان کے دن: ${log.fastedCount} روزے، ${log.excusedCount} عذر، ${log.missedCount} چھوٹے",
-    )
-    Canvas(modifier.fillMaxWidth().height((rows * 30 + (rows - 1) * 9).dp).semantics { contentDescription = description }) {
-        val gap = 9.dp.toPx()
-        val w = (size.width - 9 * gap) / 10
-        val h = 30.dp.toPx()
-        for (d in 1..period.length) {
-            val col = (d - 1) % 10
-            val row = (d - 1) / 10
-            val x = if (rtl) size.width - (col + 1) * w - col * gap else col * (w + gap)
-            val y = row * (h + gap)
-            val kind = when (log.fast(d)) {
-                FastMark.FASTED -> SwatchKind.FASTED
-                FastMark.EXCUSED -> SwatchKind.EXCUSED
-                FastMark.MISSED -> SwatchKind.MISSED
-                FastMark.NONE -> if (d == today) SwatchKind.TODAY else SwatchKind.LATER
+    Column(Modifier.padding(top = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
+                Text(number, color = RiseColors.TapHi, style = numStyle(52f, FontWeight.SemiBold).copy(lineHeight = 56.sp))
+                Spacer(Modifier.width(10.dp))
+                Text(line, color = RiseColors.Text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
             }
-            dayArch(kind, x, y, w, h, 12.dp.toPx(), 3.dp.toPx(), fill, ink, line, muted)
+            if (streak > 0) {
+                Row(
+                    Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(RiseColors.Tonal).padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(RiseIcons.FlameFilled, null, tint = Color(0xFFF2A23A), modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text(L("$streak-day streak", "$streak دن کا تسلسل"), color = RiseColors.TonalInk, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), maxLines = 1)
+                }
+            }
         }
+        Text(sub, color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
+/** A good deed as a tile that turns green when done. */
 @Composable
-private fun Swatch(kind: SwatchKind, label: String) {
-    val fill = RiseColors.Progress
-    val ink = RiseColors.Text
-    val line = RiseColors.Hairline2
-    val muted = RiseColors.Muted
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(width = 14.dp, height = 18.dp)) {
-            dayArch(kind, 0f, 0f, size.width, size.height, 7.dp.toPx(), 2.dp.toPx(), fill, ink, line, muted)
+private fun DeedTile(label: String, icon: ImageVector, on: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier, sub: String? = null) {
+    var burst by remember { mutableIntStateOf(0) }
+    val prog = RiseColors.Progress
+    val fg = if (on) (if (RiseColors.light) RiseColors.ProgressInk else Color(0xFFBFF3DA)) else RiseColors.Text
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier
+            .heightIn(min = 60.dp)
+            .clip(shape)
+            .background(if (on) prog.copy(alpha = .14f) else RiseColors.Card)
+            .border(1.5.dp, if (on) prog.copy(alpha = .55f) else RiseColors.Hairline, shape)
+            .toggleable(value = on, role = Role.Checkbox) { v -> if (v) burst++; onToggle(v) }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(38.dp)) {
+            Box(
+                Modifier.matchParentSize().clip(CircleShape).background(if (on) prog.copy(alpha = .22f) else RiseColors.CardHigh),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, null, tint = if (on) fg else RiseColors.Dim, modifier = Modifier.size(20.dp)) }
+            if (on) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 4.dp, y = (-4).dp)
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(RiseColors.Night)
+                        .padding(2.dp)
+                        .clip(CircleShape)
+                        .background(prog),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(RiseIcons.Tick, null, tint = if (RiseColors.light) Color.White else Color(0xFF0E2A1C), modifier = Modifier.size(11.dp)) }
+            }
+            BurstOver(burst, rMin = 24f, rMax = 46f, n = 10)
         }
-        Spacer(Modifier.width(6.dp))
-        Text(label, color = RiseColors.Muted, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, color = fg, style = MaterialTheme.typography.labelLarge.copy(fontSize = if (LocalLang.current == Lang.UR) 16.sp else 15.sp), maxLines = 2)
+            if (sub != null) Text(sub, color = fg.copy(alpha = .85f), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
+        }
     }
 }
 
-/** Today's good deeds in Ramadan: tick boxes, two to a row, then the day's challenge. */
+/** Today's good deeds in Ramadan: tiles, two to a row, then the day's challenge across the row. */
 @Composable
 private fun DeedsBlock(period: RamadanPeriod, days: CheckDays, log: RamadanLog, today: LocalDate) {
     val nav = LocalNav.current
@@ -246,42 +364,35 @@ private fun DeedsBlock(period: RamadanPeriod, days: CheckDays, log: RamadanLog, 
     val year = period.hijriYear
     fun deed(d: Deed, day: Int?, on: Boolean) {
         if (day == null) return
-        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        Moments.tap(view)
         nav.celebrate(Repo.setDeed(year, day, d, on))
     }
-    val items = buildList<Triple<String, Boolean, (Boolean) -> Unit>> {
+    data class Item(val label: String, val icon: ImageVector, val on: Boolean, val set: (Boolean) -> Unit, val sub: String? = null)
+    val items = buildList {
+        days.deeds?.let { day -> add(Item(Deed.QURAN.label.str(), RiseIcons.Book, log.deed(Deed.QURAN, day), { on -> deed(Deed.QURAN, day, on) })) }
+        days.taraweeh?.let { night -> add(Item(Deed.TARAWEEH.label.str(), RiseIcons.MoonThin, log.deed(Deed.TARAWEEH, night), { on -> deed(Deed.TARAWEEH, night, on) })) }
         days.deeds?.let { day ->
-            add(Triple(Deed.QURAN.label.str(), log.deed(Deed.QURAN, day)) { on: Boolean -> deed(Deed.QURAN, day, on) })
-        }
-        days.taraweeh?.let { night ->
-            add(Triple(Deed.TARAWEEH.label.str(), log.deed(Deed.TARAWEEH, night)) { on: Boolean -> deed(Deed.TARAWEEH, night, on) })
-        }
-        days.deeds?.let { day ->
-            add(Triple(Deed.CHARITY.label.str(), log.deed(Deed.CHARITY, day)) { on: Boolean -> deed(Deed.CHARITY, day, on) })
-            add(Triple(L("Dhikr", "ذکر"), log.deed(Deed.DHIKR, day)) { on: Boolean -> deed(Deed.DHIKR, day, on) })
-            add(Triple(Habit.MORNING.label.str(), book.has(today, Habit.MORNING)) { on: Boolean -> Repo.setHabit(today, Habit.MORNING, on) })
-            add(Triple(Habit.EVENING.label.str(), book.has(today, Habit.EVENING)) { on: Boolean -> Repo.setHabit(today, Habit.EVENING, on) })
+            add(Item(Deed.CHARITY.label.str(), RiseIcons.Heart, log.deed(Deed.CHARITY, day), { on -> deed(Deed.CHARITY, day, on) }))
+            add(Item(L("Dhikr", "ذکر"), RiseIcons.Beads, log.deed(Deed.DHIKR, day), { on -> deed(Deed.DHIKR, day, on) }))
+            add(Item(Habit.MORNING.label.str(), RiseIcons.Sunrise, book.has(today, Habit.MORNING), { on -> Moments.tap(view); Repo.setHabit(today, Habit.MORNING, on) }))
+            add(Item(Habit.EVENING.label.str(), RiseIcons.Sunset, book.has(today, Habit.EVENING), { on -> Moments.tap(view); Repo.setHabit(today, Habit.EVENING, on) }))
+            add(Item(L("Today's challenge", "آج کا چیلنج"), RiseIcons.Star, log.deed(Deed.CHALLENGE, day), { on -> deed(Deed.CHALLENGE, day, on) }, com.ramadanrise.app.core.Content.challenge(day).str()))
         }
     }
-    Column(Modifier.padding(top = 28.dp)) {
-        Hairline()
-        Spacer(Modifier.height(22.dp))
-        TitleText(L("Today's good deeds", "آج کے نیک اعمال"))
-        MutedText(L("Tick what you did today.", "آج جو کیا اس پر نشان لگائیں۔"), Modifier.padding(top = 2.dp))
-        Column(Modifier.padding(top = 6.dp)) {
-            items.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    pair.forEach { (label, checked, change) -> CheckRow(label, checked, change, Modifier.weight(1f)) }
+    val done = items.count { it.on }
+    Column(Modifier.padding(top = 26.dp)) {
+        SectionTitle(L("Today's good deeds", "آج کے نیک اعمال"), end = L("$done of ${items.size} done", "${items.size} میں سے $done"))
+        // Pairs of plain deeds; the challenge (with its line of text) always gets a row of its own.
+        val plain = items.filter { it.sub == null }
+        val wide = items.filter { it.sub != null }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            plain.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { DeedTile(it.label, it.icon, it.on, it.set, Modifier.weight(1f).fillMaxHeight()) }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            days.deeds?.let { day ->
-                CheckRow(
-                    L("Today's challenge: ", "آج کا چیلنج: ") + com.ramadanrise.app.core.Content.challenge(day).str(),
-                    log.deed(Deed.CHALLENGE, day),
-                    { on -> deed(Deed.CHALLENGE, day, on) },
-                )
-            }
+            wide.forEach { DeedTile(it.label, it.icon, it.on, it.set, Modifier.fillMaxWidth(), it.sub) }
         }
     }
 }
@@ -292,24 +403,129 @@ private fun HabitsBlock(today: LocalDate) {
     val book by Repo.book.collectAsStateWithLifecycle()
     val view = LocalView.current
     val habits = Habit.entries
-    Column(Modifier.padding(top = 28.dp)) {
-        Hairline()
-        Spacer(Modifier.height(22.dp))
-        TitleText(L("Today's good habits", "آج کی اچھی عادتیں"))
-        MutedText(L("Small, steady deeds are the most beloved to Allah.", "چھوٹے مگر مسلسل اعمال اللہ کو سب سے محبوب ہیں۔"), Modifier.padding(top = 2.dp))
-        Column(Modifier.padding(top = 6.dp)) {
-            habits.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    pair.forEach { h ->
-                        CheckRow(h.label.str(), book.has(today, h), { on ->
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                            Repo.setHabit(today, h, on)
-                        }, Modifier.weight(1f))
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+    val icons = mapOf(Habit.QURAN to RiseIcons.Book, Habit.MORNING to RiseIcons.Sunrise, Habit.EVENING to RiseIcons.Sunset, Habit.DUA to RiseIcons.Hands)
+    val done = habits.count { book.has(today, it) }
+    Column(Modifier.padding(top = 26.dp)) {
+        SectionTitle(L("Today's good habits", "آج کی اچھی عادتیں"), end = L("$done of ${habits.size} done", "${habits.size} میں سے $done"))
+        MutedText(L("Small, steady deeds are the most beloved to Allah.", "چھوٹے مگر مسلسل اعمال اللہ کو سب سے محبوب ہیں۔"), Modifier.padding(bottom = 10.dp))
+        TileGrid(habits.size, gap = 10.dp) { i, m ->
+            val h = habits[i]
+            DeedTile(h.label.str(), icons[h] ?: RiseIcons.Star, book.has(today, h), { on -> Moments.tap(view); Repo.setHabit(today, h, on) }, m)
+        }
+    }
+}
+
+/** The icon on a badge's medal. */
+fun badgeIcon(b: Badge): ImageVector = when (b.id) {
+    "fasts" -> RiseIcons.Crescent
+    "streak", "salah_streak" -> RiseIcons.Flame
+    "quran" -> RiseIcons.Book
+    "taraweeh" -> RiseIcons.NightStar
+    "qadr" -> RiseIcons.Sparkle
+    "charity" -> RiseIcons.Heart
+    "challenges" -> RiseIcons.Star
+    "dhikr" -> RiseIcons.Beads
+    "prayers" -> RiseIcons.Dome
+    "perfect" -> RiseIcons.Medal
+    "fajr" -> RiseIcons.Sunrise
+    "jamaat" -> RiseIcons.Together
+    "duas_known" -> RiseIcons.Scroll
+    else -> RiseIcons.Hands
+}
+
+/** A medal: shining in its tier's colour when earned, a dashed ring with a lock when not. */
+@Composable
+fun MedalDisc(b: Badge, tier: Tier?, size: Dp = 64.dp) {
+    if (tier != null) {
+        val c = tierColor(tier)
+        Box(
+            Modifier
+                .size(size)
+                .drawBehind {
+                    drawCircle(c.copy(alpha = .30f), this.size.minDimension / 2 + 6.dp.toPx())
+                    drawCircle(c.copy(alpha = .35f), this.size.minDimension / 2 + 3.dp.toPx())
+                    drawCircle(
+                        Brush.radialGradient(
+                            0f to Color.White, .38f to c, 1f to c.copy(alpha = .75f),
+                            center = Offset(this.size.width * .35f, this.size.height * .3f), radius = this.size.width * .8f,
+                        ),
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) { Icon(badgeIcon(b), null, tint = Color(0xFF3A2208), modifier = Modifier.size(size * .44f)) }
+    } else {
+        val ring = RiseColors.FrameDim
+        Box(
+            Modifier.size(size).drawBehind {
+                drawCircle(ring, this.size.minDimension / 2 - 1.dp.toPx(), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
+            },
+            contentAlignment = Alignment.Center,
+        ) { Icon(RiseIcons.Lock, null, tint = RiseColors.Muted, modifier = Modifier.size(size * .38f)) }
+    }
+}
+
+/** Four badges: the ones you've earned first, then the nearest to earn. */
+@Composable
+private fun BadgesRow(stats: BadgeStats, onOpen: (Badge) -> Unit) {
+    val nav = LocalNav.current
+    val shown = remember(stats) {
+        Badges.all.sortedWith(compareByDescending<Badge> { it.level(stats) }.thenByDescending { it.progress(stats) }).take(4)
+    }
+    Column(Modifier.padding(top = 26.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(L("Badges", "بیجز"), color = RiseColors.Text, style = MaterialTheme.typography.titleMedium.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize * .9f), modifier = Modifier.weight(1f))
+            Link(L("See all ${Badges.all.size}", "تمام ${Badges.all.size} دیکھیں"), { nav.push(Page.BADGES) })
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            shown.forEach { b ->
+                val tier = b.tier(stats)
+                Column(
+                    Modifier
+                        .width(78.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(role = Role.Button) { onOpen(b) }
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    MedalDisc(b, tier)
+                    Text(b.title.str(), color = RiseColors.Text, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp), textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(top = 8.dp))
+                    Text(tier?.label?.str() ?: L("Locked", "مقفل"), color = RiseColors.Dim, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), maxLines = 1)
                 }
             }
         }
+    }
+}
+
+/** How close the Ramadan certificate is. */
+@Composable
+private fun CertificateCard(stats: BadgeStats, period: RamadanPeriod) {
+    val nav = LocalNav.current
+    val (done, need) = Certificate.RAMADAN.progress(stats, period.length)
+    val left = (need - done).coerceAtLeast(0)
+    Row(
+        Modifier
+            .padding(top = 18.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(RiseColors.Card)
+            .border(1.dp, RiseColors.Hairline, RoundedCornerShape(22.dp))
+            .clickable(role = Role.Button) { nav.push(Page.CERTIFICATES) }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconDisc(RiseIcons.Ribbon, Accent.coral, size = 42.dp, iconSize = 22.dp, fill = Accent.coral.copy(alpha = .17f))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(L("Ramadan certificate", "رمضان کی سند"), color = RiseColors.Text, style = MaterialTheme.typography.titleSmall)
+            Text(
+                if (left == 0) L("Ready, with your name on it", "تیار، آپ کے نام کے ساتھ")
+                else L("Log all $need days as fasted or excused · $left to go", "تمام $need دن روزہ یا عذر کے ساتھ درج کریں · $left باقی"),
+                color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp),
+            )
+            ProgressBar(done.toFloat() / need.coerceAtLeast(1), Modifier.padding(top = 8.dp), color = RiseColors.Tap, height = 6.dp)
+        }
+        Spacer(Modifier.width(8.dp))
+        Chevron(color = RiseColors.Muted, size = 18.dp)
     }
 }
 
@@ -366,14 +582,18 @@ private fun BadgeSheet(b: Badge, stats: BadgeStats, onDismiss: () -> Unit) {
     val nav = LocalNav.current
     val level = b.level(stats)
     RiseSheet(onDismiss) {
-        TitleText(b.title.str())
-        MutedText(
-            L("${Fmt.num(b.value(stats))} ${b.measure.en}", "${b.measure.ur}: ${Fmt.num(b.value(stats))}") +
-                if (b.ramadan) L(". Starts again each Ramadan.", "۔ ہر رمضان نئے سرے سے۔") else "",
-            Modifier.padding(top = 2.dp),
-        )
-        Column(Modifier.padding(top = 12.dp)) {
-            Hairline()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MedalDisc(b, b.tier(stats), 56.dp)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                SheetTitle(
+                    b.title.str(),
+                    L("${Fmt.num(b.value(stats))} ${b.measure.en}", "${b.measure.ur}: ${Fmt.num(b.value(stats))}") +
+                        if (b.ramadan) L(". Starts again each Ramadan.", "۔ ہر رمضان نئے سرے سے۔") else "",
+                )
+            }
+        }
+        RowCard(Modifier.padding(top = 18.dp)) {
             Tier.entries.forEachIndexed { i, t ->
                 Column {
                     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {

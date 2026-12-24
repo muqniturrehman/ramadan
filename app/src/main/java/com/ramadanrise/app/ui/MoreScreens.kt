@@ -2,6 +2,19 @@ package com.ramadanrise.app.ui
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.ramadanrise.app.data.Groups
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.compose.foundation.Image
@@ -86,45 +99,54 @@ fun MoreScreen() {
             Modifier.weight(1f),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Margin, end = Margin, bottom = 32.dp),
         ) {
-            item { TabHeader(L("More", "مزید")) }
             item {
-                Section(L("Duas and dhikr", "دعائیں اور ذکر"), top = 24.dp) {
-                    LinkRow(L("Duas", "دعائیں"), { nav.push(Page.DUAS) }, sub = L("${Duas.all.size} duas, with virtues and sources", "${Duas.all.size} دعائیں، فضیلت اور حوالے کے ساتھ"))
-                    LinkRow(L("Tasbeeh", "تسبیح"), { nav.push(Page.TASBEEH) })
+                Column(Modifier.statusBarsPadding().padding(top = 28.dp)) {
+                    TitleOnPage(L("More", "مزید"), L("Duas, tools and settings", "دعائیں، اوزار اور سیٹنگز"))
                 }
             }
             item {
-                Section(L("Zakat and Fitrana", "زکوٰۃ اور فطرانہ")) {
-                    LinkRow(L("Zakat calculator", "زکوٰۃ کیلکولیٹر"), { nav.push(Page.ZAKAT) })
-                    LinkRow(L("Fitrana", "فطرانہ"), { nav.push(Page.FITRANA) })
+                val tiles = buildList {
+                    add(ToolSpec(RiseIcons.Book, L("Duas", "دعائیں"), L("${Duas.all.size} duas with sources", "${Duas.all.size} دعائیں، حوالوں کے ساتھ"), RiseColors.Tap) { nav.push(Page.DUAS) })
+                    add(ToolSpec(RiseIcons.Beads, L("Tasbeeh", "تسبیح"), L("Count your dhikr", "ذکر گنیں"), RiseColors.Progress) { nav.push(Page.TASBEEH) })
+                    add(ToolSpec(RiseIcons.Compass, L("Qibla", "قبلہ"), L("Find the direction", "سمت معلوم کریں"), Accent.sky) { nav.push(Page.QIBLA) })
+                    add(ToolSpec(RiseIcons.Calendar, L("Timetable", "اوقات"), L("All 30 days, to share", "تمام 30 دن، شیئر کے لیے"), Accent.coral) { nav.push(Page.TIMETABLE) })
+                    add(ToolSpec(RiseIcons.Scale, L("Zakat", "زکوٰۃ"), L("Work out what you owe", "اپنی زکوٰۃ کا حساب"), RiseColors.Tap) { nav.push(Page.ZAKAT) })
+                    add(ToolSpec(RiseIcons.Wheat, L("Fitrana", "فطرانہ"), L("Per person, this year", "فی کس، اس سال"), RiseColors.Progress) { nav.push(Page.FITRANA) })
+                    if (Groups.available) add(ToolSpec(RiseIcons.People, L("Groups", "گروپس"), L("Family boards", "گھر والوں کے بورڈ"), Accent.sky) { nav.push(Page.GROUPS) })
+                    add(ToolSpec(RiseIcons.Ribbon, L("Certificates", "اسناد"), L("With your name", "آپ کے نام کے ساتھ"), Accent.coral) { nav.push(Page.CERTIFICATES) })
                 }
+                TileGrid(tiles.size, Modifier.padding(top = 22.dp)) { i, m -> ToolTile(tiles[i], m) }
             }
             item {
                 val method = s.fiqh.label.str()
-                Section(L("Settings", "سیٹنگز")) {
-                    LinkRow(L("Location and timings", "مقام اور اوقات"), { nav.push(Page.LOCATION) }, value = s.city().name.str() + (if (lang == Lang.UR) "، " else ", ") + method)
-                    LinkRow(L("Ramadan dates", "رمضان کی تاریخیں"), { nav.push(Page.DATES) }, value = L("From ", "آغاز ") + Fmt.date(phase.period.start, lang, "d MMM"))
-                    LinkRow(L("Language", "زبان"), { nav.push(Page.LANGUAGE) }, value = if (lang == Lang.UR) "اردو" else "English")
-                    LinkRow(L("Look", "انداز"), { nav.push(Page.LOOK) }, value = themeName(s.theme).let { (en, ur) -> L(en, ur) })
-                    LinkRow(L("Notifications and alarms", "نوٹیفکیشنز اور الارم"), { nav.push(Page.NOTIFICATIONS) })
-                    LinkRow(L("Privacy", "پرائیویسی"), { nav.push(Page.PRIVACY) })
+                Section(L("Settings", "سیٹنگز"), top = 26.dp) {
+                    IconRow(RiseIcons.Pin, L("Location and timings", "مقام اور اوقات"), s.city().name.str() + (if (lang == Lang.UR) "، " else ", ") + method) { nav.push(Page.LOCATION) }
+                    IconRow(RiseIcons.Calendar, L("Ramadan dates", "رمضان کی تاریخیں"), L("From ", "آغاز ") + Fmt.date(phase.period.start, lang, "d MMM")) { nav.push(Page.DATES) }
+                    IconRow(RiseIcons.Globe, L("Language", "زبان"), if (lang == Lang.UR) "اردو" else "English") { nav.push(Page.LANGUAGE) }
+                    IconRow(RiseIcons.Palette, L("Look", "انداز"), themeName(s.theme).let { (en, ur) -> L(en, ur) }, swatch = true) { nav.push(Page.LOOK) }
+                    IconRow(RiseIcons.Bell, L("Notifications and alarms", "نوٹیفکیشنز اور الارم"), null) { nav.push(Page.NOTIFICATIONS) }
+                    IconRow(RiseIcons.Shield, L("Privacy", "پرائیویسی"), null) { nav.push(Page.PRIVACY) }
                 }
             }
             item {
-                Section(L("Share", "شیئر")) {
-                    LinkRow(L("Share the app", "ایپ شیئر کریں"), {
+                Row(Modifier.fillMaxWidth().padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TonalPill(L("Share the app", "ایپ شیئر کریں"), {
                         ShareCards.shareText(
                             ctx,
                             if (lang == Lang.UR) "رمضان رائز: سحری الارم، نماز اور روزے کا ٹریکر، اور فضیلت کے ساتھ دعائیں۔ میرے ساتھ شامل ہوں!"
                             else "Ramadan Rise: a Sehri alarm, a prayer and fasting tracker, and duas with their virtues. Join me!",
                         )
-                    }, sub = L("Every prayer they pray because of you is reward for you too.", "آپ کی وجہ سے پڑھی گئی ہر نماز کا اجر آپ کو بھی ملے گا۔"))
-                    LinkRow(L("Rate Ramadan Rise", "رمضان رائز کو ریٹ کریں"), {
+                    }, Modifier.weight(1f), icon = RiseIcons.Share)
+                    TonalPill(L("Rate it", "ریٹ کریں"), {
                         runCatching {
                             ctx.startActivity(Intent(Intent.ACTION_VIEW, "market://details?id=${ShareCards.STORE_ID}".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }
-                    })
+                    }, Modifier.weight(1f), icon = RiseIcons.Star)
                 }
+                MutedText(
+                    L("Every prayer they pray because of you is reward for you too.", "آپ کی وجہ سے پڑھی گئی ہر نماز کا اجر آپ کو بھی ملے گا۔"),
+                    Modifier.fillMaxWidth().padding(top = 10.dp), align = TextAlign.Center,
+                )
             }
             if (BuildConfig.DEBUG) item { TestModeEntry() }
             item {
@@ -136,6 +158,38 @@ fun MoreScreen() {
             }
         }
         BannerAd()
+    }
+}
+
+/** A settings row: an icon, the name, its current value, and a chevron, since it opens a page. */
+@Composable
+private fun IconRow(icon: ImageVector, title: String, value: String?, swatch: Boolean = false, onClick: () -> Unit) {
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 58.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, null, tint = RiseColors.Dim, modifier = Modifier.size(21.dp))
+            Spacer(Modifier.width(14.dp))
+            Text(title, color = RiseColors.Text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 2)
+            if (swatch) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(end = 8.dp)) {
+                    listOf(RiseColors.CardHigh, RiseColors.Tap, RiseColors.Progress).forEach { c ->
+                        Box(Modifier.size(12.dp).clip(CircleShape).background(c).border(1.dp, RiseColors.Hairline2, CircleShape))
+                    }
+                }
+            }
+            if (value != null) {
+                Text(value, color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall, maxLines = 1, modifier = Modifier.widthIn(max = 150.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            Chevron(color = RiseColors.Muted, size = 18.dp)
+        }
+        Hairline()
     }
 }
 
@@ -189,8 +243,7 @@ fun NotificationSettingsScreen() {
 
     PageFrame(L("Notifications and alarms", "نوٹیفکیشنز اور الارم")) {
         item {
-            Column {
-                Hairline()
+            RowCard {
                 LinkRow(L("Alarm check", "الارم چیک"), { nav.push(Page.ALARMS) }, sub = L("Make sure the Sehri alarm rings on this phone", "یقینی بنائیں کہ اس فون پر سحری کا الارم بجے"))
             }
         }
@@ -213,6 +266,15 @@ fun NotificationSettingsScreen() {
                 )
                 Link(if (showDay) L("Hide today's schedule", "آج کا شیڈول چھپائیں") else L("See today's schedule", "آج کا شیڈول دیکھیں"), { showDay = !showDay }, chevron = false)
                 if (showDay) DaySchedule(plan)
+            }
+        }
+        item {
+            Section(L("In the app", "ایپ کے اندر"), top = 20.dp) {
+                ToggleRow(
+                    L("Sound and vibration for big moments", "بڑے لمحات پر آواز اور وائبریشن"),
+                    L("A soft chime when a fast, a full day of prayers or a badge is done. Silent when your phone is on silent.", "روزہ، پانچوں نمازیں یا بیج مکمل ہونے پر ہلکی سی گھنٹی۔ فون خاموش ہو تو آواز نہیں آتی۔"),
+                    s.moments, { v -> Repo.updateSettings { it.copy(moments = v) } },
+                )
             }
         }
         item {
@@ -373,8 +435,14 @@ private fun buildShare(ctx: Context, arg: String, s: AppSettings): ShareImage? {
         "spark" -> {
             val phase = PhaseEngine.phase(AppClock.now(zone), s)
             val day = phase.period.dayOf(today)
+            // "spark" is the day's own; "spark:r:12" a Ramadan day's, "spark:o:<epoch day>:<1 after Ramadan>" a season one.
+            val spark = when (parts.getOrNull(1)) {
+                "r" -> com.ramadanrise.app.core.Content.spark(parts.getOrNull(2)?.toIntOrNull() ?: 1)
+                "o" -> com.ramadanrise.app.core.Content.offSeasonSpark(parts.getOrNull(2)?.toLongOrNull() ?: today.toEpochDay(), parts.getOrNull(3) == "1")
+                else -> sparkFor(phase)
+            }
             ShareImage(
-                ShareCards.today(ctx, s, phase.period, day, phase.today, sparkFor(phase), android.text.format.DateFormat.is24HourFormat(ctx)),
+                ShareCards.today(ctx, s, phase.period, day, phase.today, spark, android.text.format.DateFormat.is24HourFormat(ctx)),
                 "ramadan-rise-reminder",
                 Tx("Today's reminder, from Ramadan Rise", "آج کی یاد دہانی، رمضان رائز سے"),
             )

@@ -351,12 +351,12 @@ object Content {
                 "اللہ اکبر! آپ نے $goal روزوں کا ہدف پورا کر لیا۔ کیا شاندار رمضان ہے! 🏆",
             )
             count % 5 == 0 -> r(
-                "$count fasts! Your consistency is beautiful. Only $left to go. ✨",
-                "$count روزے! آپ کا تسلسل خوبصورت ہے۔ صرف $left باقی۔ ✨",
+                "$count fasts! Your consistency is beautiful. ✨",
+                "$count روزے! آپ کا تسلسل خوبصورت ہے۔ ✨",
             )
             else -> r(
-                "Alhamdulillah! Fast #$count complete. $left to go. Keep rising! 🌙",
-                "الحمدللہ! روزہ نمبر $count مکمل۔ $left باقی۔ بلند ہوتے رہیں! 🌙",
+                "Alhamdulillah! Fast #$count complete. May Allah accept it. 🌙",
+                "الحمدللہ! روزہ نمبر $count مکمل۔ اللہ قبول فرمائے۔ 🌙",
             )
         }
     }

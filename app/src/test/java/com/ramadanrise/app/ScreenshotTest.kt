@@ -443,7 +443,48 @@ class ScreenshotTest {
     fun fastSheet() {
         setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
         render("54_fast_sheet", at(2027, 2, 20, 14, 10), dialog = true) {
-            compose.onNodeWithText("Mark today's fast").performClick()
+            compose.onNodeWithText("Mark fast").performClick()
+        }
+    }
+
+    @Test
+    fun iftarMoment() {
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
+        render("64_iftar_moment", at(2027, 2, 20, 18, 5))
+    }
+
+    @Test
+    fun iftarMomentUrdu() {
+        setup(lang = Lang.UR, log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
+        render("64b_iftar_moment_urdu", at(2027, 2, 20, 18, 5))
+    }
+
+    @Test
+    fun celebrationFast() {
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
+        render("65_celebration_fast", at(2027, 2, 20, 18, 5)) {
+            compose.onNodeWithText("I kept my fast").performClick()
+        }
+    }
+
+    @Test
+    fun celebrationPerfectDay() {
+        setup(prayersUpTo = LocalDate.of(2026, 12, 21))
+        Repo.setPrayer(LocalDate.of(2026, 12, 21), Salah.ASR, PrayerMark.PRAYED)
+        Repo.setPrayer(LocalDate.of(2026, 12, 21), Salah.MAGHRIB, PrayerMark.JAMAAT)
+        render("66_celebration_perfect", at(2026, 12, 21, 20, 30), Tab.PRAYERS) {
+            compose.onNodeWithText("Mark Isha").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText("In jamaat").performClick()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h1500dp-xhdpi")
+    fun celebrationBadge() {
+        setup(log = sampleLog(12), prayersUpTo = LocalDate.of(2027, 2, 20))
+        render("67_celebration_badge", at(2027, 2, 20, 14, 10), Tab.JOURNEY) {
+            compose.onNodeWithText("Today's challenge").performClick()
         }
     }
 

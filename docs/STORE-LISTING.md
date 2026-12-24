@@ -179,7 +179,7 @@ A big update: answer "Did you pray?" right from the notification, a year-round p
 | App icon | `store/icon-512.png` | 512 × 512 PNG |
 | Feature graphic | `store/feature-graphic-1024x500.png` | 1024 × 500 |
 | Phone screenshots (English) | `store/screenshots/en/01.png` … `08.png` | 2 to 8, 1080 × 1920 |
-| Phone screenshots (Urdu) | `store/screenshots/ur/01.png` … `05.png` | for the Urdu translation |
+| Phone screenshots (Urdu) | `store/screenshots/ur/01.png` … `06.png` | for the Urdu translation |
 
 Order matters: the first 3 screenshots are what most people see. Keep the order given.
 

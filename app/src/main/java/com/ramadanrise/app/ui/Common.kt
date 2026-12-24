@@ -85,6 +85,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.layout.layout
 import com.ramadanrise.app.core.Lang
 import com.ramadanrise.app.core.ThemeId
 import com.ramadanrise.app.core.Tx
@@ -126,14 +127,14 @@ fun zonedNow(epochSec: Long, zone: ZoneId): ZonedDateTime = Instant.ofEpochSecon
 // -------------------------------------------------------------- the rules
 //
 // One look for each kind of thing, so nobody has to guess what can be tapped:
-// - A button is a solid block in [RiseColors.Tap]: 54dp tall, 14dp corners, a clear label ([RiseButton]).
-// - A link is text in [RiseColors.Tap], often with a chevron ([Link]); a whole row can be one ([LinkRow]).
-// - Text in the ink or muted colour is information. [RiseColors.Progress] fills bars and marks, never text.
-// - Ornament is faint and sits behind the countdown only. It is never tappable.
-// Three text sizes (big, title, body), one font family per look, no gradients, glows, emoji or heavy shadows.
+// - The main button is a pill in the tap colour with a 3D lip, one per screen, docked above the tabs ([MainButton]).
+// - Smaller actions are tinted pills ([TonalPill]). Choices open as big tiles in a bottom sheet ([ChoiceTile]).
+// - A link is text in [RiseColors.Tap], often with a chevron ([Link]); a row that opens a page ends in a chevron ([LinkRow]).
+// - Text in the ink or muted colour is information. [RiseColors.Progress] fills rings and marks; [RiseColors.ProgressInk] is its text colour.
+// - Light (lanterns, sparks, the sky) shows what is done and what is waiting. It is never the only sign: words say it too.
 
 /** Page side margin. */
-val Margin = 24.dp
+val Margin = 20.dp
 
 /** A heading in the title size. */
 @Composable
@@ -178,25 +179,10 @@ fun Chevron(modifier: Modifier = Modifier, color: Color = RiseColors.Tap, size: 
 @ReadOnlyComposable
 private fun buttonWeight(): FontWeight = textFontsFor(LocalLang.current).bold
 
-/** The one button style: a solid block in the tap colour, always the full width it is given. */
+/** The main button style, the full width it is given. See [MainButton]. */
 @Composable
 fun RiseButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = 54.dp),
-        shape = RoundedCornerShape(14.dp),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-        elevation = null,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = RiseColors.Tap,
-            contentColor = RiseColors.OnTap,
-            disabledContainerColor = RiseColors.Hairline,
-            disabledContentColor = RiseColors.Dim,
-        ),
-    ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = buttonWeight(), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
+    MainButton(text, onClick, modifier, enabled = enabled, height = 56.dp)
 }
 
 /** The one secondary style: text in the tap colour, with a chevron when it opens something. At least 48dp tall. */
@@ -211,7 +197,7 @@ fun Link(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, chevr
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val c = if (enabled) RiseColors.Tap else RiseColors.Dim
-        Text(text, color = c, style = MaterialTheme.typography.labelLarge)
+        Text(text, color = c, style = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.labelLarge.fontSize * .94f))
         if (chevron) {
             Spacer(Modifier.width(4.dp))
             Chevron(color = c)
@@ -267,25 +253,46 @@ fun InfoRow(title: String, value: String? = null, sub: String? = null, dim: Bool
     }
 }
 
-/** A group of rows under a heading, with a divider above the first row. */
+/** A group of rows under a heading, on a raised card. The last row's divider is tucked under the card's edge. */
 @Composable
-fun Section(title: String, modifier: Modifier = Modifier, sub: String? = null, top: Dp = 32.dp, content: @Composable ColumnScope.() -> Unit) {
+fun Section(title: String, modifier: Modifier = Modifier, sub: String? = null, top: Dp = 28.dp, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth().padding(top = top)) {
-        TitleText(title)
+        Text(title, color = RiseColors.Text, style = MaterialTheme.typography.titleMedium.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize * .9f))
         if (sub != null) MutedText(sub, Modifier.padding(top = 2.dp))
-        Spacer(Modifier.height(6.dp))
-        Hairline()
-        content()
+        Spacer(Modifier.height(10.dp))
+        RowCard(content = content)
     }
 }
 
-/** A block of text under a heading, with a divider above it (Today's blocks). */
+/** Rows on a raised card. Each row draws its own divider; the last one is hidden under the card's edge. */
 @Composable
-fun Block(title: String, modifier: Modifier = Modifier, top: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().padding(top = top)) {
-        Hairline()
-        Spacer(Modifier.height(22.dp))
-        TitleText(title)
+fun RowCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(RiseColors.Card)
+            .border(1.dp, RiseColors.Hairline, RoundedCornerShape(22.dp)),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .layout { m, c ->
+                    val p = m.measure(c)
+                    val cut = 1.dp.roundToPx()
+                    layout(p.width, (p.height - cut).coerceAtLeast(0)) { p.place(0, 0) }
+                },
+            content = content,
+        )
+    }
+}
+
+/** A card with a heading and a block of text. */
+@Composable
+fun Block(title: String, modifier: Modifier = Modifier, top: Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
+    SurfaceCard(modifier.padding(top = top), padding = 18.dp) {
+        Text(title, color = RiseColors.Text, style = MaterialTheme.typography.titleMedium.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize * .9f))
         Spacer(Modifier.height(6.dp))
         content()
     }
@@ -496,7 +503,7 @@ fun TabHeader(title: String, subtitle: String? = null, actions: @Composable RowS
     ) {
         Column(Modifier.weight(1f).padding(top = 4.dp)) {
             Text(title, color = RiseColors.Text, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) MutedText(subtitle, Modifier.padding(top = 2.dp))
+            if (subtitle != null) Text(subtitle, color = RiseColors.Dim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 3.dp))
         }
         Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
     }
@@ -522,20 +529,20 @@ fun TopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable Row
     }
 }
 
-/** "‹ Back" in the tap colour. */
+/** Back: a round tinted button with a chevron that points the way the language reads. */
 @Composable
 fun BackLink(onBack: () -> Unit) {
-    Row(
+    val label = L("Back", "واپس")
+    Box(
         Modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(RiseColors.Tonal)
             .clickable(role = Role.Button, onClick = onBack)
-            .padding(end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.graphicsLayer { scaleX = -1f }) { Chevron(size = 18.dp) }
-        Spacer(Modifier.width(4.dp))
-        Text(L("Back", "واپس"), color = RiseColors.Tap, style = MaterialTheme.typography.labelLarge)
+        Box(Modifier.graphicsLayer { scaleX = -1f }) { Chevron(color = RiseColors.TonalInk, size = 20.dp) }
     }
 }
 
@@ -565,40 +572,62 @@ fun RiseSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit
         containerColor = RiseColors.Sheet,
         contentColor = RiseColors.Text,
         scrimColor = RiseColors.Scrim,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         tonalElevation = 0.dp,
-        dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 8.dp).size(width = 40.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(RiseColors.Hairline2)) },
+        dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 6.dp).size(width = 40.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(RiseColors.Hairline2)) },
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = Margin, end = Margin, top = 12.dp, bottom = 16.dp), content = content)
     }
 }
 
-/** The one main action of a tab, docked just above the tab bar, always in the same spot. */
+/** The one main action of a page, docked at the bottom, always in the same spot. Content fades out under it. */
 @Composable
-fun MainAction(label: String, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().background(RiseColors.Night).padding(start = Margin, end = Margin, top = 12.dp, bottom = 14.dp)) {
-        RiseButton(label, onClick)
+fun MainAction(label: String, onClick: () -> Unit) = DockedButton(label, Modifier, null, onClick)
+
+/** [MainAction] with a place in its parent and an optional icon. */
+@Composable
+fun DockedButton(label: String, modifier: Modifier, icon: ImageVector?, onClick: () -> Unit) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .dockFade(RiseColors.Night)
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 10.dp),
+    ) {
+        MainButton(label, onClick, icon = icon)
     }
 }
 
-/** A tab's page: a scrolling list with the page margins, and the main action docked under it when there is one. */
+/** Lets one item of a padded list (a sky) run from edge to edge. */
+fun Modifier.bleed(margin: Dp = Margin): Modifier = layout { m, c ->
+    val extra = margin.roundToPx() * 2
+    val w = c.maxWidth + extra
+    val p = m.measure(c.copy(minWidth = w, maxWidth = w))
+    layout(c.maxWidth, p.height) { p.place(-extra / 2, 0) }
+}
+
+/**
+ * A tab's page: a scrolling list with the page margins, and the main action docked over its bottom when there is
+ * one. With [bleed] the header runs from edge to edge (a sky).
+ */
 @Composable
 fun TabPage(
     header: @Composable () -> Unit,
     action: Pair<String, () -> Unit>? = null,
     state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
+    bleed: Boolean = false,
+    actionIcon: ImageVector? = null,
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
         androidx.compose.foundation.lazy.LazyColumn(
-            Modifier.weight(1f),
+            Modifier.fillMaxSize(),
             state = state,
-            contentPadding = PaddingValues(start = Margin, end = Margin, bottom = 32.dp),
+            contentPadding = PaddingValues(start = Margin, end = Margin, bottom = if (action != null) 120.dp else 32.dp),
         ) {
-            item { header() }
+            item { if (bleed) Box(Modifier.bleed()) { header() } else header() }
             content()
         }
-        if (action != null) MainAction(action.first, action.second)
+        if (action != null) DockedButton(action.first, Modifier.align(Alignment.BottomCenter), actionIcon, action.second)
     }
 }
 

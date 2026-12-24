@@ -35,6 +35,7 @@ import com.ramadanrise.app.core.RamadanLog
 import com.ramadanrise.app.core.TimesEngine
 import com.ramadanrise.app.core.Tx
 import com.ramadanrise.app.data.Celebration
+import com.ramadanrise.app.data.MomentKind
 import com.ramadanrise.app.data.Groups
 import com.ramadanrise.app.data.Repo
 import com.ramadanrise.app.widget.RiseWidget
@@ -50,8 +51,7 @@ fun LocationScreen() {
     val nav = LocalNav.current
     PageFrame(L("Location and timings", "مقام اور اوقات")) {
         item {
-            Column {
-                Hairline()
+            RowCard {
                 LinkRow(L("City", "شہر"), { nav.push(Page.CITY) }, value = s.city().name.str())
             }
         }
@@ -98,8 +98,7 @@ fun DatesScreen() {
     val year = period.hijriYear
     PageFrame(L("Ramadan dates", "رمضان کی تاریخیں")) {
         item {
-            Column {
-                Hairline()
+            RowCard {
                 InfoRow(L("First fast", "پہلا روزہ"), Fmt.date(period.start, lang, "EEE d MMM yyyy"))
                 InfoRow(L("Days", "دن"), "${period.length}")
                 InfoRow(L("Eid", "عید"), Fmt.date(period.eid, lang, "EEE d MMM"))
@@ -137,8 +136,7 @@ fun LanguageScreen() {
     val s by Repo.settings.collectAsStateWithLifecycle()
     PageFrame(L("Language", "زبان")) {
         item {
-            Column {
-                Hairline()
+            RowCard {
                 Choices(listOf(Lang.EN, Lang.UR), s.lang, { if (it == Lang.EN) "English" else "اردو" }, { l -> Repo.updateSettings { it.copy(lang = l) } })
             }
         }
@@ -196,8 +194,7 @@ fun GoalsScreen() {
     val g = s.goals
     PageFrame(L("Ramadan goals", "رمضان کے اہداف")) {
         item {
-            Column {
-                Hairline()
+            RowCard {
                 Stepper(L("Quran juz read", "پڑھے گئے پارے"), log.quranJuz, { v ->
                     val before = Repo.stats(period.hijriYear)
                     val after = Repo.updateLog(period.hijriYear) { it.copy(quranJuz = v) }
@@ -208,7 +205,7 @@ fun GoalsScreen() {
                                 "📖", Tx("Quran milestone", "قرآن کا سنگِ میل"),
                                 if (after.quranJuz == 30) Tx("All 30 juz, a complete khatm. Your certificate is ready in Journey.", "تمام 30 پارے، مکمل ختم۔ آپ کی سند سفر میں تیار ہے۔")
                                 else Tx("${after.quranJuz} juz read. Keep the Quran close.", "${after.quranJuz} پارے مکمل۔ قرآن سے جڑے رہیں۔"),
-                                fresh, big = after.quranJuz == 30,
+                                fresh, big = after.quranJuz == 30, kind = MomentKind.QURAN,
                             ),
                         )
                     }
@@ -321,8 +318,7 @@ fun PrivacyScreen() {
     PageFrame(L("Privacy", "پرائیویسی")) {
         if (Ads.privacyOptionsRequired(ctx)) {
             item {
-                Column {
-                    Hairline()
+                RowCard {
                     LinkRow(L("Ad privacy choices", "اشتہارات کی پرائیویسی"), { (ctx as? Activity)?.let { Ads.showPrivacyOptions(it) } })
                 }
             }

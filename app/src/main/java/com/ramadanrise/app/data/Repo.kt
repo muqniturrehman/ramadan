@@ -33,6 +33,9 @@ import java.time.LocalDate
 import java.util.Locale
 
 /** What to show after the user logs something: a message plus any badges just earned. */
+/** What a celebration is for: it picks the picture (a lantern, five lanterns, a medal...). */
+enum class MomentKind { FAST, EXCUSED, MISSED, PERFECT, BADGE, DHIKR, QURAN, WELCOME }
+
 data class Celebration(
     val emoji: String,
     val title: Tx,
@@ -40,6 +43,11 @@ data class Celebration(
     val badges: List<BadgeUnlock> = emptyList(),
     val streak: Int = 0,
     val big: Boolean = true,
+    val kind: MomentKind = MomentKind.BADGE,
+    /** For a fast: its Ramadan day, how many days are lit so far (fasted or excused), and the month's length. */
+    val day: Int = 0,
+    val lit: Int = 0,
+    val length: Int = 30,
 )
 
 /**
@@ -179,6 +187,7 @@ object Repo {
                 charityDays = p.getInt("g_charity", gd.charityDays),
             ),
             displayName = p.getString("name", null) ?: "",
+            moments = p.getBoolean("moments", true),
         )
     }
 
@@ -219,6 +228,7 @@ object Repo {
             putInt("a_limit", dailyLimit)
         }
         putString("name", s.displayName)
+        putBoolean("moments", s.moments)
         with(s.goals) {
             putInt("g_fasts", fasts)
             putInt("g_khatams", khatams)
@@ -267,13 +277,23 @@ object Repo {
         val before = stats(year)
         val after = updateLog(year) { it.withFast(day, mark) }
         val newBadges = Badges.newlyEarned(before, stats(year))
+        val s = _settings.value
+        val length = RamadanCalendar.period(year, s.city().region, s.shiftFor(year), s.lengthFor(year)).length
+        val lit = after.fastedCount + after.excusedCount
         return when (mark) {
             FastMark.FASTED -> Celebration(
                 "🌙", Tx("MashaAllah!", "ماشاءاللہ!"),
                 Content.fastCelebration(after.fastedCount, goals.fasts), newBadges, after.streak(day),
+                kind = MomentKind.FAST, day = day, lit = lit, length = length,
             )
-            FastMark.EXCUSED -> Celebration("🤍", Tx("Excused day", "عذر والا دن"), Content.excusedMessage, newBadges, after.streak(day), big = false)
-            FastMark.MISSED -> Celebration("🌱", Tx("Keep going", "ہمت نہ ہاریں"), Content.missedMessage, newBadges, 0, big = false)
+            FastMark.EXCUSED -> Celebration(
+                "🤍", Tx("Excused day", "عذر والا دن"), Content.excusedMessage, newBadges, after.streak(day), big = false,
+                kind = MomentKind.EXCUSED, day = day, lit = lit, length = length,
+            )
+            FastMark.MISSED -> Celebration(
+                "🌱", Tx("Keep going", "ہمت نہ ہاریں"), Content.missedMessage, newBadges, 0, big = false,
+                kind = MomentKind.MISSED, day = day, lit = lit, length = length,
+            )
             FastMark.NONE -> null
         }
     }
@@ -306,7 +326,7 @@ object Repo {
         return Celebration(
             "📿", Tx("Daily dhikr goal reached!", "روزانہ ذکر کا ہدف مکمل!"),
             Tx("$dailyGoal remembrances of Allah today. Hearts find rest in His remembrance.", "آج اللہ کا $dailyGoal مرتبہ ذکر۔ دلوں کا سکون اللہ کے ذکر میں ہے۔"),
-            newBadges, big = false,
+            newBadges, big = false, kind = MomentKind.DHIKR,
         )
     }
 
@@ -357,7 +377,7 @@ object Repo {
             return Celebration(
                 "💯", Tx("All five prayers!", "پانچوں نمازیں!"),
                 Tx("A complete day of salah. Allah loves the deeds done consistently.", "نماز کا مکمل دن۔ اللہ کو وہ عمل پسند ہے جو پابندی سے کیا جائے۔"),
-                streak = streak, big = false,
+                streak = streak, big = false, kind = MomentKind.PERFECT,
             )
         }
         return null
