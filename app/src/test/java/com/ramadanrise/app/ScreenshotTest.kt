@@ -9,6 +9,10 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import com.ramadanrise.app.core.Tasbeeh
+import com.ramadanrise.app.core.TasbeehState
+import org.junit.Assert.assertEquals
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.ramadanrise.app.core.AppClock
@@ -309,7 +313,94 @@ class ScreenshotTest {
     @Test
     fun tasbeeh() {
         setup(log = sampleLog(12).copy(dhikrToday = 66, dhikrDay = 12))
+        Repo.setTasbeeh(TasbeehState("tasbih_fatimah", 1, 12))
         render("12_tasbeeh", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TASBEEH)))
+    }
+
+    @Test
+    fun tasbeehFresh() {
+        setup(log = sampleLog(12))
+        render("12b_tasbeeh_fresh", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TASBEEH)))
+    }
+
+    @Test
+    fun tasbeehHundredImamDue() {
+        setup(log = sampleLog(12).copy(dhikrToday = 99, dhikrDay = 12))
+        Repo.setTasbeeh(TasbeehState("subhanallahi_wa_bihamdihi", 0, 99))
+        render("12c_tasbeeh_hundred", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TASBEEH)))
+    }
+
+    @Test
+    fun tasbeehDone() {
+        setup(log = sampleLog(12).copy(dhikrToday = 166, dhikrDay = 12))
+        Repo.setTasbeeh(TasbeehState("tasbih_fatimah", 2, 34))
+        render("12d_tasbeeh_done", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TASBEEH)))
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun tasbeehSmallPhoneLongPhrase() {
+        setup(log = sampleLog(12).copy(dhikrToday = 99, dhikrDay = 12))
+        Repo.setTasbeeh(TasbeehState("after_prayer", 3, 0))
+        render("12e_tasbeeh_small_seal", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TASBEEH)))
+    }
+
+    @Test
+    fun tasbeehUrdu() {
+        setup(lang = Lang.UR, log = sampleLog(12).copy(dhikrToday = 20, dhikrDay = 12))
+        Repo.setTasbeeh(TasbeehState("tasbih_fatimah", 0, 20))
+        render("12f_tasbeeh_urdu", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TASBEEH)))
+    }
+
+    @Test
+    fun tasbeehLightLookFreeCount() {
+        setup(log = sampleLog(12).copy(dhikrToday = 41, dhikrDay = 12), theme = ThemeId.MUSHAF)
+        Repo.updateTasbeehPrefs { it.copy(goal = 0) }
+        Repo.setTasbeeh(TasbeehState(Tasbeeh.FREE, 0, 41))
+        render("12g_tasbeeh_mushaf_free", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TASBEEH)))
+    }
+
+    @Test
+    fun tasbeehCountsWithTapsAndUndo() {
+        setup(log = sampleLog(12))
+        render("12h_tasbeeh_tapped", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TASBEEH))) {
+            repeat(35) { compose.onNodeWithContentDescription("Count one", substring = true).performClick() }
+            compose.onNodeWithText("Undo").performClick()
+        }
+        // 35 counts and one undo: the second phrase, one in; today's total follows.
+        assertEquals(TasbeehState("tasbih_fatimah", 1, 1), Repo.tasbeeh.value)
+        assertEquals(34, Repo.log(1448).dhikrToday)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h1300dp-xhdpi")
+    fun tasbeehPicker() {
+        setup(log = sampleLog(12))
+        // Each dhikr keeps its own count: leave istighfar at 40 and come back to it.
+        Repo.setTasbeeh(TasbeehState("istighfar_100", 0, 40))
+        Repo.switchTasbeeh("tasbih_fatimah")
+        Repo.setTasbeeh(TasbeehState("tasbih_fatimah", 1, 12))
+        Repo.switchTasbeeh("istighfar_100")
+        assertEquals(TasbeehState("istighfar_100", 0, 40), Repo.tasbeeh.value)
+        Repo.switchTasbeeh("tasbih_fatimah")
+        assertEquals(TasbeehState("tasbih_fatimah", 1, 12), Repo.tasbeeh.value)
+        assertEquals(setOf("istighfar_100"), Repo.tasbeehShelf.value.keys)
+        render("12i_tasbeeh_picker", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TASBEEH)), dialog = true) {
+            compose.onNodeWithText("Change").performClick()
+        }
+        // Picking another dhikr from the sheet keeps this one's place too.
+        compose.onNodeWithText("Astaghfirullah").performClick()
+        compose.waitForIdle()
+        assertEquals(TasbeehState("istighfar_100", 0, 40), Repo.tasbeeh.value)
+        assertEquals(TasbeehState("tasbih_fatimah", 1, 12), Repo.tasbeehShelf.value["tasbih_fatimah"])
+    }
+
+    @Test
+    fun tasbeehSettings() {
+        setup(log = sampleLog(12))
+        render("12j_tasbeeh_settings", at(2027, 2, 20, 14, 10), pages = listOf(Route(Page.TASBEEH)), dialog = true) {
+            compose.onNodeWithContentDescription("Counter settings").performClick()
+        }
     }
 
     @Test

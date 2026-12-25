@@ -45,7 +45,7 @@ I'll fix it before testers see it.
   section 5.
 - Create the upload key in Android Studio and **back it up in two places**. See `README.md`,
   section 5.
-- Build the **signed** bundle (`app-release.aab`, versionCode 1). The first build can keep Google's
+- Build the **signed** bundle (`app-release.aab`, versionCode 2 as set in `app/build.gradle.kts`). The first build can keep Google's
   test ads. See step 7 for why.
 
 ## Step 3: Host the privacy policy (free, GitHub Pages)

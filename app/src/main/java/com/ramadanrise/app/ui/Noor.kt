@@ -126,7 +126,12 @@ object Moments {
     fun celebrate(ctx: Context, view: View, chime: Boolean = true) {
         if (!Repo.settings.value.moments) return
         view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS)
-        if (!chime) return
+        if (chime) chime(ctx)
+    }
+
+    /** The chime alone (the tasbeeh has its own buzz). Off with the "Sound and vibration" setting or a silent ringer. */
+    fun chime(ctx: Context) {
+        if (!Repo.settings.value.moments) return
         val am = ctx.getSystemService(AudioManager::class.java) ?: return
         if (am.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
         runCatching {

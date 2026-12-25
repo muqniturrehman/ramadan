@@ -72,7 +72,8 @@ RISE TOGETHER, PRIVATELY
 • Hide or report anyone; group owners can remove members
 
 ALL YOUR TOOLS IN ONE PLACE
-• Tasbeeh counter, Qibla compass, Zakat calculator, Fitrana and Fidya calculator
+• A tasbeeh to use without looking: tap anywhere or press a volume key, with a buzz every 33, Tasbih Fatimah (33, 33, 34) and the 100-a-day dhikr with their virtue and source
+• Qibla compass, Zakat calculator, Fitrana and Fidya calculator
 • Home screen widget with the live countdown to Sehri or Iftar
 • Three looks: Sandstone (the Badshahi Mosque at night), Mushaf (an illuminated Quran page) and Kashi (Lahore's blue tiles)
 
@@ -84,10 +85,10 @@ Ramadan Rise is free and shows ads. Times are calculated, not official announcem
 May Allah accept from you. Rise for Sehri. Rise in Iman.
 ```
 
-**Release notes for version 2.0.0** (290/500)
+**Release notes for version 2.0.0** (349/500)
 
 ```
-A big update: answer "Did you pray?" right from the notification, a year-round prayer log with qaza, 39 duas with their virtue and source, badges with four tiers, certificates with your name, story sharing, private groups with family and friends, a daily reminder limit and three new looks.
+A big update: answer "Did you pray?" right from the notification, a year-round prayer log with qaza, 39 duas with their virtue and source, a new tasbeeh with Tasbih Fatimah and volume-key counting, badges with four tiers, certificates with your name, story sharing, private groups with family and friends, a daily reminder limit and three new looks.
 ```
 
 ---
@@ -152,7 +153,8 @@ A big update: answer "Did you pray?" right from the notification, a year-round p
 • کسی کو بھی چھپائیں یا رپورٹ کریں؛ گروپ کا مالک ممبر نکال سکتا ہے
 
 تمام ٹولز ایک جگہ
-• تسبیح کاؤنٹر، قبلہ کمپاس، زکوٰۃ کیلکولیٹر، فطرانہ اور فدیہ کیلکولیٹر
+• بغیر دیکھے گننے والی تسبیح: اسکرین پر کہیں بھی ٹیپ کریں یا والیوم کا بٹن دبائیں، ہر 33 پر وائبریشن، تسبیحِ فاطمہ (33، 33، 34) اور دن میں 100 بار والے اذکار، فضیلت اور حوالے کے ساتھ
+• قبلہ کمپاس، زکوٰۃ کیلکولیٹر، فطرانہ اور فدیہ کیلکولیٹر
 • ہوم اسکرین ویجیٹ: سحری یا افطار کی لائیو الٹی گنتی
 • تین انداز: سنگِ سرخ (رات کی بادشاہی مسجد)، مصحف (نقش و نگار والا قرآنی صفحہ) اور کاشی (لاہور کی نیلی ٹائلیں)
 
@@ -164,10 +166,10 @@ A big update: answer "Did you pray?" right from the notification, a year-round p
 اللہ آپ سے قبول فرمائے۔ سحری کے لیے اٹھیں، ایمان میں بلند ہوں۔
 ```
 
-**Release notes for version 2.0.0** (267/500)
+**Release notes for version 2.0.0** (319/500)
 
 ```
-بڑی اپ ڈیٹ: نوٹیفکیشن سے ہی "نماز پڑھی؟" کا جواب دیں، سال بھر نمازوں اور قضا کا ریکارڈ، فضیلت اور حوالے کے ساتھ 39 دعائیں، چار درجوں والے بیجز، آپ کے نام کے ساتھ اسناد، اسٹوری شیئرنگ، گھر والوں اور دوستوں کے ساتھ نجی گروپس، روزانہ یاد دہانیوں کی حد اور تین نئے انداز۔
+بڑی اپ ڈیٹ: نوٹیفکیشن سے ہی "نماز پڑھی؟" کا جواب دیں، سال بھر نمازوں اور قضا کا ریکارڈ، فضیلت اور حوالے کے ساتھ 39 دعائیں، تسبیحِ فاطمہ اور والیوم بٹن سے گنتی والی نئی تسبیح، چار درجوں والے بیجز، آپ کے نام کے ساتھ اسناد، اسٹوری شیئرنگ، گھر والوں اور دوستوں کے ساتھ نجی گروپس، روزانہ یاد دہانیوں کی حد اور تین نئے انداز۔
 ```
 
 ---

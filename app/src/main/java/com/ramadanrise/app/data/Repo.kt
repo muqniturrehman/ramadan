@@ -26,6 +26,8 @@ import com.ramadanrise.app.core.Fiqh
 import com.ramadanrise.app.core.Goals
 import com.ramadanrise.app.core.Lang
 import com.ramadanrise.app.core.RamadanLog
+import com.ramadanrise.app.core.TasbeehPrefs
+import com.ramadanrise.app.core.TasbeehState
 import com.ramadanrise.app.core.Tx
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +67,9 @@ object Repo {
     private val _qaza = MutableStateFlow(Qaza())
     private val _duaCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
     private val _favDuas = MutableStateFlow<Set<String>>(emptySet())
+    private val _tasbeeh = MutableStateFlow(TasbeehState())
+    private val _tasbeehPrefs = MutableStateFlow(TasbeehPrefs())
+    private val _tasbeehShelf = MutableStateFlow<Map<String, TasbeehState>>(emptyMap())
 
     val settings: StateFlow<AppSettings> get() = _settings
     val logs: StateFlow<Map<Int, RamadanLog>> get() = _logs
@@ -76,6 +81,13 @@ object Repo {
     /** How many times each dua was recited (by id). */
     val duaCounts: StateFlow<Map<String, Int>> get() = _duaCounts
     val favDuas: StateFlow<Set<String>> get() = _favDuas
+
+    /** Where the tasbeeh counter is, so a count survives leaving the page or closing the app. */
+    val tasbeeh: StateFlow<TasbeehState> get() = _tasbeeh
+    val tasbeehPrefs: StateFlow<TasbeehPrefs> get() = _tasbeehPrefs
+
+    /** Where each of the other dhikr was left, so switching between them loses no count. */
+    val tasbeehShelf: StateFlow<Map<String, TasbeehState>> get() = _tasbeehShelf
 
     /** One-off flags (checklist items done, prompts answered). Observable so cards update at once. */
     val flags: StateFlow<Set<String>> get() = _flags
@@ -119,6 +131,9 @@ object Repo {
             if (i <= 0) null else e.substring(i + 1).toIntOrNull()?.let { e.substring(0, i) to it }
         }.toMap()
         _favDuas.value = prefs.getStringSet("favDuas", emptySet())?.toSet() ?: emptySet()
+        _tasbeeh.value = TasbeehState.decode(prefs.getString(KEY_TASBEEH, null)) ?: TasbeehState()
+        _tasbeehPrefs.value = TasbeehPrefs.decode(prefs.getString(KEY_TASBEEH_PREFS, null))
+        _tasbeehShelf.value = TasbeehState.decodeShelf(prefs.getString(KEY_TASBEEH_SHELF, null)) - _tasbeeh.value.presetId
         if (!prefs.contains(KEY_INSTALL_DAY)) prefs.edit { putLong(KEY_INSTALL_DAY, LocalDate.now().toEpochDay()) }
         // Test mode only exists in the test build; the Play build always runs on the real clock.
         AppClock.offsetSeconds = if (BuildConfig.DEBUG) prefs.getLong(KEY_TEST_OFFSET, 0L) else 0L
@@ -330,8 +345,41 @@ object Repo {
         )
     }
 
-    fun resetDhikrToday(year: Int, dayKey: Int) {
-        updateLog(year, notify = false) { it.copy(dhikrToday = 0, dhikrDay = dayKey) }
+    /** Takes back one count (the tasbeeh's Undo). */
+    fun removeDhikr(year: Int, dayKey: Int) {
+        updateLog(year, notify = false) { l ->
+            if (l.dhikrDay != dayKey || l.dhikrToday <= 0) l
+            else l.copy(dhikrToday = l.dhikrToday - 1, dhikrTotal = (l.dhikrTotal - 1).coerceAtLeast(0))
+        }
+    }
+
+    // ------------------------------------------------------------------ tasbeeh
+
+    fun setTasbeeh(state: TasbeehState) {
+        if (state == _tasbeeh.value) return
+        _tasbeeh.value = state
+        prefs.edit { putString(KEY_TASBEEH, state.encode()) }
+    }
+
+    /** Moves the counter to [presetId]: the current dhikr keeps its place, and [presetId] picks up where it was left. */
+    fun switchTasbeeh(presetId: String) {
+        val cur = _tasbeeh.value
+        if (presetId == cur.presetId) return
+        val shelf = _tasbeehShelf.value - cur.presetId + (if (cur.started) mapOf(cur.presetId to cur) else emptyMap())
+        val next = shelf[presetId] ?: TasbeehState(presetId)
+        _tasbeehShelf.value = shelf - presetId
+        _tasbeeh.value = next
+        prefs.edit {
+            putString(KEY_TASBEEH, next.encode())
+            putString(KEY_TASBEEH_SHELF, TasbeehState.encodeShelf(_tasbeehShelf.value))
+        }
+    }
+
+    fun updateTasbeehPrefs(f: (TasbeehPrefs) -> TasbeehPrefs) {
+        val next = f(_tasbeehPrefs.value)
+        if (next == _tasbeehPrefs.value) return
+        _tasbeehPrefs.value = next
+        prefs.edit { putString(KEY_TASBEEH_PREFS, next.encode()) }
     }
 
     // ------------------------------------------------------------ badges & book
@@ -460,6 +508,9 @@ object Repo {
 
     private const val KEY_INSTALL_DAY = "installDay"
     private const val KEY_TEST_OFFSET = "testClockOffset"
+    private const val KEY_TASBEEH = "tasbeeh"
+    private const val KEY_TASBEEH_PREFS = "tasbeehPrefs"
+    private const val KEY_TASBEEH_SHELF = "tasbeehShelf"
 
     val installDay: Long get() = prefs.getLong(KEY_INSTALL_DAY, LocalDate.now().toEpochDay())
 

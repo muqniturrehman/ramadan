@@ -76,7 +76,6 @@ import com.ramadanrise.app.core.Fmt
 import com.ramadanrise.app.core.Lang
 import com.ramadanrise.app.core.NisabBasis
 import com.ramadanrise.app.core.QiblaCalc
-import com.ramadanrise.app.core.RamadanLog
 import com.ramadanrise.app.core.Zakat
 import com.ramadanrise.app.core.ZakatInput
 import com.ramadanrise.app.data.Repo
@@ -101,91 +100,6 @@ fun PageFrame(
             content = content,
         )
         if (action != null) MainAction(action.first, action.second)
-    }
-}
-
-// ------------------------------------------------------------------- tasbeeh
-
-private val phrases = listOf(
-    "سُبْحَانَ اللّٰهِ" to "SubhanAllah",
-    "اَلْحَمْدُ لِلّٰهِ" to "Alhamdulillah",
-    "اَللّٰهُ أَكْبَرُ" to "Allahu Akbar",
-    "أَسْتَغْفِرُ اللّٰهَ" to "Astaghfirullah",
-    "لَا إِلٰهَ إِلَّا اللّٰهُ" to "La ilaha illallah",
-    "اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ" to "Durood",
-)
-
-@Composable
-fun TasbeehScreen() {
-    val s by Repo.settings.collectAsStateWithLifecycle()
-    val logs by Repo.logs.collectAsStateWithLifecycle()
-    val phase = rememberPhase(s)
-    val period = phase.period
-    val log = logs[period.hijriYear] ?: RamadanLog(period.hijriYear)
-    val ramadanDay = period.dayOf(phase.today.date)
-    val dayKey = ramadanDay ?: phase.today.date.toEpochDay().toInt()
-    val today = if (log.dhikrDay == dayKey) log.dhikrToday else 0
-    val goal = s.goals.dhikrDaily
-    val nav = LocalNav.current
-    val view = LocalView.current
-    var phrase by rememberSaveable { mutableIntStateOf(0) }
-    var picking by remember { mutableStateOf(false) }
-
-    fun count() {
-        val c = Repo.addDhikr(period.hijriYear, dayKey, 1, goal, ramadanDay)
-        val n = today + 1
-        view.performHapticFeedback(if (n % 33 == 0 || c != null) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.KEYBOARD_TAP)
-        if (c != null) nav.celebrate(c)
-    }
-
-    // The count is the page's main action, docked where every main action is.
-    PageFrame(L("Tasbeeh", "تسبیح"), action = L("Count one", "ایک گنیں") to { count() }) {
-        item {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                ArabicText(phrases[phrase].first, size = 30)
-                MutedText(phrases[phrase].second)
-                Link(L("Change the phrase", "ذکر بدلیں"), { picking = true })
-            }
-        }
-        item {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.height(8.dp))
-                Ring(today / goal.toFloat(), size = 220.dp, stroke = 10.dp) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("$today", color = RiseColors.Text, style = CountdownStyle)
-                        MutedText(L("of $goal today", "آج $goal میں سے"))
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                MutedText(
-                    L(
-                        "Rounds of 33 today: ${today / 33} · This Ramadan: ${Fmt.num(log.dhikrTotal)}",
-                        "آج 33 کے چکر: ${today / 33} · اس رمضان: ${Fmt.num(log.dhikrTotal)}",
-                    ),
-                    align = TextAlign.Center,
-                )
-                Link(L("Start today's count again", "آج کی گنتی دوبارہ شروع کریں"), { Repo.resetDhikrToday(period.hijriYear, dayKey) }, chevron = false)
-            }
-        }
-        item {
-            MutedText(
-                L("“Verily, in the remembrance of Allah do hearts find rest.” Quran 13:28", "”خبردار! اللہ کے ذکر ہی سے دلوں کو اطمینان ملتا ہے۔“ القرآن 13:28"),
-                Modifier.fillMaxWidth().padding(top = 8.dp), align = TextAlign.Center,
-            )
-        }
-    }
-
-    if (picking) {
-        RiseSheet(onDismiss = { picking = false }) {
-            TitleText(L("Choose a phrase", "ذکر منتخب کریں"))
-            Spacer(Modifier.height(8.dp))
-            Column(Modifier.selectableGroup()) {
-                phrases.forEachIndexed { i, p ->
-                    RadioRow(p.second, i == phrase, { phrase = i; picking = false }, sub = p.first)
-                }
-            }
-            Link(L("Cancel", "منسوخ"), { picking = false }, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp), chevron = false)
-        }
     }
 }
 

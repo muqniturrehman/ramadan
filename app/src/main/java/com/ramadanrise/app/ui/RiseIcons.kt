@@ -68,6 +68,8 @@ object RiseIcons {
     val Sunrise: ImageVector by lazy { line("Sunrise", "M3 17H21M6.5 17A5.5 5.5 0 0 1 17.5 17M12 4V8.5M9.8 6.2L12 4L14.2 6.2M4.6 10.4L6.2 11.6M19.4 10.4L17.8 11.6M8 20.5H16") }
     val Heart: ImageVector by lazy { line("Heart", "M12 20S4.5 15.4 4.5 9.8A4.3 4.3 0 0 1 12 7.2A4.3 4.3 0 0 1 19.5 9.8C19.5 15.4 12 20 12 20Z") }
     val Edit: ImageVector by lazy { line("Edit", "M4.5 19.5L5.3 15.7L15.6 5.4A1.9 1.9 0 0 1 18.3 5.4L18.6 5.7A1.9 1.9 0 0 1 18.6 8.4L8.3 18.7ZM13.8 7.2L16.8 10.2") }
+    /** Back by one: the tasbeeh's Undo. */
+    val StepBack: ImageVector by lazy { line("StepBack", "M9 14L4 9L9 4M4 9H14.5A5.5 5.5 0 0 1 14.5 20H11", mirror = true) }
     val Undo: ImageVector by lazy { line("Undo", "M5.5 12A6.5 6.5 0 1 0 7.4 7.4M5 4.5V9H9.5") }
     val Target: ImageVector by lazy { line("Target", "M12 21A9 9 0 1 0 12 3A9 9 0 1 0 12 21ZM12 16.5A4.5 4.5 0 1 0 12 7.5A4.5 4.5 0 1 0 12 16.5ZM12 12V12.01") }
     val Phone: ImageVector by lazy { line("Phone", "M7.5 3.5H16.5V20.5H7.5ZM11 17.5H13") }

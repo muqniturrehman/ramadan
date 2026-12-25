@@ -179,7 +179,7 @@ fun RiseRoot(
                 when (route.page) {
                     Page.DUAS -> DuasScreen()
                     Page.DUA -> DuaDetailScreen(route.arg)
-                    Page.TASBEEH -> TasbeehScreen()
+                    Page.TASBEEH -> TasbeehScreen(route.arg)
                     Page.QIBLA -> QiblaScreen()
                     Page.ZAKAT -> ZakatScreen()
                     Page.FITRANA -> FitranaScreen()
